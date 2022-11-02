@@ -1,0 +1,37 @@
+%% -*- coding: utf-8 -*-
+-module(cnd_cowboy).
+
+-include_lib("crm_conductor.hrl").
+
+-export([setup/0]).
+
+setup() ->
+    PrivDir = code:priv_dir(crm_conductor),
+    erlydtl:compile(PrivDir ++ "/tpl/bitrix24_welcome.dtl", "bitrix24_welcome_tpl", []),
+    erlydtl:compile(PrivDir ++ "/tpl/bitrix24_install.dtl", "bitrix24_install_tpl", []),
+    Dispatch = cowboy_router:compile([
+                                      {'_', [
+                                             {"/", cowboy_static, {priv_file, crm_conductor, "index.html"}},
+                                             {"/favicon.ico", cowboy_static, {priv_file, crm_conductor, "favicon.ico"}},
+                                             {"/bitrix24", web_client, []},
+                                             {"/uon", web_client, []},
+                                             {"/amocrm", web_amocrm, []},
+                                             {"/client", web_client, []},
+                                             {"/api", web_api, []},
+                                             {"/crm_conductor", ws_server_handler, []},
+                                             {"/OnNet_Chrome_Module.zip", cowboy_static, {priv_file, crm_conductor, "OnNet_Chrome_Module.zip"}},
+                                             {"/static/[...]", cowboy_static, {priv_dir, crm_conductor, "static"}}
+                                            ]}
+                                     ]),
+
+   % {ok, _} = cowboy:start_clear(http, [{port, 7000}], #{env => #{dispatch => Dispatch}}),
+    {ok, _} = cowboy:start_tls(https
+                              ,[{port, 7443}
+                               ,{cacertfile, "/etc/ssl/crm_conductor/fullchain.pem"}
+                               ,{certfile, "/etc/ssl/crm_conductor/cert.pem"}
+                               ,{keyfile, "/etc/ssl/crm_conductor/privkey.pem"}
+                               ]
+                              ,#{env => #{dispatch => Dispatch}
+                                ,middlewares => [cowboy_router, options_header_middleware, cowboy_handler]
+                                }
+                              ).

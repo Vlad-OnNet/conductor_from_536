@@ -1,0 +1,1684 @@
+-module(crmflow).
+
+-include_lib("crm_conductor.hrl").
+-include_lib("crm_conductor_nogit.hrl").
+
+
+-export([init/2]).
+-export([check_token/1
+        ,check_token/2
+        ,refresh_token/1
+        ,user_update_phone/4
+        ,get_users/2
+        ,get_users/1
+        ,get_offices/2
+        ,get_offices/1
+        ,get_office/2
+        ,get_lines/1
+        ,get_lines/2
+        ,get_line/3
+        ,create_call/2
+        ,ringing_redirect/2
+        ,ringing/2
+        ,answer_redirect/2
+        ,answer/2
+        ,c2call_answer/2
+        ,destroy/2
+        ,call_destroy_no_answer/2
+        ,call_destroy/2
+        ,check_call_event/1
+        ,make_same_call/3
+        ,get_user_by_phone/2
+        ,get_user_by_id/2
+        ,get_searchCrmEntities_id/2
+        ,get_searchCrmEntities_phone/2
+        ,cause_sip_codes/1
+        ,servers/3
+        ,send_to_driver/3
+        ,get_client_js/1
+        ,get_client_sql/1
+        ,get_client_parameters/1
+        ,get_driver/1
+        ]).
+
+init(Req, _Opts) ->
+    _Cow_Req = cowboy_req:read_body(Req),
+    % lager:info("Post: ~p ",[Cow_Req]),
+    Answer = <<"<html><head></head><body>bitrix24:init(_,_)</body></html>">>,
+    {ok,
+     cowboy_req:reply(200, #{
+                             <<"content-type">> => <<"text/html">>
+                            }, Answer, Req),
+     _Opts}.
+
+refresh_token(Domain) ->
+    send_to_driver(Domain,'refresh_token',[]).
+
+check_token(Domain,[]) ->
+    check_token(Domain).
+
+check_token(undefined) ->
+   ok;
+check_token(Domain) ->
+    send_to_driver(Domain,'check_token',[]).
+
+get_object_by_client_id(Domain,[Client_Id,Type,Type_Id]) ->
+    send_to_driver(Domain,'get_object_by_client_id',[Client_Id,Type,Type_Id]).
+
+user_update_phone(Domain,Id,Phone,Mobile) ->
+    send_to_driver(Domain,'user_update_phone',[Id,Phone,Mobile]).
+
+get_user_by_phone(Domain,Phone1) ->
+    Param = crmflow:get_client_parameters(Domain),
+    case cnd_utils:get_value(<<"debug">>,Param) of
+        1 -> lager:info("~p  ~p ",[<<"get_user_by_phone">>,Phone1]);
+        _ -> ok
+    end,
+    Phone = z_convert:to_binary(Phone1),
+%    check_token(Domain),
+    Match_User = [{#drivers{ip_internal_number = '$99'
+                            ,type = <<"user">>
+                            ,phone = '$98'
+                            ,phone_mobile = '$97'
+                            ,id = '$1'
+                            ,parameters = '$2'
+                            ,active = '$3'
+                            ,email = '$4'
+                            ,name = '$5'
+                            ,last_name = '$6'
+                            ,_='_'
+                            }
+                  ,[{'or',{'==','$99',Phone},{'==','$98',Phone},{'==','$97',Phone}}]
+                  ,['$$']}],
+    case ets:select(z_convert:to_atom(Domain),Match_User) of
+        [] -> %get_users(Domain),
+              %case ets:select(z_convert:to_atom(Domain),Match_User) of
+              %    [] ->
+                      {<<"-1">>,no_user};
+              %    [[Id|Tail]] -> {Id,Tail}
+              %end;
+        [[Id|Tail]] -> {Id,Tail};
+        _ -> {<<"-1">>,<<"no_user">>}
+    end.
+
+get_user_by_id(Domain,Id) ->
+%    check_token(Domain),
+    Param = crmflow:get_client_parameters(Domain),
+    case cnd_utils:get_value(<<"debug">>,Param) of
+        1 -> lager:info("~p  ~p ",[<<"get_user_by_id">>,Id]);
+        _ -> ok
+    end,
+    Match_User = [{#drivers{id = z_convert:to_binary(Id)
+                            ,type = <<"user">>
+                            ,ip_internal_number = '$1'
+                            ,parameters = '$2'
+                            ,active = '$3'
+                            ,email = '$4'
+                            ,name = '$5'
+                            ,last_name = '$6'
+                            ,phone_mobile = '$7'
+                            ,_='_'
+                            }
+                  ,[]
+                  ,['$$']}],
+    case ets:select(z_convert:to_atom(Domain),Match_User) of
+        [] -> %get_users(Domain),
+              %case ets:select(z_convert:to_atom(Domain),Match_User) of
+              %    [] ->
+                      {<<"-1">>,no_user};
+              %    [[Phone|Tail]] -> {Phone,Tail}
+              %end;
+        [[Phone|Tail]] -> {Phone,Tail};
+        _ -> {<<"-1">>,<<"no_user">>}
+    end.
+
+get_offices(Domain,local) ->
+    Param = crmflow:get_client_parameters(Domain),
+    case cnd_utils:get_value(<<"debug">>,Param) of
+        1 -> lager:info("~p  ~p ",[<<"get_offices">>,local]);
+        _ -> ok
+    end,
+    Match = [{#drivers{type = <<"offices">>
+                  ,offices = '$1'
+                  ,_='_'
+                  }
+             ,[]
+             ,[['$$']]
+             }],
+    case ets:select(z_convert:to_atom(Domain),Match) of
+        [[[Offices]]] -> 
+            try jiffy:decode(Offices)
+            catch _:_ -> Offices
+            end;
+        [] -> [];
+        Err -> case cnd_utils:get_value(<<"debug">>,Param) of
+                    1 -> lager:info("Offices: ~p ",[Err]);
+                    _ -> ok
+               end
+    end.
+        
+get_offices(Domain) ->
+    send_to_driver(Domain,'get_offices',[]).
+
+get_source_id_by_domain(Domain,<<"CALL">>,<<"Звонок"/utf8>>) ->
+    send_to_driver(Domain,'get_source_id_by_domain',[<<"CALL">>,<<"Звонок"/utf8>>]).
+
+get_office(Domain,Id) ->
+    Param = crmflow:get_client_parameters(Domain),
+    case cnd_utils:get_value(<<"debug">>,Param) of
+        1 -> lager:info("~p  ~p ",[<<"get_office">>,Id]);
+        _ -> ok
+    end,
+    Offices = get_offices(Domain,local),
+    Filter = lists:filter(fun(X) ->
+                      {[{<<"id">>,Id_Local},{<<"name">>,_}]} = X,
+                      Id == Id_Local
+                  end, Offices),
+    case Filter of
+        [] -> <<>>;
+        [{[{<<"id">>,Id},{<<"name">>,Name}]}|_] -> Name;
+        _ -> <<>>
+    end.
+
+get_users(Domain,local) ->
+    Param = crmflow:get_client_parameters(Domain),
+    case cnd_utils:get_value(<<"debug">>,Param) of
+        1 -> lager:info("~p  ~p ",[<<"get_users">>,local]);
+        _ -> ok
+    end,
+    Match_Local = [{#drivers{type = <<"user">>
+                                         ,name = '$1'
+                                         ,last_name = '$2'
+                                         ,office_id = '$3'
+                                         ,office_name = '$4'
+                                         ,ip_internal_number = '$5'
+                                         ,phone_mobile = '$6'
+                                         ,phone = '$7'
+                                         ,_='_'
+                                         }
+                                        ,[]
+                                        ,[['$$']]
+                                  }],
+                     ets:select(z_convert:to_atom(Domain),Match_Local).
+                     
+get_users(Domain) ->
+    send_to_driver(Domain,'get_users',[]).
+
+get_lines(Domain) ->
+    send_to_driver(Domain,'get_lines',[]).
+
+get_lines(Domain,local) ->
+    get_lines(Domain,local,0).
+
+get_lines(Domain,local,Count) ->
+    Param = crmflow:get_client_parameters(Domain),
+    case cnd_utils:get_value(<<"debug">>,Param) of
+        1 -> lager:info("~p  ~p ",[<<"get_lines">>,[local,Count]]);
+        _ -> ok
+    end,
+    Match = [{#drivers{type = <<"line">>
+                  ,id = '$1'
+                  ,line = '$2'
+                  ,name = '$3'
+                  ,_='_'
+                  }
+             ,[]
+             ,[['$$']]
+             }],
+    case ets:select(z_convert:to_atom(Domain),Match) of
+        Lines when length(Lines) > 0 -> lists:map(fun(X) -> 
+                [A] = X,
+                A
+            end, Lines);
+        [] when Count < 3 -> get_lines(Domain),
+                            timer:sleep(200),
+                            get_lines(Domain,local,Count + 1);
+        [] -> [];
+        Err -> case cnd_utils:get_value(<<"debug">>,Param) of
+                    1 -> lager:info("Lines: ~p ",[Err]);
+                    _ -> ok
+               end
+    end.
+
+get_line(Domain,Line,Name) ->
+    lager:info("get_line Domain: ~p", [Domain]),
+    lager:info("get_line Line: ~p", [Line]),
+    lager:info("get_line Name p: ~p", [Name]),
+    lager:info("get_line Name ts: ~ts", [Name]),
+    send_to_driver(Domain,'get_line',[Line,Name]).
+
+create_call(Domain,UniqueId) ->
+    Param = crmflow:get_client_parameters(Domain),
+    case cnd_utils:get_value(<<"debug">>,Param) of
+        1 -> lager:info("~p  ~p ",[<<"create_call">>,UniqueId]);
+        _ -> ok
+    end,
+    Driver = get_driver(Domain),
+    Type = case Driver of
+        <<"uon">> -> <<"Обращение"/utf8>>;
+        <<"bitrix24">> -> case bitrix24:get_crm_mode(Domain) of
+                              1 -> <<"LEAD">>;
+                              2 -> <<"DEAL">>;
+                              _ -> <<"LEAD">>
+                          end;
+        _ -> <<"LEAD">>
+    end,
+    MatchSpec_calls = [{#calls{id = UniqueId
+                              ,from = '$1'
+                              ,to = '$2'
+                              ,direction = '$3'
+                              ,linkedid = '$4'
+                              ,_='_'
+                              }
+                       ,[]
+                       ,['$$']
+                       }],
+    [[From,To,Direction,LinkedId]] = ets:select(calls,MatchSpec_calls),
+    Check_Number = case Direction of
+                        <<"Inbound">> -> From;
+                        <<"Outbound">> -> To;
+                        <<"C2Call">> -> To;
+                        _ -> From
+                   end,
+    Client = get_searchCrmClientId(Domain,Check_Number), % Естьли Клиент, Компания, Лид, Дело?
+    case cnd_utils:get_value(<<"debug">>,Param) of
+        1 -> lager:info("Create Call Found Object: ~p ",[Client]);
+        _ -> ok
+    end,
+    [Line_Name,Line_Id,Source_Id,Source] =
+        case Direction of
+            <<"Inbound">> -> get_line(Domain,To,To);
+            _ when Driver == <<"bitrix24">> -> [Id,Status,_] = get_source_id_by_domain(Domain,<<"CALL">>,<<"Звонок"/utf8>>),
+                 [<<"Звонок"/utf8>>,<<"CALL">>,Id,Status];
+            _ -> [<<>>,<<>>,<<>>,<<>>]
+        end,
+    case Client of
+        [<<>>,<<>>,<<>>,<<>>] when Direction == <<"Inbound">> ->
+            [Status1,Answer1,Client1] = case cnd_utils:get_value(<<"create_lead">>,Param) of
+                                            1 -> send_to_driver(Domain,'add_lead',[From,To,Direction,Line_Name,Line_Id,Source]);
+                                            _ -> [ok,<<>>,<<>>]
+                                        end,
+            case Status1 of
+              %  ok -> Asign_New = get_searchCrmEntities_phone(Domain,To),
+                ok -> Asign_New = get_searchCrmEntities_phone(Domain,From),
+                      Create_Client = cnd_utils:get_value(<<"create_client">>,Param),
+                      [Status2,Client2] = case Asign_New of
+                                            <<>> when Create_Client == 1 -> send_to_driver(Domain,'add_client',
+                                                          [From,To,Direction,Line_Name,Source]);
+                                            <<>> when Create_Client =/= 1 -> [ok,<<>>];
+                                            _ -> [ok,ok]
+                                        end,
+                      Client_New = case Client2 of
+                                       ok -> Client1;
+                                       _ when Status2 == ok -> Client2;
+                                       _ -> Client1
+                                   end,
+                      Props_Calls1 = [{#calls.crmcreate, Answer1},
+                                      {#calls.crmcreatetype, Type},
+                                      {#calls.crmclientid, Client_New},
+                                      {#calls.crmclienttype, <<"CONTACT">>},
+                                      {#calls.crmasign, Asign_New},
+                                      {#calls.with_name, cnd_utils:check_binary_utf(Line_Name)},
+                                      {#calls.source_id, Source_Id},
+                                      {#calls.source, Source},
+                                      {#calls.newclient,<<"1">>}],
+                      case cnd_utils:get_value(<<"debug">>,Param) of
+                          1 -> lager:info("Create Call Client: ~p  ~p  ~p  ~p  ~p  ~p  ~p  ~p  ~p ",
+                                  [Line_Name,Line_Id,Status1,Answer1,Client1,Asign_New,Status2,Client2,Props_Calls1]);
+                          _ -> ok
+                      end,
+                      ets:update_element(calls, UniqueId, Props_Calls1),
+                      ets:update_element(calls, LinkedId, Props_Calls1);
+                _ -> case cnd_utils:get_value(<<"debug">>,Param) of
+                        1 -> lager:info("Lead Create Error: ~p , Answer: ~p ",[Status1,Answer1]);
+                        _ -> ok
+                     end
+            end;
+        [<<>>,<<>>,<<>>,<<>>] when Direction == <<"Outbound">> orelse Direction == <<"C2Call">> ->
+              [Status2,Answer] = case cnd_utils:get_value(<<"create_client">>,Param) of
+                                    1 -> send_to_driver(Domain,'add_client',[From,To,Direction,<<>>,<<>>]);
+                                    _ -> [ok,<<>>]
+                                end,
+              case Status2 of
+                  ok -> 
+                        case get_searchCrmClientId(Domain,Check_Number) of
+                            [<<>>,<<>>,<<>>,<<>>] -> Props_Calls = [{#calls.crmclientid, Answer},
+                                                 {#calls.crmclienttype, <<"Contact">>},
+                                                 {#calls.newclient,<<"1">>}],
+                                  ets:update_element(calls, UniqueId, Props_Calls);
+                            [Client_Id,Id_Type,Client_Name,_] ->
+                                Props_Calls = [{#calls.crmclientid, Client_Id},
+                                               {#calls.crmclienttype, Id_Type},
+                                               {#calls.crmclient_name, Client_Name},
+                                               {#calls.with_name, cnd_utils:check_binary_utf(Line_Name)},
+                                               {#calls.source_id, Source_Id},
+                                               {#calls.source, Source},
+                                               {#calls.newclient,<<"1">>}],
+                                ets:update_element(calls, UniqueId, Props_Calls),
+                                ets:update_element(calls, LinkedId, Props_Calls)
+                        end;
+                  _ -> case cnd_utils:get_value(<<"debug">>,Param) of
+                          1 -> lager:info("Client Create Error: ~p , Answer: ~p  ~p  ~p  ~p ",[Status2,Answer, From,To,Direction]);
+                          _ -> ok
+                       end
+              end;
+        [_Id,Id_Type,Id_Name,Asign] when Id_Type == <<"LEAD">> orelse <<"DEAL">> ->
+            Object = get_object_by_client_id(Domain,[<<>>,Id_Type,From]),
+            case cnd_utils:get_value(<<"debug">>,Param) of
+                1 -> lager:info("~p  Already Created: ~p ",[Id_Type, Object]);
+                _ -> ok
+            end,
+            case Object of
+                <<>> -> 
+                    [Status1,Answer1,Client1] = case cnd_utils:get_value(<<"create_repeat_lead">>,Param) of
+                                                    1 -> send_to_driver(Domain,'add_lead',[From,To,Direction,Line_Name,Line_Id,Source]);
+                                                    _ -> [ok,<<>>,<<>>]
+                                                end,
+                    case Status1 of
+                     %   ok -> Asign_New = get_searchCrmEntities_phone(Domain,To),
+                        ok -> Asign_New = get_searchCrmEntities_phone(Domain,From),
+                            Create_Client = cnd_utils:get_value(<<"create_client">>,Param),
+                            [Status2,Client2] = case Asign_New of
+                                                    <<>> when Create_Client == 1 -> send_to_driver(Domain,'add_client',
+                                                                [From,To,Direction,Line_Name,Source]);
+                                                    <<>> when Create_Client =/= 1 -> [ok,<<>>];
+                                                    _ -> [ok,ok]
+                                                end,
+                            Client_New = case Client2 of
+                                            ok -> Client1;
+                                            _ when Status2 == ok -> Client2;
+                                            _ -> Client1
+                                        end,
+                            Props_Calls1 = [{#calls.crmcreate, Answer1},
+                                            {#calls.crmcreatetype, Type},
+                                            {#calls.crmclientid, Client_New},
+                                            {#calls.crmclienttype, <<"CONTACT">>},
+                                            {#calls.crmasign, Asign_New},
+                                            {#calls.crmcreate_name, Id_Name},
+                                            {#calls.with_name, cnd_utils:check_binary_utf(Line_Name)},
+                                            {#calls.source_id, Source_Id},
+                                            {#calls.source, Source},
+                                        %    {#calls.newclient,<<"1">>}],
+                                            {#calls.newclient,
+                                                case cnd_utils:get_value(<<"assign_change">>,Param) of
+                                                    1 -> <<"1">>;
+                                                    _ -> <<"0">>
+                                                end
+                                            }
+                                           ],
+                            case cnd_utils:get_value(<<"debug">>,Param) of
+                                1 -> lager:info("Create Call Client: ~p  ~p  ~p  ~p  ~p  ~p  ~p  ~p  ~p ",
+                                        [Line_Name,Line_Id,Status1,Answer1,Client1,Asign_New,Status2,Client2,Props_Calls1]);
+                                _ -> ok
+                            end,
+                            ets:update_element(calls, UniqueId, Props_Calls1),
+                            ets:update_element(calls, LinkedId, Props_Calls1);
+                        _ -> case cnd_utils:get_value(<<"debug">>,Param) of
+                                1 -> lager:info("Lead Create Error: ~p , Answer: ~p ",[Status1,Answer1]);
+                                _ -> ok
+                            end
+                    end;
+                _ -> Props_Calls1 = [{#calls.crmcreate, Object},
+                                      {#calls.crmcreatetype, Id_Type},
+                                      {#calls.crmasign, Asign},
+                                      {#calls.crmcreate_name, Id_Name},
+                                      {#calls.with_name, cnd_utils:check_binary_utf(Line_Name)},
+                                      {#calls.source_id, Source_Id},
+                                      {#calls.source, Source},
+                                      {#calls.newclient,<<"0">>}],
+                    case cnd_utils:get_value(<<"debug">>,Param) of
+                        1 -> lager:info("Set Call Lead: ~p , LineName: ~p ",[Props_Calls1,Line_Name]);
+                        _ -> ok
+                    end,
+                    ets:update_element(calls, UniqueId, Props_Calls1),
+                    ets:update_element(calls, LinkedId, Props_Calls1)
+            end;
+        [Client_Id,Id_Type,Client_Name,Asign] when Id_Type == <<"CONTACT">> orelse Id_Type == <<"COMPANY">> orelse Driver == <<"uon">> ->
+            case cnd_utils:get_value(<<"debug">>,Param) of
+                1 -> lager:info("Client Already Created: ~p ",[Client_Id]);
+                _ -> ok
+            end,
+            Object_Deal = get_object_by_client_id(Domain,[Client_Id,<<"DEAL">>,<<>>]),
+            [Object,Object_Type] = case Object_Deal of
+                        <<>> -> Object_Lead = get_object_by_client_id(Domain,[Client_Id,<<"LEAD">>,<<>>]),
+                                case Object_Lead of
+                                    <<>> -> [<<>>,<<"LEAD">>];
+                                    _ -> [Object_Lead,<<"LEAD">>]
+                                end;
+                        _ -> [Object_Deal,<<"DEAL">>]
+                    end,
+            case cnd_utils:get_value(<<"debug">>,Param) of
+                1 -> lager:info("Get_Object: ~p ",[Object]),
+                     lager:info("Lead Already Created: ~p  ~p ",[Id_Type, Client_Id]);
+                _ -> ok
+            end,
+            case Object of
+                <<>> -> 
+                    [Status1,Answer1,Client1] = case cnd_utils:get_value(<<"create_repeat_lead">>,Param) of
+                                                    1 -> send_to_driver(Domain,'add_lead',[From,To,Direction,Line_Name,Line_Id,Source]);
+                                                    _ -> [ok,<<>>,<<>>]
+                                                end,
+                    case Status1 of
+                        ok ->
+                            Props_Calls1 = [{#calls.crmcreate, Answer1},
+                                            {#calls.crmcreatetype, Type},
+                                            {#calls.crmclientid, Client_Id},
+                                            {#calls.crmclienttype, Id_Type},
+                                            {#calls.crmasign, Asign},
+                                            {#calls.crmcreate_name, Client_Name},
+                                            {#calls.with_name, cnd_utils:check_binary_utf(Line_Name)},
+                                            {#calls.source_id, Source_Id},
+                                            {#calls.source, Source},
+                                        %    {#calls.newclient,<<"1">>}],
+                                            {#calls.newclient,
+                                                case cnd_utils:get_value(<<"assign_change">>,Param) of
+                                                    1 -> <<"1">>;
+                                                    _ -> <<"0">>
+                                                end
+                                            }
+                                           ],
+                            case cnd_utils:get_value(<<"debug">>,Param) of
+                                1 -> lager:info("Create Call Lead: ~p  ~p  ~p  ~p  ~p  ~p  ~p ",
+                                        [Line_Name,Line_Id,Status1,Answer1,Client1,Asign,Props_Calls1]);
+                                _ -> ok
+                            end,
+                            ets:update_element(calls, UniqueId, Props_Calls1),
+                            ets:update_element(calls, LinkedId, Props_Calls1);
+                        _ -> lager:info("Lead Create Error: ~p , Answer: ~p ",[Status1,Answer1])
+                    end;
+                _ -> Props_Calls1 = [{#calls.crmcreate, Object},
+                                     {#calls.crmcreatetype, Object_Type},
+                                     {#calls.crmcreate_name, From},
+                                     {#calls.crmasign, Asign},
+                                     {#calls.crmclientid, Client_Id},
+                                     {#calls.crmclienttype, Id_Type},
+                                     {#calls.crmclient_name, Client_Name},
+                                     {#calls.with_name, cnd_utils:check_binary_utf(Line_Name)},
+                                     {#calls.source_id, Source_Id},
+                                     {#calls.source, Source},
+                                     {#calls.newclient,<<"0">>}],
+                    case cnd_utils:get_value(<<"debug">>,Param) of
+                        1 -> lager:info("Create Call Has Lead: ~p  ~p  ~p ", [Object,Type,Props_Calls1]);
+                        _ -> ok
+                    end,
+                    ets:update_element(calls, UniqueId, Props_Calls1),
+                    ets:update_element(calls, LinkedId, Props_Calls1)
+            end;
+        _ -> case cnd_utils:get_value(<<"debug">>,Param) of
+                1 -> lager:info("Create Call Clent Error: ~p ",[Client]);
+                _ -> ok
+            end
+    end,
+    case Direction of
+        <<"Outbound">> -> ringing(Domain,UniqueId);
+        <<"C2Call">> -> 
+            case Driver of
+                <<"bitrix24">> ->
+                    case cnd_utils:get_value(<<"debug">>,Param) of
+                        1 -> lager:info("Search C2Call ~p  ~p  ~p ",[Domain,From,To]);
+                        _ -> ok
+                    end,
+                    MatchSpec_C2calls = [{#c2calls{domain = Domain
+                                                  ,from = From
+                                                ,to = To
+                                                ,callid = '$1'
+                                                ,context = '$2'
+                                                ,from_id = '$3'
+                                                ,_='_'
+                                                }
+                                        ,[]
+                                        ,['$$']
+                                        }],
+                    case ets:select(c2calls,MatchSpec_C2calls) of
+                        [[CallId,_Context,From_Id]] -> 
+                            Props_C2Calls = [{#calls.crmcallid, CallId},
+                                 %    {#calls.crmcreate, _Context},
+                                            {#calls.with_name, cnd_utils:check_binary_utf(Line_Name)},
+                                            {#calls.source_id, Source_Id},
+                                            {#calls.source, Source},
+                                            {#calls.crmuser_id, From_Id}],
+                            ets:update_element(calls, UniqueId, Props_C2Calls),
+                            ets:update_element(calls, LinkedId, Props_C2Calls),
+                            case CallId of
+                                undefined -> ringing(Domain,UniqueId);
+                                _ -> do_nothing
+                            end;
+                        _ -> do_nothing
+                    end;
+                <<"uon">> -> ringing(Domain,UniqueId);
+                _ -> ok
+            end;
+        _ -> ok
+    end.
+
+ringing_redirect(Domain,UniqueId) ->
+    Param = crmflow:get_client_parameters(Domain),
+    case cnd_utils:get_value(<<"debug">>,Param) of
+        1 -> lager:info("~p  ~p ",[<<"ringing_redirect">>,UniqueId]);
+        _ -> ok
+    end,
+    MatchSpec_calls_U = [{#calls{id = UniqueId
+                              ,from = '$1'
+                              ,to = '$2'
+                              ,with = '$3'
+                              ,with_name = '$4'
+                              ,direction = '$5'
+                              ,linkedid = '$6'
+                              ,first_run = '$7'
+                              ,_='_'
+                              }
+                       ,[]
+                       ,['$$']
+                       }],
+    [[From,To,With,With_Name1,Direction,LinkedId,First_Run]] = ets:select(calls,MatchSpec_calls_U),
+    case cnd_utils:get_value(<<"debug">>,Param) of
+        1 -> lager:info("~p  ~p  ~p  ~p  ~ts  ~p  ~p  ~p ",[<<"ringing_redirect">>,From,To,With,With_Name1,Direction,LinkedId,First_Run]);
+        _ -> ok
+    end,
+    MatchSpec_calls_L = [{#calls{id = LinkedId
+                              ,crmclientid = '$1'
+                              ,crmclient_name = '$2'
+                              ,crmclienttype = '$3'
+                              ,crmcreate = '$4'
+                              ,crmcreatetype = '$5'
+                              ,crmasign = '$6'
+                              ,with = '$7'
+                              ,with_name = '$8'
+                              ,_='_'
+                              }
+                       ,[]
+                       ,['$$']
+                       }],
+    [[CrmClientId,CrmClient_Name,CrmClientType,CrmCreateId,CrmCreateType,Asign,With_L,With_Name_L]] = ets:select(calls,MatchSpec_calls_L),
+    {User,_} = get_user_by_phone(Domain,To),
+    case cnd_utils:get_value(<<"debug">>,Param) of
+        1 -> lager:info("~p  ~p  ~p  ~p  ~p  ~p  ~p ~p ~ts User_Id: ~p, User_Phone: ~p",
+                        [<<"ringing_redirect">>,CrmClientId,CrmClient_Name,CrmClientType,CrmCreateId,CrmCreateType,Asign,With_L,With_Name_L,User,crmflow:get_user_by_id(Domain,User)]);
+        _ -> ok
+    end,
+    User_Phone = case crmflow:get_user_by_id(Domain,User) of
+                    {<<"-1">>,_} -> cnd_utils:get_value(<<"def_number">>,Param);
+                    {Us,_} -> Us
+                end,
+    lager:info("ringing_redirect: User_Id: ~p",[User_Phone]),
+    Props_Calls = [{#calls.to, User_Phone}],
+    ets:update_element(calls, UniqueId, Props_Calls),
+    ringing(Domain,UniqueId).
+
+ringing(Domain,UniqueId) ->
+    ringing(Domain,UniqueId,0).
+
+ringing(Domain,UniqueId,Acc) ->
+    Param = crmflow:get_client_parameters(Domain),
+    Driver = get_driver(Domain),
+    MatchSpec_calls_U = [{#calls{id = UniqueId
+                              ,from = '$1'
+                              ,to = '$2'
+                              ,with_name = '$3'
+                              ,direction = '$4'
+                              ,linkedid = '$5'
+                              ,first_run = '$6'
+                              ,_='_'
+                              }
+                       ,[]
+                       ,['$$']
+                       }],
+    case cnd_utils:get_value(<<"debug">>,Param) of
+        1 -> lager:info("~p ~p",[<<"ringing">>,[UniqueId,Acc,ets:select(calls,MatchSpec_calls_U)]]);
+        _ -> ok
+    end,
+    [[From,To,With_Name1,Direction,LinkedId,First_Run]] = ets:select(calls,MatchSpec_calls_U),
+    With_Name = case With_Name1 of
+                    <<>> -> <<>>;
+                    _ -> Name_Arr = binary:split(With_Name1,<<":">>),
+                         case length(Name_Arr) of
+                             1 -> cnd_utils:check_binary_utf(With_Name1);
+                             0 -> <<>>;
+                             _ -> [Name2|_] = Name_Arr,
+                                  cnd_utils:check_binary_utf(Name2)
+                         end
+                end,
+    Props_Calls = [{#calls.first_run, <<"1">>}],
+    ets:update_element(calls, UniqueId, Props_Calls),
+    MatchSpec_calls_L = [{#calls{id = LinkedId
+                              ,crmclientid = '$1'
+                              ,crmclient_name = '$2'
+                              ,crmclienttype = '$3'
+                              ,crmcreate = '$4'
+                              ,crmcreatetype = '$5'
+                              ,crmasign = '$6'
+                              ,with = '$7'
+                              ,who_ring = '$8'
+                              ,_='_'
+                              }
+                       ,[]
+                       ,['$$']
+                       }],
+    [[CrmClientId,CrmClient_Name,CrmClientType,CrmCreateId,CrmCreateType,Asign,With,WhoRing]] = ets:select(calls,MatchSpec_calls_L),
+    case First_Run of
+        <<>> when Direction == <<"Inbound">> -> get_line(Domain,With,With_Name);
+        _ -> ok
+    end,
+    case cnd_utils:get_value(<<"debug">>,Param) of
+        1 -> lager:info("~p  ~p  ~p  ~p  ~p  ~p  ~p ~p ~p", 
+                [<<"ringing">>,CrmClientId,CrmClient_Name,CrmClientType,CrmCreateId,CrmCreateType,Asign,With,WhoRing]);
+        _ -> ok
+    end,
+    CrmCreate="0",
+    MatchSpec_C2calls = [{#c2calls{domain = Domain
+                                  ,from = From
+                                  ,to = To
+                                  ,context = '$2'
+                                  ,_='_'
+                                  }
+                         ,[]
+                         ,['$$']
+                        }],
+    C2Call_EventType = case ets:select(c2calls,MatchSpec_C2calls) of
+        [[Context]] -> cnd_utils:get_value(<<"event">>,Context);
+        _ -> <<>>
+    end,
+    [Type,Internal,External,Direct_Ru] = 
+        case Direction of
+            <<"Inbound">> -> ["2",To,From,<<"Входящий"/utf8>>];
+            <<"Outbound">> -> ["1",From,To,<<"Исходящий"/utf8>>];
+            <<"C2Call">> when C2Call_EventType == <<"ONEXTERNALCALLBACKSTART">> -> ["1",From,To,<<"Звонок с сайта"/utf8>>];
+            <<"C2Call">> -> ["1",From,To,<<"Исходящий"/utf8>>];
+            <<"Internal">> -> ["1",From,To,<<"Внутренний"/utf8>>];
+            _ -> ["1",From,To,<<"Неизвестный"/utf8>>]
+        end,
+    {User,User_Param} = get_user_by_phone(Domain,Internal),
+    Show = case User_Param of
+               no_user -> 0;
+               _ when Acc >= 10 -> 0;
+               [Params|_] -> cnd_utils:get_value(<<"show_notice">>,jiffy:decode(Params));
+               _ -> 1
+           end,
+    [CrmClient,CrmClient_Type] =
+        case CrmCreateId of
+            <<>> -> [CrmClientId,CrmClientType];
+            _ -> [CrmCreateId,CrmCreateType]
+        end,
+    Text1 = case Direction of
+                <<"Inbound">> when Driver == <<"uon">> -> 
+                    %  CrmEntities_id = get_searchCrmEntities_id(Domain,From),
+                      [Ent_Phone,Ent_Name,Ent_SecName] = case crmflow:get_user_by_id(Domain,Asign) of
+                            {Ent_Phone1,[_,_,_,Ent_Name1,Ent_SecName1,_]} -> [Ent_Phone1,Ent_Name1,Ent_SecName1];
+                            Ent_Ans -> case cnd_utils:get_value(<<"debug">>,Param) of
+                                     1 -> lager:info("Ringing No Client: ~p  ~p ",
+                                            [[From,To,With,With_Name,Direction,LinkedId,First_Run,Asign],Ent_Ans]);
+                                     _ -> ok
+                                 end,
+                                 [<<>>,<<>>,<<>>]
+                      end,
+                      Ent_FulName = <<Ent_Name/binary, " "/utf8, Ent_SecName/binary,
+                                      " ("/utf8, (z_convert:to_binary(Ent_Phone))/binary, ")"/utf8>>,
+                      <<Direct_Ru/binary,
+                      " звонок от <a href='https://"/utf8, Domain/binary, "/client_edit.php?client_id="/utf8,
+                      (z_convert:to_binary(CrmClientId))/binary, "'>"/utf8,
+                      CrmClient_Name/binary, "("/utf8,
+                      From/binary, ")</a><br /> на "/utf8,
+                      With_Name/binary, " ("/utf8,
+                      With/binary, ").<br />"/utf8,
+                      "Ответственный: "/utf8,
+                      Ent_FulName/binary, ").<br />"/utf8>>;
+                _ when Driver == <<"uon">> -> <<Direct_Ru/binary,
+                      " звонок <a href='https://"/utf8, Domain/binary, "/client_edit.php?client_id="/utf8,
+                      (z_convert:to_binary(CrmClientId))/binary, "'>"/utf8,
+                      CrmClient_Name/binary, "("/utf8,
+                      To/binary, ")</a><br />"/utf8>>;
+                <<"Inbound">> when Driver == <<"bitrix24">> -> 
+                   %   CrmEntities_id = get_searchCrmEntities_id(Domain,From),
+                      [Ent_Phone,Ent_Name,Ent_SecName] =
+                            case crmflow:get_user_by_id(Domain,Asign) of
+                                {Ent_Phone1,[_,_,_,Ent_Name1,Ent_SecName1,_]} -> [Ent_Phone1,Ent_Name1,Ent_SecName1];
+                                Ent_Ans -> case cnd_utils:get_value(<<"debug">>,Param) of
+                                                1 -> lager:info("Ringing No Client: ~p  ~p  ~p ",
+                                                    [[From,To,With,With_Name1,Direction,LinkedId,First_Run,Asign],Ent_Ans,With_Name]);
+                                                _ -> ok
+                                            end,
+                                            [<<>>,<<"No"/utf8>>,<<"Client"/utf8>>]
+                            end,
+                      Ent_FulName = <<Ent_Name/binary, " "/utf8, Ent_SecName/binary,
+                                      " ("/utf8, (z_convert:to_binary(Ent_Phone))/binary, ")"/utf8>>,
+                      <<Direct_Ru/binary,
+                      " звонок от <a href='https://"/utf8, Domain/binary, "/crm/contact/details/"/utf8,
+                      (z_convert:to_binary(CrmClientId))/binary, "/'>"/utf8,
+                      CrmClient_Name/binary, "("/utf8,
+                      From/binary, ")</a><br /> на "/utf8,
+                      With_Name/binary, " ("/utf8,
+                      With/binary, ").<br />"/utf8,
+                      "Ответственный: "/utf8,
+                      Ent_FulName/binary, ").<br />"/utf8>>;
+                _ when Driver == <<"bitrix24">> andalso C2Call_EventType =/= <<"ONEXTERNALCALLBACKSTART">> -> <<Direct_Ru/binary,
+                      " звонок <a href='https://"/utf8, Domain/binary, "/crm/contact/details/"/utf8,
+                      (z_convert:to_binary(CrmClientId))/binary, "'>"/utf8,
+                      CrmClient_Name/binary, "("/utf8,
+                      To/binary, ")</a><br />"/utf8>>;
+                _ when Driver == <<"bitrix24">> andalso C2Call_EventType == <<"ONEXTERNALCALLBACKSTART">> -> <<Direct_Ru/binary,
+                      " <a href='https://"/utf8, Domain/binary, "/crm/contact/details/"/utf8,
+                      (z_convert:to_binary(CrmClientId))/binary, "'>"/utf8,
+                      CrmClient_Name/binary, "("/utf8,
+                      To/binary, ")</a><br />"/utf8>>;
+                _ -> <<>>
+            end,
+        Text2 = case CrmCreateId of
+                    <<>> when Driver == <<"uon">> -> <<"<a href='https://"/utf8, Domain/binary, "/request_add.php?active=0&client_id="/utf8,
+                            (z_convert:to_binary(CrmClientId))/binary, "'>Создать Обращение</a>"/utf8
+                             %, "<br />
+                             %<a href='https://"/utf8, Domain/binary, "/request_add.php?active=1&client_id="/utf8,
+                             %(z_convert:to_binary(CrmClientId))/binary, "'>Создать Заявку</a>"/utf8
+                             >>;
+                    _ when Driver == <<"uon">> -> <<"<a href='https://"/utf8, Domain/binary, "/request_edit_lead.php?r_id="/utf8,
+                            (z_convert:to_binary(CrmCreateId))/binary, "'>"/utf8,
+                            (z_convert:to_binary(CrmCreateType))/binary, "</a><br />
+                             <a href='https://"/utf8, Domain/binary, "/request_add.php'>Создать Заявку</a>"/utf8>>;
+                             % /crm/lead/details/0/?contact_id=22
+                    <<>> when Driver == <<"bitrix24">> -> 
+                            [TypeDo,TypeDo_Name] = case bitrix24:get_crm_mode(Domain) of
+                                       1 -> [<<"lead">>,<<"Лид"/utf8>>];
+                                       2 -> [<<"deal">>,<<"Сделку"/utf8>>];
+                                       _ -> [<<"lead">>,<<"Лид"/utf8>>]
+                                   end,
+                            <<"<a href='https://"/utf8, Domain/binary, "/crm/", TypeDo/binary, "/details/0/?contact_id="/utf8,
+                            (z_convert:to_binary(CrmClientId))/binary, "'>Создать "/utf8, TypeDo_Name/binary, "</a>">>;
+                    _ when Driver == <<"bitrix24">> -> <<"<a href='https://"/utf8, Domain/binary, "/crm/",
+                            (z_convert:to_binary(CrmCreateType))/binary, "/details/"/utf8,
+                            (z_convert:to_binary(CrmCreateId))/binary, "'>"/utf8,
+                            (z_convert:to_binary(CrmCreateType))/binary, "</a>">>;
+                    _ -> <<>>
+                end,
+        Text = <<Text1/binary, Text2/binary>>,
+    Create_Client = cnd_utils:get_value(<<"create_client">>,get_client_parameters(Domain)),
+    case CrmClientId of
+        <<>> when Acc < 6 andalso Create_Client == 1 -> timer:sleep(500),
+                ringing(Domain,UniqueId,Acc + 1);
+        <<>> when Acc >= 10 andalso Acc < 16  andalso Create_Client == 1 -> timer:sleep(500),
+                ringing(Domain,UniqueId,Acc + 1);
+        _ when Direction =/= <<"Internal">> andalso User =/= <<"-1">> ->
+            case Driver of %%Исправить, поменять тексты на правильные для драйверов!!!
+                <<"uon">> when Acc < 10 -> ws_server_handler:send_to_ws_ringing(Domain,Internal,Direction,To,From,With,Text);
+                _ when Acc < 10 -> ws_server_handler:send_to_ws_ringing(Domain,Internal,Direction,To,From,With,Text);
+                _ -> no_send
+            end,
+            [Status,Answer] = send_to_driver(Domain,'ringing',[Internal,
+                                           External,
+                                           CrmCreate,
+                                           Type,
+                                           With_Name,
+                                           With,
+                                           CrmClient,
+                                           CrmClient_Type,
+                                           CrmClientId,
+                                           CrmCreateId,
+                                           Show,
+                                           User,
+                                           Text]),
+            WhoRing_New = case WhoRing of
+                <<>> -> [Internal];
+                [] -> [Internal];
+                WR when is_list(WR) -> lists:append(WR,[Internal]);
+                _ -> [Internal]
+            end,
+            case Status of
+                ok -> Props_Calls1 = [{#calls.crmcallid, cnd_utils:get_value(<<"CALL_ID">>,Answer)},
+                                     %{#calls.crmcreate, CrmCreateId)},
+                                   %  {#calls.crmcreatetype, cnd_utils:get_value(<<"CRM_ENTITY_TYPE">>,Answer)},
+                                     {#calls.with_name,With_Name},
+                                     {#calls.who_ring,WhoRing_New},
+                                     {#calls.crmuser_id, User}],
+                      case cnd_utils:get_value(<<"debug">>,Param) of
+                          1 -> lager:info("Ringing Ok Answer: ~p , With_Name: ~p ",[Props_Calls1,With_Name]);
+                          _ -> ok
+                      end,
+                      ets:update_element(calls, UniqueId, Props_Calls1),
+                      Props_CallsL = [{#calls.with_name,With_Name},{#calls.who_ring,WhoRing_New}],
+                      ets:update_element(calls, LinkedId, Props_CallsL);
+                _ -> case cnd_utils:get_value(<<"debug">>,Param) of
+                        1 -> lager:info("Ringing Error: ~p , Answer: ~p , User: ~p ",[Status,Answer,User]);
+                        _ -> ok
+                    end,
+                    Props_Calls1 = [{#calls.with_name,With_Name},{#calls.who_ring,WhoRing_New}],
+                    ets:update_element(calls, LinkedId, Props_Calls1)
+            end;
+        _ when Direction =/= <<"Internal">> andalso User == <<"-1">> ->
+              Props_Calls1 = [{#calls.with_name,With_Name}],
+              ets:update_element(calls, UniqueId, Props_Calls1);
+        _ -> <<"Internal">>
+    end.
+
+c2call_answer(Domain,UniqueId) ->
+    Param = crmflow:get_client_parameters(Domain),
+    case cnd_utils:get_value(<<"debug">>,Param) of
+        1 -> lager:info("~p  ~p ",[<<"c2call_answer">>,UniqueId]);
+        _ -> ok
+    end,
+    MatchSpec_calls = [{#calls{id = UniqueId
+                              ,from = '$1'
+                              ,to = '$2'
+                              ,linkedid = '$3'
+                              ,_='_'
+                              }
+                       ,[]
+                       ,['$$']
+                       }],
+    [[From,To,LinkedId]] = ets:select(calls,MatchSpec_calls),
+    MatchSpec_calls_L = [{#calls{id = LinkedId
+                              ,crmcallid = '$1'
+                              ,_='_'
+                              }
+                       ,[]
+                       ,['$$']
+                       }],
+    MatchSpec_C2calls = [{#c2calls{domain = Domain
+                                  ,from = From
+                                  ,to = '$99'
+                                  ,callid = '$1'
+                                  ,context = '$2'
+                                  ,from_id = '$3'
+                                  ,_='_'
+                                  }
+                         ,[{'or',{'==','$99',To},{'==','$99',cnd_utils:number_change(To)}}]
+                         ,['$$']
+                         }],
+    lager:info("C2call Answer: From: ~p, To: ~p, Ets: ~p",[From,To,ets:select(c2calls,MatchSpec_C2calls)]),
+    [[CallId,Context,From_Id,_To]] = ets:select(c2calls,MatchSpec_C2calls),
+    [[CallId_Base]] = ets:select(calls,MatchSpec_calls_L),
+        case cnd_utils:get_value(<<"debug">>,Param) of
+            1 -> lager:info("C2Call Answer2 ~p  ~p ",[CallId_Base,CallId]);
+            _ -> ok
+        end,
+    CallId_Right = case CallId of
+                        undefined -> CallId_Base;
+                        _ -> CallId
+                   end,
+    Props_Calls = [{#calls.crmcallid, CallId_Right},{#calls.crmcreate, Context},{#calls.crmuser_id, From_Id}],
+    ets:update_element(calls, UniqueId, Props_Calls),
+    ets:update_element(calls, LinkedId, Props_Calls). 
+
+answer_redirect(Domain,UniqueId) ->
+    Param = crmflow:get_client_parameters(Domain),
+    MatchSpec_U = [{#calls{id = UniqueId
+                          ,crmcallid = '$1'
+                          ,linkedid = '$2'
+                          ,crmuser_id = '$3'
+                          ,driver = '$4'
+                          ,_='_'
+                          }
+                   ,[]
+                   ,['$$']
+                   }],
+    case cnd_utils:get_value(<<"debug">>,Param) of
+        1 -> lager:info("~p  ~p ",[<<"answer_redirect">>,[UniqueId,ets:select(calls,MatchSpec_U)]]);
+        _ -> ok
+    end,
+    answer(Domain,UniqueId,0).
+
+answer(Domain,UniqueId) ->
+    answer(Domain,UniqueId,0).
+answer(Domain,UniqueId,Count) ->
+    Param = crmflow:get_client_parameters(Domain),
+    case cnd_utils:get_value(<<"debug">>,Param) of
+        1 -> lager:info("~p  ~p ",[<<"answer">>,[UniqueId,Count]]);
+        _ -> ok
+    end,
+    MatchSpec_U = [{#calls{id = UniqueId
+                          ,crmcallid = '$1'
+                          ,linkedid = '$2'
+                          ,crmuser_id = '$3'
+                          ,driver = '$4'
+                          ,_='_'
+                          }
+                   ,[]
+                   ,['$$']
+                   }],
+    LinkedId = case ets:select(calls,MatchSpec_U) of
+        [] -> case cnd_utils:get_value(<<"debug">>,Param) of
+                  1 -> lager:info("No CrmCallId Answer Internal Number in Inbound Call: ~p  ~p ",[Domain,UniqueId]);
+                  _ -> ok
+              end,
+              <<>>;
+        [[CrmCallId,LinkedId1,CrmUser_Id,_]] when CrmCallId =/= <<>> andalso LinkedId1 =/= <<>> ->
+            Props_Calls = [{#calls.crmcallid, CrmCallId},{#calls.crmuser_id, CrmUser_Id}],
+            ets:update_element(calls, LinkedId1, Props_Calls),
+            LinkedId1;
+        [[_,LinkedId1,CrmUser_Id,Driver]] when Driver =/= <<"bitrix24">> andalso LinkedId1 =/= <<>> ->
+            MatchSpec_calls_L = [{#calls{id = LinkedId1
+                              ,crmclientid = '$1'
+                              ,crmclienttype = '$2'
+                              ,crmcreate = '$3'
+                              ,crmcreatetype = '$4'
+                              ,with = $5
+                              ,with_name = $6
+                              ,newclient = $7
+                              ,_='_'
+                              }
+                       ,[]
+                       ,['$$']
+                       }],
+            case cnd_utils:get_value(<<"debug">>,Param) of
+                1 -> lager:info("Answer LinkedId: ~p  ~p  ~p ",[LinkedId1,Driver,ets:select(calls,MatchSpec_calls_L)]);
+                _ -> ok
+            end,
+            case ets:select(calls,MatchSpec_calls_L) of
+                [] -> <<>>;
+                [[CrmClientId,Crmclienttype,CrmCreateId,Crmcreatetype,Line,Line_Name,Newclient]] ->
+                    case CrmCreateId of
+                        <<>> -> ok;
+                        _ -> case Newclient of
+                                <<"1">> -> send_to_driver(Domain,'update_client_lead',
+                                            [CrmClientId,Crmclienttype,CrmCreateId,
+                                            Crmcreatetype,CrmUser_Id,Line,Line_Name]);
+                                _ -> ok
+                             end
+                    end,
+                    Props_Calls = [{#calls.crmuser_id, CrmUser_Id}],
+                    ets:update_element(calls, LinkedId1, Props_Calls),
+                    LinkedId1
+            end;
+        Req_Answer -> lager:info("Answer Call without CrmCallId: ~p  ~p ",[UniqueId, Req_Answer]),
+                      case Count =< 10 of
+                          true -> timer:sleep(500),
+                                  answer(Domain,UniqueId,Count + 1);
+                          false -> ok
+                      end,
+                      <<>>
+    end,
+    case LinkedId of
+        <<>> -> ok;
+        _ -> timer:sleep(2000),
+            Props_HUSource = [{#calls.hangupsource, <<>>}],
+            ets:update_element(calls, LinkedId, Props_HUSource)
+    end.
+
+destroy(Domain,UniqueId) ->
+    Param = crmflow:get_client_parameters(Domain),
+    Driver = get_driver(Domain),
+    MatchSpec_U = [{#calls{id = UniqueId
+                          ,crmcallid = '$1'
+                          ,crmuser_id = '$2'
+                          ,direction = '$3'
+                          ,from = '$4'
+                          ,to = '$5'
+                          ,_='_'
+                          }
+                   ,[]
+                   ,['$$']
+                   }],
+    case cnd_utils:get_value(<<"debug">>,Param) of
+        1 -> lager:info("~p ~p ~p",[<<"destroy">>,UniqueId,ets:select(calls,MatchSpec_U)]);
+        _ -> ok
+    end,
+    case ets:select(calls,MatchSpec_U) of
+        [] -> 'do_nothing';
+        [[<<>>,<<>>,<<>>,<<>>,<<>>]] -> ok;
+        [[_,<<>>,_,_,_]] -> 'no_user_id';
+        [[CrmCallId,User,Direction,From,To]] when CrmCallId =/= <<>> orelse Driver =/= <<"bitrix24">> ->
+            {User_Phone,_} = get_user_by_id(Domain,User),
+            Who_Call = case Direction of
+                     <<"Inbound">> -> From;
+                     _ -> To
+                 end,
+            ws_server_handler:send_to_ws_destroy(Domain,User_Phone,Direction,Who_Call),
+            case Driver of
+                <<"bitrix24">> ->
+                    [Status,Answer] = send_to_driver(Domain,'destroy',[User,CrmCallId]),
+                              % destroy(Domain,User,CrmCallId),
+                    case Status of
+                        ok ->  ets:delete(calls, UniqueId);
+                        _ -> lager:info("Destroy Error: ~p , Answer: ~p ",[Status,Answer])
+                    end;
+                _ -> ets:delete(calls, UniqueId)
+            end
+    end.
+
+call_destroy_no_answer(Domain,UniqueId) ->
+    call_destroy_no_answer(Domain,UniqueId,0).
+
+call_destroy_no_answer(Domain,UniqueId,Count) ->
+    Param = crmflow:get_client_parameters(Domain),
+    Driver = get_driver(Domain),
+    CallsSpec_U = [{#calls{id = UniqueId
+                          ,crmclientid = '$1'
+                          ,crmuser_id = '$2'
+                          ,cause = '$3'
+                          ,cause_txt = '$4'
+                          ,duration = '$5'
+                          ,cause_last = '$6'
+                          ,hangupsource = '$7'
+                          ,starttime = '$8'
+                          ,from = '$9'
+                          ,to = '$10'
+                          ,direction = '$11'
+                          ,with_name = '$12'
+                          ,crmclient_name = '$13'
+                          ,crmclienttype = '$14'
+                          ,crmcreate = '$15'
+                          ,crmcreatetype = '$16'
+                          ,newclient = '$17'
+                          ,with = '$18'
+                          ,crmasign = '$19'
+                          ,who_ring= '$20'
+                          ,_='_'
+                          }
+                   ,[]
+                   ,['$$']
+                   }],
+    [[CrmClient,CrmUser_Id,Cause1,Cause_Txt,Duration,Cause_Last,
+      HUSource,Start,From,To,Direction,With_Name1,CrmClient_Name,
+      CrmClientType,CrmCreate,CrmCreateType,NewClient,With,Asign,WhoRing]]
+         = ets:select(calls,CallsSpec_U),
+    With_Name = case With_Name1 of
+                    <<>> -> <<>>;
+                    _ -> Name_Arr = binary:split(With_Name1,<<":">>),
+                         case length(Name_Arr) of
+                             1 -> cnd_utils:check_binary_utf(With_Name1);
+                             0 -> <<>>;
+                             _ -> [Name2|_] = Name_Arr,
+                                  cnd_utils:check_binary_utf(Name2)
+                         end
+                end,
+    case cnd_utils:get_value(<<"debug">>,Param) of
+        1 -> lager:info("~p  ~p ~p",[<<"call_destroy_no_answer">>,ets:select(calls,CallsSpec_U),Count]);
+        _ -> ok
+    end,
+    Cause2 = case Cause1 of
+                <<"notfound">> -> Cause_Last;
+                <<"no_cause_found">> -> Cause_Last;
+                <<>> -> Cause_Last;
+                _ -> Cause1
+    end,
+    Cause = crmflow:cause_sip_codes(Cause2),
+    [User_Phone,Who_Call] = case Direction of
+                     <<"Inbound">> -> [To,From];
+                     _ -> [From,To]
+                 end,
+   % User = case get_searchCrmEntities_phone(Domain,From) of
+    User = case Asign of
+               _ when Asign == [] orelse Asign == <<>> ->
+                    case HUSource of
+                        <<>> ->
+                            case WhoRing of
+                                WR when WR == <<>> orelse WR == [] ->
+                                    cnd_utils:get_value(<<"def_number">>,Param);
+                                WR -> lists:nth(rand:uniform(length(WR)), WR)
+                            end;
+                        _ -> HUSource
+                    end;
+               UserId -> {UP,_} = get_user_by_id(Domain,UserId),
+                         UP
+           end,
+    case cnd_utils:get_value(<<"debug">>,Param) of
+        1 -> lager:info("~p: ~p ~p ~p ~p ~p",
+                [<<"call_destroy_no_answer">>,User_Phone,Who_Call,User,ets:select(calls,CallsSpec_U),Count]);
+        _ -> ok
+    end,
+    Props_C = [{#calls.to, User}],
+    ets:update_element(calls, UniqueId, Props_C),
+%    ws_server_handler:send_to_ws_destroy(Domain,User_Phone,Direction,Who_Call),
+    With_Full = case Direction of
+                    <<"Inbound">> when With =/= <<>> -> 
+                                %     Name1 = binary:replace(With_Name,With,<<>>),
+                                %     Name = case Name1 of
+                                %                <<>> -> With;
+                                %                _ -> Name_Arr = binary:split(Name1,<<":">>),
+                                %                     case length(Name_Arr) of
+                                %                         1 -> <<>>;
+                                %                         0 -> <<>>;
+                                %                         _ -> [Name2|_] = Name_Arr,
+                                %                              Name2
+                                %                     end
+                                %            end,
+                                %    case cnd_utils:get_value(<<"debug">>,Param) of
+                                %        1 ->  lager:info("Call Destroy No Answer: ~p  ~p  ~p  ~p ",[With_Name,With,Name,From]);
+                                %        _ -> ok
+                                %    end,
+                                %     [Line_Name,_,_,_] = case get_line(Domain,With,Name) of
+                                %                            [Line_Name1,Line_Id1,_Source_Id1,Source1] -> 
+                                %                                [Line_Name1,Line_Id1,_Source_Id1,Source1];
+                                %                            [Line_Name1,Line_Id1] -> [Line_Name1,Line_Id1,<<>>,<<>>]
+                                %                        end,
+                                     <<With/binary, " (", With_Name/binary, ") ">>;
+                    _ -> To
+                end,
+    [Direct_Ru,Direct] = case Direction of
+                         <<"Inbound">> -> [<<"Входящий"/utf8>>,1];
+                         <<"Outbound">> -> [<<"Исходящий"/utf8>>,2];
+                         <<"Internal">> -> [<<"Внутренний"/utf8>>,2];
+                         <<"C2Call">> -> [<<"Исходящий"/utf8>>,2]
+                end,
+    Text = <<%"Неотвеченный "/utf8,
+              Direct_Ru/binary,
+              " звонок "/utf8, Start/binary,
+                                " <br />c номера "/utf8,
+                                From/binary,
+                                " на номер "/utf8,
+                                With_Full/binary,
+                                "<br />Статус завершения: "/utf8,
+                                Cause/binary,
+                            %    ": "/utf8,
+                                Cause_Txt/binary,
+                                " ",
+                                HUSource/binary>>,
+   % Subject = <<"Неотвеченный "/utf8, Direct_Ru/binary, " звонок "/utf8, Start/binary,
+   %                             " c номера "/utf8, From/binary, " на номер "/utf8, With_Full/binary>>,
+    Subject = <<"Неотвеченный "/utf8, Direct_Ru/binary, " звонок "/utf8, % Start/binary,
+                                " c номера "/utf8, From/binary, " на номер "/utf8, With_Full/binary>>,
+    [Own_Type1,Own_Id] = case NewClient of
+                            <<"0">> -> case [CrmClientType,CrmClient] of
+                                            [<<>>,<<>>] -> [CrmCreateType,CrmCreate];
+                                            _ -> [CrmClientType,CrmClient]
+                                        end;
+                            <<"1">> when CrmCreate =/= <<>> orelse CrmCreateType =/= <<>> -> [CrmCreateType,CrmCreate];
+                            _ -> [CrmCreateType,CrmCreate]
+                        end,
+    Own_Type = case Own_Type1 of
+                   <<"CONTACT">> -> 3;
+                   <<"COMPANY">> -> 4;
+                   <<"LEAD">> -> 1;
+                   <<"DEAL">> -> 2;
+                   _ -> case cnd_utils:get_value(<<"debug">>,Param) of
+                            1 -> lager:info("Own_Type: ~p ",[Own_Type1]);
+                            _ -> ok
+                        end,
+                        3
+               end,
+    Client_Type = case CrmClientType of
+                   <<"CONTACT">> -> 3;
+                   <<"COMPANY">> -> 4;
+                   _ -> case cnd_utils:get_value(<<"debug">>,Param) of
+                            1 -> lager:info("Client_Type: ~p ",[CrmClientType]);
+                            _ -> ok
+                        end,
+                        3
+               end,
+    case Driver of
+        <<"bitrix24">> -> 
+            case Count of
+                _ when Count < 2 -> ringing(Domain,UniqueId,10),
+                    timer:sleep(10000),
+                    call_destroy(Domain,UniqueId,Count + 2);
+                _ -> 'allready_runing'
+            end;
+        <<"uon">> ->
+            [Status,Answer] = 
+                send_to_driver(Domain,'call_destroy',[<<>>,
+                                                  CrmClient,
+                                                  CrmClient_Name,
+                                                  Duration,
+                                                  Cause,
+                                                  <<Cause_Txt/binary, " ", HUSource/binary>>,
+                                                  <<>>,
+                                                  Direction,
+                                                  Start,
+                                                  From,
+                                                  To,
+                                                  With_Full,
+                                                  <<>>,<<>>]),
+            case Status of
+                ok -> ok;
+                _ -> case cnd_utils:get_value(<<"debug">>,Param) of
+                        1 -> lager:info("Add Call Error: ~p , Answer: ~p ",[Status,Answer]);
+                        _ -> ok
+                     end
+            end;
+        _ -> ok
+    end,
+    Reminder_Interval = z_convert:to_integer(cnd_utils:get_value(<<"reminder">>,crmflow:get_client_parameters(Domain))),
+    case cnd_utils:get_value(<<"debug">>,Param) of
+        1 -> lager:info("Reminder: ~p",[Reminder_Interval]);
+        _ -> ok
+    end,
+    case Reminder_Interval of
+        0 -> ok;
+        _ when Reminder_Interval > 0 -> 
+            {{Y,M,D},{H,Min,S}} =
+                calendar:gregorian_seconds_to_datetime(calendar:datetime_to_gregorian_seconds(localtime:utc_to_local(calendar:universal_time(),
+                    "Europe/Moscow")) + Reminder_Interval*60),
+            Date_Start = <<(z_convert:to_binary(Y))/binary, "-",
+                           (z_convert:to_binary(M))/binary, "-",
+                           (z_convert:to_binary(D))/binary, " ",
+                           (z_convert:to_binary(H))/binary, ":",
+                           (z_convert:to_binary(Min))/binary, ":",
+                           (z_convert:to_binary(S))/binary>>,
+            {{Y1,M1,D1},{H1,Min1,S1}} = 
+                calendar:gregorian_seconds_to_datetime(calendar:datetime_to_gregorian_seconds(localtime:utc_to_local(calendar:universal_time(),
+                    "Europe/Moscow")) + Reminder_Interval + 3600),
+            Date_End = <<(z_convert:to_binary(Y1))/binary, "-",
+                         (z_convert:to_binary(M1))/binary, "-",
+                         (z_convert:to_binary(D1))/binary, " ",
+                         (z_convert:to_binary(H1))/binary, ":",
+                         (z_convert:to_binary(Min1))/binary, ":",
+                         (z_convert:to_binary(S1))/binary>>,
+            CrmUser_Id1 = case CrmUser_Id of
+                              <<>> -> get_searchCrmEntities_id(Domain,From);
+                              _ -> CrmUser_Id
+                          end,
+            case Own_Id of
+                <<>> -> lager:info("Add Reminder Error: ~p",[<<"no_own_id">>]);
+                _ -> [Status1,Answer1] = 
+                        send_to_driver(Domain,'reminder_add',[CrmUser_Id1,Own_Type,Own_Id,Who_Call,CrmClient,
+                                        Client_Type,Subject,Text,Date_Start,Date_End,Direct]),
+                        case Status1 of
+                            ok -> timer:sleep(5000), ets:delete(calls, UniqueId);
+                            _ -> lager:info("Add Reminder Error: ~p , Answer: ~p ",[Status1,Answer1])
+                        end
+            end
+    end.
+
+call_destroy(Domain,UniqueId) ->
+    call_destroy(Domain,UniqueId,0).
+    
+call_destroy(Domain,UniqueId,Count) ->
+    Param = crmflow:get_client_parameters(Domain),
+    case cnd_utils:get_value(<<"debug">>,Param) of
+        1 -> lager:info("~p  ~p ",[<<"call_destroy">>,[UniqueId,Count]]);
+        _ -> ok
+    end,
+    Driver = get_driver(Domain),
+    CallsSpec_U = [{#calls{id = UniqueId
+                          ,crmcallid = '$1'
+                          ,crmuser_id = '$2'
+                          ,starttime = '$3'
+                          ,endtime = '$4'
+                          ,cause = '$5'
+                          ,cause_txt = '$6'
+                          ,cause_last = '$7'
+                          ,duration = '$8'
+                          ,record = '$9'
+                          ,hangupsource = '$10'
+                          ,from = '$11'
+                          ,to = '$12'
+                          ,with = '$13'
+                          ,with_name = '$14'
+                          ,crmclientid = '$15'
+                          ,crmclienttype = '$16'
+                          ,crmcreate = '$17'
+                          ,crmcreatetype = '$18'
+                          ,direction = '$19'
+                          ,newclient = '$20'
+                          ,crmclient_name = '$21'
+                          ,crmasign = '$22'
+                          ,who_ring = '$23'
+ 
+                          ,_='_'
+                          }
+                   ,[]
+                   ,['$$']
+                   }],
+    [[CrmCallId,
+      CrmUser_Id1,
+      Start,
+      EndTime,Cause1,
+      Cause_Txt1,
+      Cause_Last,
+      Duration,
+      Record,
+      HUSource,
+      From,
+      To,
+      With,
+      With_Name1,
+      Crmclientid,
+      Crmclienttype,
+      Crmcreate,
+      Crmcreatetype,
+      Direction,
+      Newclient,
+      CrmClient_Name,
+      CrmAsign,
+      _WhoRing]] = ets:select(calls,CallsSpec_U),
+      case cnd_utils:get_value(<<"debug">>,Param) of
+          1 -> lager:info("Call Destroy ~p ",[ets:select(calls,CallsSpec_U)]);
+          _ -> ok
+      end,
+    CrmUser_Id = case CrmAsign of
+                    <<>> -> CrmUser_Id1;
+                    [] -> CrmUser_Id1;
+                    _ -> case get_user_by_id(Domain,z_convert:to_binary(CrmAsign)) of
+                            {<<"-1">>,no_user} -> CrmUser_Id1;
+                            _ -> z_convert:to_binary(CrmAsign)
+                         end
+                 end,
+    case CrmCallId of
+        <<>> when Direction =/= <<"Internal">> andalso Driver == <<"bitrix24">> -> case Count of
+                 _ when Count < 2 -> case cnd_utils:get_value(<<"debug">>,Param) of
+                                        1 -> lager:info("Call Destroy but No CrmCallId: ~p ",[ets:select(calls,CallsSpec_U)]);
+                                        _ -> ok
+                                    end,
+                                     call_destroy_no_answer(Domain,UniqueId,Count + 1);
+                 _ -> <<"no_users">>
+             end;
+        _ when Direction =/= <<"Internal">> ->
+                AddToChat = <<"0">>,
+                Cause2 = case Cause1 of
+                            <<"notfound">> -> Cause_Last;
+                            <<"no_cause_found">> -> Cause_Last;
+                            <<>> -> Cause_Last;
+                            _ -> Cause1
+                end,
+                [Cause,Cause_Txt] = [cause_sip_codes(Cause2),
+                                     binary:replace(z_convert:to_binary(<<Cause_Txt1/binary, " ",
+                                                           HUSource/binary>>),<<" ">>,<<"%20">>,[global])],
+                With_Name = case With_Name1 of
+                                <<>> -> With;
+                                _ -> %Name_Arr = binary:split(With_Name1,<<":">>),
+                                     %case length(Name_Arr) of
+                                    %%     1 -> <<>>;
+                                    %     0 -> <<>>;
+                                    %     _ -> [Name2|_] = Name_Arr,
+                                    %          Name2
+                                    % end
+                                    cnd_utils:check_binary_utf(With_Name1)
+                            end,
+                With_Full = case Direction of
+                    <<"Inbound">> when With =/= <<>> -> 
+                                    % case cnd_utils:get_value(<<"debug">>,Param) of
+                                    %     1 -> lager:info("Call Destroy: ~p  ~p  ~p  ~p ",[With_Name,With,With_Name1,From]);
+                                    %     _ -> ok
+                                    % end,
+                                   %  [Line_Name,_,_,_] = case get_line(Domain,With,With_Name) of
+                                   %                         [Line_Name1,Line_Id1,_Source_Id1,Source1] -> 
+                                   %                             [Line_Name1,Line_Id1,_Source_Id1,Source1];
+                                   %                         [Line_Name1,Line_Id1] -> [Line_Name1,Line_Id1,<<>>,<<>>]
+                                   %                     end,
+                                     <<With/binary, " (", With_Name/binary, ") ">>;
+                    _ -> With
+                end,
+                Url = case Record of 
+                          <<>> -> <<"https://", ?SERVER_NAME/binary, ":7443/uon?RECORD=",
+                                       Domain/binary, "^no_record^no_record.wav">>;
+                          _ when EndTime =/= <<>> orelse EndTime =/= undefined ->
+                              [Rec_Date,_] = binary:split(EndTime,<<" ">>),
+                              Rec_Dir = z_convert:to_list(binary:replace(Rec_Date,<<"-">>,<<"/">>,[global])),
+                              <<"https://", ?SERVER_NAME/binary, ":7443/", Driver/binary, "?RECORD=",
+                                   Domain/binary, "^", (binary:replace(Record,<<"+">>,<<"*">>,[global]))/binary,
+                                   "^", (z_convert:to_binary(Rec_Dir))/binary, ".mp3">>;
+                          _ -> <<"https://", ?SERVER_NAME/binary, ":7443/uon?RECORD=",
+                                       Domain/binary, "^no_record^no_record.wav">>
+                      end,
+                [Name,SurName] = case get_user_by_id(Domain,CrmUser_Id) of
+                    {_,[_,_,_,Name3,SurName1,_]} -> [Name3,SurName1];
+                    {<<"-1">>,no_user} -> [<<>>,<<>>]
+                                 end,
+                Manager = <<Name/binary, " "/utf8, SurName/binary, "("/utf8, (z_convert:to_binary(CrmUser_Id))/binary, ")"/utf8>>,
+                case cnd_utils:get_value(<<"debug">>,Param) of
+                    1 -> lager:info("Set Custom Check: ~p  ~p ",[Direction, With]);
+                    _ -> ok
+                end,
+                case Direction == <<"Inbound">> andalso With =/= <<>> of
+                    true -> send_to_driver(Domain,'set_client_custom_field_by_phone',[From,<<With/binary,":",To/binary>>]);
+                    false -> do_nothing
+                end,
+                [Status,Answer] = send_to_driver(Domain,'call_destroy',[CrmUser_Id,
+                                               CrmCallId,
+                                               CrmClient_Name,
+                                               Duration,
+                                               Cause,
+                                               Cause_Txt,
+                                               Url,
+                                               Direction,
+                                               Start,
+                                               From,
+                                               To,
+                                               With_Full,
+                                               Manager,
+                                               AddToChat]),
+                case Status of
+                    ok when Driver == <<"bitrix24">> ->
+                %          case Newclient orelse Manager == cnd_utils:get_value(<<"def_number">>,Param) of
+                          case Newclient of
+                              <<"1">> -> send_to_driver(Domain,'update_client_lead',[Crmclientid,Crmclienttype,Crmcreate,
+                                                                                     Crmcreatetype,CrmUser_Id,With,With_Name]);
+                              _ -> old_client
+                          end,
+                          [Status1,Answer1] = send_to_driver(Domain,'record_add',[CrmCallId,Record,Url]),
+                                 %             record_add(Domain,CrmCallId,Record,Url),
+                          case Status of
+                              ok -> timer:sleep(5000), ets:delete(calls, UniqueId);
+                              _ -> case cnd_utils:get_value(<<"debug">>,Param) of
+                                        1 -> lager:info("Add Record Error: ~p , Answer: ~p ",[Status1,Answer1]);
+                                        _ -> ok
+                                   end
+                          end;
+                    ok -> timer:sleep(5000), ets:delete(calls, UniqueId);
+                    _ -> case cnd_utils:get_value(<<"debug">>,Param) of
+                            1 -> lager:info("Destroy Call Error: ~p , Answer: ~p ",[Status,Answer]);
+                            _ -> ok
+                         end
+                end;
+        _ -> timer:sleep(5000), ets:delete(calls, UniqueId),
+             <<"Internal">>
+    end.
+
+get_searchCrmEntities_phone(Domain,Phone) ->
+    send_to_driver(Domain,'get_searchCrmEntities_phone',Phone).
+
+get_searchCrmEntities_id(Domain,Phone) ->
+    send_to_driver(Domain,'get_searchCrmEntities_id',Phone).
+
+get_searchCrmClientId(Domain,Phone) ->
+    send_to_driver(Domain,'get_searchCrmClientId',Phone).
+
+check_call_event(Domain) ->
+    send_to_driver(Domain,'check_call_event',[]).
+
+cause_sip_codes(Hangup_Code1) ->
+    case length(binary:split(Hangup_Code1,<<":">>)) of
+        1 -> 
+             case Hangup_Code1 of
+                 <<"1">> -> <<"404">>;
+                 <<"2">> -> <<"404">>;
+        <<"3">> -> <<"404">>;
+        <<"4">> -> <<"404">>;
+        <<"5">> -> <<"404">>;
+        <<"8">> -> <<"488">>;
+        <<"9">> -> <<"488">>;
+        <<"10">> -> <<"488">>;
+        <<"16">> -> <<"200">>;
+        <<"17">> -> <<"486">>;
+        <<"18">> -> <<"408">>;
+        <<"18_0">> -> <<"304">>;
+        <<"19">> -> <<"480">>;
+        <<"20">> -> <<"480">>;
+        <<"21">> -> <<"403">>;
+        <<"22">> -> <<"410">>;
+        <<"23">> -> <<"410">>;
+        <<"26">> -> <<"404">>;
+        <<"27">> -> <<"502">>;
+        <<"28">> -> <<"484">>;
+        <<"29">> -> <<"501">>;
+        <<"31">> -> <<"480">>;
+        <<"34">> -> <<"503">>;
+        <<"38">> -> <<"503">>;
+        <<"41">> -> <<"503">>;
+        <<"42">> -> <<"503">>;
+        <<"44">> -> <<"503">>;
+        <<"47">> -> <<"503">>;
+        <<"55">> -> <<"403">>;
+        <<"57">> -> <<"403">>;
+        <<"58">> -> <<"503">>;
+        <<"63">> -> <<"503">>;
+        <<"65">> -> <<"488">>;
+        <<"69">> -> <<"606">>;
+        <<"70">> -> <<"488">>;
+        <<"79">> -> <<"501">>;
+        <<"87">> -> <<"403">>;
+        <<"88">> -> <<"503">>;
+        <<"95">> -> <<"503">>;
+        <<"102">> -> <<"504">>;
+        <<"111">> -> <<"500">>;
+                 <<"127">> -> <<"500">>;
+                 _ -> <<"500">>
+             end;
+        2 -> [_,Code1] = binary:split(Hangup_Code1,<<":">>),
+             Code1;
+        _ -> %lager:info("Hangup Code non standard: ~p ",[Hangup_Code1]),
+             Hangup_Code1
+    end.
+
+make_same_call(Ami_Server,Action,Data) ->
+    erlami_clienl:send_action(z_convert:to_atom(Ami_Server),
+                              erlami_message:new_action(z_convert:to_list(Action), Data),
+                              fun erlami_handler:response_callback/2).
+
+get_client_parameters(Domain) ->
+    case cnd_utils:get_value([Domain,<<"parameters">>],get_client_js(Domain)) of
+        undefined -> [];
+        P -> P
+    end.
+
+get_client_sql(Domain) ->
+    Client1 = sql:sql(get,<<"clients">>,"crm_api_url, 
+                                          enabled,
+                                          service_expires,
+                                          driver,
+                                          pbx_server,
+                                          pbx_port,
+                                          pbx_username,
+                                          pbx_secret,
+                                          ws_authtoken,
+                                          ws_account_id,
+                                          domain,
+                                          access_token,
+                                          refresh_token,
+                                          token_expires,
+                                          resp_search,
+                                          sip_driver,
+                                          originate_context,
+                                          disabled_cause,
+                                          rec_proto,
+                                          rec_port,
+                                          fields,
+                                          def_number,
+                                          callfromsite_number,
+                                          prefix,
+                                          request_url,
+                                          parameters",
+                                     "domain = \"" ++ z_convert:to_list(Domain) ++ "\""),
+    case Client1 of
+        [] -> [];
+        [Client] ->
+            [Crm_api_url,
+             Enabled,
+             Service_expires,
+             Driver,
+             Ami_server,
+             Ami_port,
+             Ami_username,
+             Ami_secret,
+             Ws_authtoken,
+             Ws_account_id,
+             Domain,
+             Access_token,
+             Refresh_token,
+             Token_expires,
+             Resp_search,
+             Sip_driver,
+             Originate_context,
+             Disabled_Cause,
+             Rec_Proto,
+             Rec_Port,
+             Fields,
+             Def_Number,
+             Callfromsite_Number,
+             Prefix,
+             Request_Url,
+             Parameters] = Client,
+            {[{Crm_api_url,
+                {[{<<"enabled">>,Enabled},
+                {<<"service_expires">>,Service_expires},
+                {<<"driver">>,Driver},
+                {<<"pbx_server">>,Ami_server},
+                {<<"pbx_port">>,Ami_port},
+                {<<"pbx_username">>,Ami_username},
+                {<<"pbx_secret">>,Ami_secret},
+                {<<"ws_authtoken">>,Ws_authtoken},
+                {<<"ws_account_id">>,Ws_account_id},
+                {<<"domain">>,Domain},
+                {<<"access_token">>,Access_token},
+                {<<"refresh_token">>,Refresh_token},
+                {<<"token_expires">>,z_convert:to_integer(Token_expires)},
+                {<<"resp_search">>,Resp_search},
+                {<<"sip_driver">>,Sip_driver},
+                {<<"originate_context">>,Originate_context},
+                {<<"disabled_cause">>,Disabled_Cause},
+                {<<"rec_proto">>,Rec_Proto},
+                {<<"rec_port">>,Rec_Port},
+                {<<"fields">>,Fields},
+                {<<"def_number">>,Def_Number},
+                {<<"callfromsite_number">>,Callfromsite_Number},
+                {<<"prefix">>,Prefix},
+                {<<"request_url">>,Request_Url},
+                {<<"parameters">>,jiffy:decode(Parameters)}]}}]}
+    end.
+
+get_client_js(Domain) ->
+    case ets:info(z_convert:to_atom(Domain)) of
+        undefined -> get_client_sql(Domain);
+        _ -> 
+            Match = [{#drivers{id = <<"file">>
+                              ,file = '$1'
+                              ,_='_'
+                              },[],['$$']}],
+            case ets:select(z_convert:to_atom(Domain),Match) of
+                [] -> get_client_sql(Domain);
+                [[File]] -> jiffy:decode(File)
+            end
+    end.
+
+servers(Ip,Domain,Driver) ->
+    Match = [{#servers{ip = Ip
+                      ,domain = '$1'
+                      ,_='_'
+                      },[],['$$']}],
+    case ets:select(servers,Match) of
+        [] -> 
+            JObj = #servers{ip = Ip
+                           ,driver = Driver
+                           ,domain = Domain
+                           },
+            ets:insert_new(servers, JObj);
+        [Data] -> case Data == [Domain] of
+                      true -> ok;
+                      false ->
+                          Props = [{#servers.domain, Domain},{#servers.driver, Driver}],
+                          ets:update_element(servers, Ip, Props)
+                  end
+    end.
+    
+get_driver(Domain) ->
+    Param = crmflow:get_client_parameters(Domain),
+    Match = [{#servers{domain = Domain
+                      ,driver = '$1'
+                      ,_='_'
+                      },[],['$$']}],
+    case ets:select(servers,Match) of
+        [] -> <<"no_domain">>;
+        [[Driver]] -> Driver;
+        [[Driver]|_] -> case cnd_utils:get_value(<<"debug">>,Param) of
+                            1 -> lager:info("Some Domain in MySQL: ~p ",[Domain]);
+                            _ -> ok
+                        end,
+                        Driver
+    end.
+    
+send_to_driver(Domain,Do,Data) ->
+    Driver = get_driver(Domain),
+    Param = crmflow:get_client_parameters(Domain),
+    case cnd_utils:get_value(<<"debug">>,Param) of
+        1 -> lager:info("Send to Driver CrmFlow: ~p  ~p  ~p  ~p ",[Domain,Do,Data,Driver]);
+        _ -> ok
+    end,
+    case Driver of
+        <<"no_domain">> -> case cnd_utils:get_value(<<"debug">>,Param) of
+                                1 -> lager:info("No Domain Found: ~p ",[Domain]);
+                                _ -> ok
+                           end,
+                           (z_convert:to_atom(Driver)):(z_convert:to_atom(<<Driver/binary, "_enable">>))(Domain);
+        _ -> case Data of
+                          [] -> (z_convert:to_atom(Driver)):(z_convert:to_atom(Do))(Domain);
+%                          _ when is_list(Data) -> (z_convert:to_atom(Driver)):(z_convert:to_atom(Do))(Domain,Data));
+                          _ -> (z_convert:to_atom(Driver)):(z_convert:to_atom(Do))(Domain,Data)
+                      end
+    end.
