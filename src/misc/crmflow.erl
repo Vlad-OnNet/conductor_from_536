@@ -41,6 +41,7 @@
         ,get_driver/1
         ]).
 
+-spec init(any(), any()) -> any().
 init(Req, _Opts) ->
     _Cow_Req = cowboy_req:read_body(Req),
     % lager:info("Post: ~p ",[Cow_Req]),
@@ -51,12 +52,15 @@ init(Req, _Opts) ->
                             }, Answer, Req),
      _Opts}.
 
+-spec refresh_token(any()) -> any().
 refresh_token(Domain) ->
     send_to_driver(Domain,'refresh_token',[]).
 
+-spec check_token(any(), any()) -> any().
 check_token(Domain,[]) ->
     check_token(Domain).
 
+-spec check_token(any()) -> any().
 check_token(undefined) ->
    ok;
 check_token(Domain) ->
@@ -65,9 +69,11 @@ check_token(Domain) ->
 get_object_by_client_id(Domain,[Client_Id,Type,Type_Id]) ->
     send_to_driver(Domain,'get_object_by_client_id',[Client_Id,Type,Type_Id]).
 
+-spec user_update_phone(any(), any(), any(), any()) -> any().
 user_update_phone(Domain,Id,Phone,Mobile) ->
     send_to_driver(Domain,'user_update_phone',[Id,Phone,Mobile]).
 
+-spec get_user_by_phone(any(), any()) -> any().
 get_user_by_phone(Domain,Phone1) ->
     Param = crmflow:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
@@ -101,6 +107,7 @@ get_user_by_phone(Domain,Phone1) ->
         _ -> {<<"-1">>,<<"no_user">>}
     end.
 
+-spec get_user_by_id(any(), any()) -> any().
 get_user_by_id(Domain,Id) ->
 %    check_token(Domain),
     Param = crmflow:get_client_parameters(Domain),
@@ -132,6 +139,7 @@ get_user_by_id(Domain,Id) ->
         _ -> {<<"-1">>,<<"no_user">>}
     end.
 
+-spec get_offices(any(), any()) -> any().
 get_offices(Domain,local) ->
     Param = crmflow:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
@@ -157,12 +165,14 @@ get_offices(Domain,local) ->
                end
     end.
         
+-spec get_offices(any()) -> any().
 get_offices(Domain) ->
     send_to_driver(Domain,'get_offices',[]).
 
 get_source_id_by_domain(Domain,<<"CALL">>,<<"Звонок"/utf8>>) ->
     send_to_driver(Domain,'get_source_id_by_domain',[<<"CALL">>,<<"Звонок"/utf8>>]).
 
+-spec get_office(any(), any()) -> any().
 get_office(Domain,Id) ->
     Param = crmflow:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
@@ -180,6 +190,7 @@ get_office(Domain,Id) ->
         _ -> <<>>
     end.
 
+-spec get_users(any(), any()) -> any().
 get_users(Domain,local) ->
     Param = crmflow:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
@@ -201,15 +212,19 @@ get_users(Domain,local) ->
                                   }],
                      ets:select(z_convert:to_atom(Domain),Match_Local).
                      
+-spec get_users(any()) -> any().
 get_users(Domain) ->
     send_to_driver(Domain,'get_users',[]).
 
+-spec get_lines(any()) -> any().
 get_lines(Domain) ->
     send_to_driver(Domain,'get_lines',[]).
 
+-spec get_lines(any(), any()) -> any().
 get_lines(Domain,local) ->
     get_lines(Domain,local,0).
 
+-spec get_lines(any(), any(), any()) -> any().
 get_lines(Domain,local,Count) ->
     Param = crmflow:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
@@ -240,6 +255,7 @@ get_lines(Domain,local,Count) ->
                end
     end.
 
+-spec get_line(any(), any(), any()) -> any().
 get_line(Domain,Line,Name) ->
     lager:info("get_line Domain: ~p", [Domain]),
     lager:info("get_line Line: ~p", [Line]),
@@ -247,6 +263,7 @@ get_line(Domain,Line,Name) ->
     lager:info("get_line Name ts: ~ts", [Name]),
     send_to_driver(Domain,'get_line',[Line,Name]).
 
+-spec create_call(any(), any()) -> any().
 create_call(Domain,UniqueId) ->
     Param = crmflow:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
@@ -551,6 +568,7 @@ create_call(Domain,UniqueId) ->
         _ -> ok
     end.
 
+-spec ringing_redirect(any(), any()) -> any().
 ringing_redirect(Domain,UniqueId) ->
     Param = crmflow:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
@@ -605,6 +623,7 @@ ringing_redirect(Domain,UniqueId) ->
     ets:update_element(calls, UniqueId, Props_Calls),
     ringing(Domain,UniqueId).
 
+-spec ringing(any(), any()) -> any().
 ringing(Domain,UniqueId) ->
     ringing(Domain,UniqueId,0).
 
@@ -847,6 +866,7 @@ ringing(Domain,UniqueId,Acc) ->
         _ -> <<"Internal">>
     end.
 
+-spec c2call_answer(any(), any()) -> any().
 c2call_answer(Domain,UniqueId) ->
     Param = crmflow:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
@@ -896,6 +916,7 @@ c2call_answer(Domain,UniqueId) ->
     ets:update_element(calls, UniqueId, Props_Calls),
     ets:update_element(calls, LinkedId, Props_Calls). 
 
+-spec answer_redirect(any(), any()) -> any().
 answer_redirect(Domain,UniqueId) ->
     Param = crmflow:get_client_parameters(Domain),
     MatchSpec_U = [{#calls{id = UniqueId
@@ -914,6 +935,7 @@ answer_redirect(Domain,UniqueId) ->
     end,
     answer(Domain,UniqueId,0).
 
+-spec answer(any(), any()) -> any().
 answer(Domain,UniqueId) ->
     answer(Domain,UniqueId,0).
 answer(Domain,UniqueId,Count) ->
@@ -991,6 +1013,7 @@ answer(Domain,UniqueId,Count) ->
             ets:update_element(calls, LinkedId, Props_HUSource)
     end.
 
+-spec destroy(any(), any()) -> any().
 destroy(Domain,UniqueId) ->
     Param = crmflow:get_client_parameters(Domain),
     Driver = get_driver(Domain),
@@ -1032,9 +1055,11 @@ destroy(Domain,UniqueId) ->
             end
     end.
 
+-spec call_destroy_no_answer(any(), any()) -> any().
 call_destroy_no_answer(Domain,UniqueId) ->
     call_destroy_no_answer(Domain,UniqueId,0).
 
+-spec call_destroy_no_answer(any(), any(), any()) -> any().
 call_destroy_no_answer(Domain,UniqueId,Count) ->
     Param = crmflow:get_client_parameters(Domain),
     Driver = get_driver(Domain),
@@ -1266,6 +1291,7 @@ call_destroy_no_answer(Domain,UniqueId,Count) ->
             end
     end.
 
+-spec call_destroy(any(), any()) -> any().
 call_destroy(Domain,UniqueId) ->
     call_destroy(Domain,UniqueId,0).
     
@@ -1451,18 +1477,23 @@ call_destroy(Domain,UniqueId,Count) ->
              <<"Internal">>
     end.
 
+-spec get_searchCrmEntities_phone(any(), any()) -> any().
 get_searchCrmEntities_phone(Domain,Phone) ->
     send_to_driver(Domain,'get_searchCrmEntities_phone',Phone).
 
+-spec get_searchCrmEntities_id(any(), any()) -> any().
 get_searchCrmEntities_id(Domain,Phone) ->
     send_to_driver(Domain,'get_searchCrmEntities_id',Phone).
 
+-spec get_searchCrmClientId(any(), any()) -> any().
 get_searchCrmClientId(Domain,Phone) ->
     send_to_driver(Domain,'get_searchCrmClientId',Phone).
 
+-spec check_call_event(any()) -> any().
 check_call_event(Domain) ->
     send_to_driver(Domain,'check_call_event',[]).
 
+-spec cause_sip_codes(any()) -> any().
 cause_sip_codes(Hangup_Code1) ->
     case length(binary:split(Hangup_Code1,<<":">>)) of
         1 -> 
@@ -1517,17 +1548,20 @@ cause_sip_codes(Hangup_Code1) ->
              Hangup_Code1
     end.
 
+-spec make_same_call(any(), any(), any()) -> any().
 make_same_call(Ami_Server,Action,Data) ->
     erlami_clienl:send_action(z_convert:to_atom(Ami_Server),
                               erlami_message:new_action(z_convert:to_list(Action), Data),
                               fun erlami_handler:response_callback/2).
 
+-spec get_client_parameters(any()) -> any().
 get_client_parameters(Domain) ->
     case cnd_utils:get_value([Domain,<<"parameters">>],get_client_js(Domain)) of
         undefined -> [];
         P -> P
     end.
 
+-spec get_client_sql(any()) -> any().
 get_client_sql(Domain) ->
     Client1 = sql:sql(get,<<"clients">>,"crm_api_url, 
                                           enabled,
@@ -1613,6 +1647,7 @@ get_client_sql(Domain) ->
                 {<<"parameters">>,jiffy:decode(Parameters)}]}}]}
     end.
 
+-spec get_client_js(any()) -> any().
 get_client_js(Domain) ->
     case ets:info(z_convert:to_atom(Domain)) of
         undefined -> get_client_sql(Domain);
@@ -1627,6 +1662,7 @@ get_client_js(Domain) ->
             end
     end.
 
+-spec servers(any(), any(), any()) -> any().
 servers(Ip,Domain,Driver) ->
     Match = [{#servers{ip = Ip
                       ,domain = '$1'
@@ -1647,6 +1683,7 @@ servers(Ip,Domain,Driver) ->
                   end
     end.
     
+-spec get_driver(any()) -> any().
 get_driver(Domain) ->
     Param = crmflow:get_client_parameters(Domain),
     Match = [{#servers{domain = Domain
@@ -1663,6 +1700,7 @@ get_driver(Domain) ->
                         Driver
     end.
     
+-spec send_to_driver(any(), any(), any()) -> any().
 send_to_driver(Domain,Do,Data) ->
     Driver = get_driver(Domain),
     Param = crmflow:get_client_parameters(Domain),

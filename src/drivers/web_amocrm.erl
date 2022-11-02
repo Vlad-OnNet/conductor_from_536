@@ -7,6 +7,7 @@
 
 -export([init/2]).
 
+-spec init(any(), any()) -> any().
 init(Req0, _Opts) ->
     Req = cowboy_req:set_resp_header(<<"access-control-allow-origin">>, <<"*">>, Req0),
     Cow_Req = cowboy_req:read_body(Req),

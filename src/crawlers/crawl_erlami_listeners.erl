@@ -32,6 +32,7 @@
 %% @doc Starts the server
 %% @end
 %%------------------------------------------------------------------------------
+-spec start_link() -> kz_types:startlink_ret().
 start_link() ->
     gen_server:start_link(?SERVER, [], []).
 
@@ -60,6 +61,7 @@ init([]) ->
 %% @doc Handling call messages.
 %% @end
 %%------------------------------------------------------------------------------
+-spec handle_call(any(), any(), any()) -> any().
 handle_call(_Request, _From, State) ->
     {'reply', {'error', 'not_implemented'}, State}.
 
@@ -67,6 +69,7 @@ handle_call(_Request, _From, State) ->
 %% @doc Handling cast messages.
 %% @end
 %%------------------------------------------------------------------------------
+-spec handle_cast(any(), any()) -> any().
 handle_cast(stop, State) ->
     lager:debug("crawler has been stopped"),
     {stop, normal, State};

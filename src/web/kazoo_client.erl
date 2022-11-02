@@ -1,7 +1,6 @@
                                                 %---- Cowboy Gun Websocket Implementation Without Behaviours ----
 
 -module(kazoo_client).
--compile([export_all,nowarn_export_all]).
 
 -export([start_ws/0
         ,connection/1
@@ -10,6 +9,7 @@
 
 -include_lib("crm_conductor.hrl").
 
+-spec start_ws() -> any().
 start_ws() ->
     WS = #{host => "kz533.onnet.su",port => 7777, proto => http, transp => tls, path => "/"},
     Pid = spawn(kazoo_client,connection,[WS]),
@@ -27,6 +27,7 @@ ondisconnect(_, State) ->
 
                                                 %---- Start as Pid = spawn(gun_ex,connection,[#{host => Host,port => Port,path => Path}]) -----
                                                 %-----         Pid ! start. -------
+-spec connection(any()) -> any().
 connection(State) ->
     receive
         test -> 
@@ -141,6 +142,7 @@ connection(State) ->
             connection(State)
     end.
 
+-spec start_subscriptions() -> any().
 start_subscriptions() ->
     timer:sleep(3000),
     kazoo_customers:add_kazoo_subscriptions().

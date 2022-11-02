@@ -5,6 +5,7 @@
 
 -export([setup/0]).
 
+-spec setup() -> any().
 setup() ->
     PrivDir = code:priv_dir(crm_conductor),
     erlydtl:compile(PrivDir ++ "/tpl/bitrix24_welcome.dtl", "bitrix24_welcome_tpl", []),
@@ -15,7 +16,6 @@ setup() ->
                                              {"/favicon.ico", cowboy_static, {priv_file, crm_conductor, "favicon.ico"}},
                                              {"/bitrix24", web_client, []},
                                              {"/uon", web_client, []},
-                                             {"/amocrm", web_amocrm, []},
                                              {"/client", web_client, []},
                                              {"/api", web_api, []},
                                              {"/crm_conductor", ws_server_handler, []},

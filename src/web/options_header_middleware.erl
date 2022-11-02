@@ -4,6 +4,7 @@
 
 -export([execute/2]).
 
+-spec execute(any(), any()) -> any().
 execute(Req, Env) ->
 %    lager:info("IAMIAMIAM options_header_middleware !!!!!"),
 

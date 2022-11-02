@@ -78,6 +78,7 @@ new_message(Attributes, Variables) ->
 
 %% @doc Constructs a new message of type action. It will add the action and
 %% actionid attributes to it.
+-spec new_action(any(), any()) -> any().
 new_action(Server,Name) ->
     {X1, X2, X3} = os:timestamp(),
     ActionId = string:join(
@@ -94,12 +95,14 @@ new_action(Server,Name) ->
     set_all(new_message(), [{"action", Name},{"actionid", ActionId}]).
 
 %% @doc Constructs a new message of type action and sets the given attributes.
+-spec new_action(any(), any(), any()) -> any().
 new_action(Server,Name, Attributes) ->
     Action = new_action(Server,Name),
     set_all(Action, Attributes).
 
 %% @doc Constructs a new message of type action and sets the given attributes
 %% and variables.
+-spec new_action(any(), any(), any(), any()) -> any().
 new_action(Server, Name, Attributes, Variables) ->
     Action = new_action(Server,Name),
     Action2 = set_all(Action, Attributes),

@@ -8,13 +8,16 @@
         ,q_raw/2
         ]).
 
+-spec q_raw(any(), any()) -> any().
 q_raw(Query, Parameters) ->
     mysql_poolboy:query(?CRM_CONDUCTOR_MYSQL_POOL, Query, Parameters).
 
+-spec q(any(), any()) -> any().
 q(Query, Parameters) ->
     {_,_,Result} = mysql_poolboy:query(?CRM_CONDUCTOR_MYSQL_POOL, Query, Parameters),
     Result.
 
+-spec sql(any(), any(), any(), any()) -> any().
 sql(get,Base,What,<<>>) ->
     Q = "SELECT " ++ z_convert:to_list(What) ++ " from " ++ z_convert:to_list(Base),
     q(Q, []);

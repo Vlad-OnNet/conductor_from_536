@@ -14,6 +14,7 @@
         ,ami_enable/1
         ]).
 
+-spec check_origin_referer(any()) -> any().
 check_origin_referer(Header) ->
     Origin1 = try maps:get(<<"origin">>, Header)
               catch _:Error -> {error,Error}
@@ -53,6 +54,7 @@ check_origin_referer(Header) ->
     end,
     [Origin, Referer].
 
+-spec init(any(), any()) -> any().
 init(Req, _Opts) ->
     Cow_Req = cowboy_req:read_body(Req),
     QS = maps:get(qs, Req),
@@ -171,7 +173,8 @@ init(Req, _Opts) ->
     end,
     case Type of
         undefined when Event == <<"ONEXTERNALCALLSTART">> orelse
-                       Event == <<"ONEXTERNALCALLBACKSTART">> ->
+                       Event == <<"ONEXTERNALCALLBACKSTART">> orelse
+                       Event == <<"ONEXTERNALCALLSTARTAUTO">> ->
                            Client = sql:sql(get,<<"clients">>,"ws_authtoken","enabled=1 and (domain = \""
                                ++ binary:bin_to_list(Domain)
                                ++ "\" or domain = \""
@@ -270,6 +273,7 @@ init(Req, _Opts) ->
                  _Opts}
     end.
 
+-spec ami_enable(any()) -> any().
 ami_enable(Domain) ->
     Client = sql:sql(get,<<"clients">>,"pbx_server","crm_api_url = \"" ++ z_convert:to_list(Domain) ++ "\""),
     [[Ami_Server]] = Client,
@@ -279,6 +283,7 @@ ami_enable(Domain) ->
     erlami_handler:listen_to(binary_to_atom(Ami_Server, utf8)),
     ok.
 
+-spec install(any(), any(), any(), any()) -> any().
 install(Domain,Access_Token,Refresh_Token,Token_Expires) ->
     Client = sql:sql(get,<<"clients">>,"crm_api_url",
                          "domain = \"" ++ z_convert:to_list(Domain) ++ "\""),
@@ -339,6 +344,7 @@ install(Domain,Access_Token,Refresh_Token,Token_Expires) ->
     end,
     (z_convert:to_atom(Driver)):(z_convert:to_atom(<<Driver/binary, "_install">>))(Domain).
 
+-spec install_json(any(), any(), any(), any()) -> any().
 install_json(Domain,Driver,Acc_Id,Access_Token) ->
     Client = sql:sql(get,<<"clients">>,"domain,ws_account_id",
                          "ws_account_id = \"" ++ z_convert:to_list(Acc_Id) ++ "\" or domain = \""
@@ -399,6 +405,7 @@ install_json(Domain,Driver,Acc_Id,Access_Token) ->
             end
     end.
 
+-spec get(any(), any(), any(), any()) -> any().
 get(Domain,Access_Token,Refresh_Token,Token_Expires) -> 
     case Domain of
                 undefined -> <<>>;
@@ -439,7 +446,7 @@ get(Domain,Access_Token,Refresh_Token,Token_Expires) ->
                                                 <<"no_domain">> -> [<<>>,<<>>];
                                                 _ -> case crmflow:get_user_by_id(Domain,Manager_id) of
                                                         {_,[_,_,_,Name1,SurName1,_]} -> [Name1,SurName1];
-                                                        {<<"-1">>,no_user} -> [<<>>,<<>>]
+                                                        {<<"-1">>,<<"no_user">>} -> [<<>>,<<>>]
                                                      end
                                             end,
                                         Show = case cnd_utils:get_value(<<"show_notice">>,jiffy:decode(Manager_parameters)) == 1 of
@@ -563,6 +570,7 @@ get(Domain,Access_Token,Refresh_Token,Token_Expires) ->
                                   Ans
     end.
 
+-spec get_json(any()) -> any().
 get_json(Acc_Id) -> 
     case Acc_Id of
         undefined -> <<>>;
@@ -604,7 +612,7 @@ get_json(Acc_Id) ->
                                                                                            [_,null] -> [Name1,<<>>];
                                                                                            [_,_] -> [Name1,SurName1]
                                                                                        end;
-                                                       {<<"-1">>,no_user} -> [<<>>,<<>>]
+                                                       {<<"-1">>,<<"no_user">>} -> [<<>>,<<>>]
                                                     end;
                                                _ when Enabled == <<"">> -> [<<>>,<<>>]
                                            end,
@@ -739,6 +747,7 @@ get_json(Acc_Id) ->
             end
     end.
 
+-spec change_data(any(), any(), any()) -> any().
 change_data(Domain,Data_QS,Access_Token) ->
     Client = sql:sql(get,<<"clients">>,"crm_api_url,
                                         enabled,
@@ -950,6 +959,7 @@ change_data(Domain,Data_QS,Access_Token) ->
                 false -> get(Domain,Access_token,Refresh_token,Token_expires)
             end.
 
+-spec change_data_json(any(), any(), any()) -> any().
 change_data_json(Acc_Id,Data_QS,Access_Token) ->
     Domain = cnd_utils:get_value([<<"domain">>],Data_QS),
     Driver = cnd_utils:get_value([<<"driver">>],Data_QS),
@@ -1118,6 +1128,11 @@ change_data_json(Acc_Id,Data_QS,Access_Token) ->
                                                                 ++ "\"",
                                                       sql:sql(update,<<"managers">>,X_Req, "domain = \"" ++ z_convert:to_list(Domain) ++ "\" and manager_id ="
                                                                       ++ z_convert:to_list(X_Id)),
+                                                      Props_Manager = [{#drivers.ip_internal_number, X_Phone}
+                                                              ,{#drivers.phone_mobile, X_Mobile}
+                                                              ,{#drivers.parameters, X_Param}
+                                                               ],
+                                                      ets:update_element(z_convert:to_atom(Domain), X_Id, Props_Manager),
                                                       case Enabled_Sql of
                                                           1 -> crmflow:user_update_phone(Domain,X_Id,X_Phone,X_Mobile);
                                                           _ -> do_nothing
@@ -1162,6 +1177,7 @@ change_data_json(Acc_Id,Data_QS,Access_Token) ->
         _ -> get_json(Acc_Id)
     end.
 
+-spec record(any(), any(), any()) -> any().
 record(Rec_Domain,Rec_File,Rec_Date) ->
     Rec = sql:sql(get,<<"clients">>,"pbx_server,rec_proto","domain = \""
                                                       ++ z_convert:to_list(Rec_Domain) ++ "\""),

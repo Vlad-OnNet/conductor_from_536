@@ -129,6 +129,10 @@
                 ,to = <<"">> :: binary()
                 ,callid = <<"">> :: binary()
                 ,context = <<"">> :: binary()
+                ,owner_id = <<"">> :: binary()
+                ,owner_type = <<"">> :: binary()
+                ,contact_id = <<"">> :: binary()
+                ,contact_type = <<"">> :: binary()
                 }).
 
 -record(calls,{id = <<"">> :: binary()

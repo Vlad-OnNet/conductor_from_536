@@ -104,6 +104,7 @@ to_binary(F) when is_float(F) -> to_binary(to_list(F));
 to_binary(L) when is_list(L) -> iolist_to_binary(L).
 
 %% Specific Zotonic callback, please keep here.
+-spec to_binary(term(), any()) -> binary().
 to_binary({trans, _} = Tr, Context) -> to_binary(z_trans:lookup_fallback(Tr, Context));
 to_binary(A, _Context) -> to_binary(A).
 
@@ -177,6 +178,7 @@ to_bool_strict(_) -> true.
 
 
 %% @doc Convert a local date time to utc
+-spec to_utc(any()) -> any().
 to_utc(undefined) ->
     undefined;
 to_utc({{9999,_,_}, _}) ->
@@ -191,6 +193,7 @@ to_utc(D) ->
 
 
 %% @doc Convert a utc date time to local
+-spec to_localtime(any()) -> any().
 to_localtime(undefined) ->
     undefined;
 to_localtime({{9999,_,_},_}) ->
@@ -205,6 +208,7 @@ to_localtime(D) ->
 %% to_time/1.  If the input is a string, it is expected to be in iso
 %% 8601 format, although it can also handle timestamps without time
 %% zones. The time component of the datatime is optional.
+-spec to_datetime(any()) -> any().
 to_datetime({{_,_,_},{_,_,_}} = DT) -> DT;
 to_datetime({_,_,_} = D) -> {D, {0,0,0}};
 to_datetime(B) when is_binary(B) ->
@@ -250,6 +254,7 @@ to_datetime(undefined) ->
 
 %% @doc Convert an input to a date. Input is expected to be YYYY-MM-DD
 %% or YYYY/MM/DD.
+-spec to_date(any()) -> any().
 to_date({_,_,_} = D) -> D;
 to_date(B) when is_binary(B) ->
     to_date(binary_to_list(B));
@@ -266,6 +271,7 @@ to_date(L) when is_list(L) ->
 
 %% @doc Convert an input to a time. INput is expected to be HH:MM:SS
 %% or HH.MM.SS.
+-spec to_time(any()) -> any().
 to_time({_,_,_} = D) -> D;
 to_time(B) when is_binary(B) ->
     to_time(binary_to_list(B));
@@ -289,6 +295,7 @@ to_isotime(DateTime) ->
 %%
 
 %% Simple values
+-spec to_json(any()) -> any().
 to_json(undefined) ->
     null;
 to_json(X) when is_atom(X) ->
@@ -347,6 +354,7 @@ to_json_struct_key(_) ->
 
 
 
+-spec ip_to_list(any()) -> any().
 ip_to_list({IP,Port}) when is_tuple(IP), is_integer(Port) ->
     ip_to_list(IP);
 ip_to_list({N1,N2,N3,N4} ) ->
@@ -363,6 +371,7 @@ ip_to_list({_K1,_K2,_K3,_K4,_K5,_K6,_K7,_K8} = IPv6) ->
 %% @spec ip_to_long(Address) -> {ok, integer()} | {error, badmatch}
 %% @doc Convert an IP address from a string, IPv4 tuple or IPv6 tuple to the
 %%      big endian integer representation.
+-spec ip_to_long(any()) -> any().
 ip_to_long({B3, B2, B1, B0}) ->
     {ok, (B3 bsl 24) bor (B2 bsl 16) bor (B1 bsl 8) bor B0};
 ip_to_long({W7, W6, W5, W4, W3, W2, W1, W0}) ->
@@ -373,6 +382,7 @@ ip_to_long(_) ->
 
 
 %% @doc Convert long int to IP address tuple. FIXME: ipv6
+-spec long_to_ip(any()) -> any().
 long_to_ip(L) ->
     {ok, {(L band (255 bsl 24)) bsr 24,
           (L band (255 bsl 16)) bsr 16,
@@ -381,6 +391,7 @@ long_to_ip(L) ->
 
 
 %% @doc Convert json from facebook favour to an easy to use format for zotonic templates.
+-spec convert_json(any()) -> any().
 convert_json({K, V}) when is_binary(K) ->
     {z_convert:to_atom(K), convert_json(V)};
 convert_json({struct, PropList}) when is_list(PropList) ->
@@ -390,6 +401,7 @@ convert_json(L) when is_list(L) ->
 convert_json(V) ->
     V.
 
+-spec unicode_to_utf8(any()) -> any().
 unicode_to_utf8(List) when is_list(List) -> lists:flatmap(fun unicode_to_utf8/1, List);
 unicode_to_utf8(Ch) -> char_to_utf8(Ch).
 

@@ -20,18 +20,22 @@
         ,list_active_clients/0
         ]).
 
+-spec start_children() -> any().
 start_children() ->
     lager:info("start_children/0"),
     CustomersCreds = get_customers_creds(),
     [start_child(Crm_Api_Url, Ip, Port1, Username, Secret) || [Crm_Api_Url, Ip, Port1, Username, Secret] <- CustomersCreds].
 
+-spec get_customers_creds() -> any().
 get_customers_creds() ->
     sql:sql(get,<<"clients">>,"crm_api_url,pbx_server,pbx_port,pbx_username,pbx_secret","enabled=1 and pbx_server not like '%sip.onnet.su' group by pbx_server").
 
+-spec get_customers_servers() -> any().
 get_customers_servers() ->
     ServersList = sql:sql(get,<<"clients">>,"pbx_server","enabled=1 and pbx_server not like '%sip.onnet.su' group by pbx_server"),
     [Server || [Server] <- ServersList].
 
+-spec start_child(any(), any(), any(), any(), any()) -> any().
 start_child(Crm_Api_Url, AsteriskServer, Port1, Username, Secret) ->
     Port = case Port1 of
         <<>> -> 5038;
@@ -55,25 +59,30 @@ start_child(Crm_Api_Url, AsteriskServer, Port1, Username, Secret) ->
         false -> ok
     end.
 
+-spec stop_child(any()) -> any().
 stop_child(AsteriskServer) ->
     erlami_sup:stop_child(binary_to_atom(AsteriskServer, utf8)).
 
+-spec start_listeners() -> any().
 start_listeners() ->
     Servers = get_customers_servers(),
     lager:info("starting listeners for ~p", [Servers]),
     [start_listener(Server) || Server <- Servers].
 
+-spec start_listener(any()) -> any().
 start_listener(Server) when is_binary(Server) ->
     start_listener(binary_to_atom(Server, utf8));
 start_listener(Server) ->
     lager:info("Start erlami listener for ~p",[Server]),
     erlami_handler:listen_to(Server).
 
+-spec check_listeners() -> any().
 check_listeners() ->
     Servers = get_customers_servers(),
     lager:info("checking listeners for ~p", [Servers]),
     [check_listener(Server) || Server <- Servers].
 
+-spec check_listener(any()) -> any().
 check_listener(Server) when is_binary(Server) ->
     check_listener(binary_to_atom(Server, utf8));
 check_listener(Server) ->
@@ -87,16 +96,19 @@ check_listener(Server) ->
             lager:info("erlami listener for ~p checked with error: ~p",[Server, _E])
     end.
 
+-spec restart_erlami_bitrix24(any()) -> any().
 restart_erlami_bitrix24(Domain) ->
     [[PbxServer]] = sql:sql(get,<<"clients">>,"pbx_server","domain = '" ++ z_convert:to_list(Domain) ++ "'"),
     restart_erlami(PbxServer),
     bitrix24:bitrix24_sync_update(Domain).
 
+-spec restart_erlami(any()) -> any().
 restart_erlami(PbxServer) ->
     lager:info("~p ~p~n",["ErlAMI Restart: ", PbxServer]),
     erlami_app:restart(PbxServer). % ,
                                                 %start_erlami_listener(Ip).
 
+-spec response_callback(any(), any()) -> any().
 response_callback(Response, Events) ->
     io:format("*****************~n"),
     io:format("response: ~p~n", [erlami_message:to_list(Response)]),
@@ -108,6 +120,7 @@ response_callback(Response, Events) ->
     ),
     io:format("*****************~n").
 
+-spec send_command(any(), any()) -> any().
 send_command(ServerName, Command) ->
     Action = erlami_message:new_action(Command),
     erlami_client:send_action(ServerName, Action, fun response_callback/2).
@@ -125,12 +138,14 @@ send_command(ServerName, Command) ->
 %         'true'
 %   end.
 
+-spec child_started_check(any()) -> any().
 child_started_check(ServerName) ->
     case whereis(erlami_client:get_worker_name(ServerName)) of
         'undefined' -> 'false';
         _ -> 'true'
     end.
 
+-spec list_active_clients() -> any().
 list_active_clients() ->
     Processes = [atom_to_binary(P, utf8) || P <- erlang:registered()],
     [back_to_servername(Client) || Client <- Processes, is_erlami_client(Client)].

@@ -29,6 +29,7 @@ prefix_remove(Prefix_Int,Exten) ->
         false -> Exten
     end.
 
+-spec listen_to(any()) -> any().
 listen_to(Server) ->
     lager:info("erlami_handler:listen_to/1 Listen_To: ~p",[Server]),
     A = erlami_client:register_listener(
@@ -38,6 +39,7 @@ listen_to(Server) ->
 
     lager:info("erlami_handler:listen_to/1 ErlAmi: ~p",[A]).
 
+-spec send_custom_command(any(), any(), any()) -> any().
 send_custom_command(Server,Action,Data1) ->
     Passthrough = cnd_utils:rand_hex_binary(8),
 %    Passthrough = <<(z_convert:to_binary(Server))/binary, "_", Passthrough1/binary>>,
@@ -64,6 +66,7 @@ send_custom_command(Server,Action,Data1) ->
                      ),
     Passthrough.
                      
+-spec response_callback(any(), any()) -> any().
 response_callback(Response, Data) ->
     lager:info("Function: response_callback",[]),
     A_Id = case erlami_message:get(Response, "actionid") of
@@ -82,7 +85,6 @@ response_callback(<<"ping">>,_Server,Data,_ActionId) ->
     {ok,_} = erlami_message:get(Data, "ping");
 response_callback(<<"sippeers">>,_Server,Data,_ActionId) ->
     lists:map(fun(X) ->
-%                  lager:info("Data: ~p",[erlami_message:to_list(X)]),
                   case erlami_message:get(X, "objectname") of
                       {ok,Name} -> {ok,Status1} = erlami_message:get(X, "status"),
                           {ok,ChType} = erlami_message:get(X, "channeltype"),
@@ -142,6 +144,7 @@ events_to_json(Events) ->
          lists:map(fun ({X,Y}) -> {list_to_binary(X), list_to_binary(Y)} end, VarsList)}
     end, Events).
 
+-spec event_filter(any(), any()) -> any().
 event_filter(Response,_Events) -> 
     {Data,_} = erlami_message:to_list(Response),
     Data_Bin = lists:map(fun(X) -> {A,B} = X, {z_convert:to_binary(A),z_convert:to_binary(B)} end, Data),
@@ -190,7 +193,6 @@ event_filter({ok,"Newchannel"}, Event, Server) ->
     UniqueId = <<(z_convert:to_binary(Server))/binary, "_", (z_convert:to_binary(UniqueId1))/binary>>,
     Calleridnum = binary:replace(z_convert:to_binary(Calleridnum1), <<"+">>, <<"">>),
     Calleridname = cnd_utils:utb(Calleridname1),
-
     Exten2 = binary:replace(z_convert:to_binary(Exten1), <<"+">>, <<"">>),
     Lastevent = z_convert:to_binary(Lastevent1),
     Context = z_convert:to_binary(Context1),
@@ -201,7 +203,10 @@ event_filter({ok,"Newchannel"}, Event, Server) ->
     [ChanB|_] = binary:split(ChanA,<<"@">>),
     [Channel|_] = binary:split(ChanB,<<"-">>),
     Exten_NoChange = Exten2,
-    Exten = cnd_utils:number_change(Exten2),
+    Exten = case Exten2 of
+                <<>> -> <<>>;
+                _ -> cnd_utils:number_change(Exten2)
+            end,
     JObj = #unique{uniqueid = UniqueId
                   ,linkedid = LinkedId
                   ,calleridnum = Calleridnum
@@ -221,14 +226,6 @@ event_filter({ok,"Newchannel"}, Event, Server) ->
                     ,context = Context
                     ,lastevent = Lastevent
                     },
-    %MatchSpec = [{#linked{linkedid = LinkedId
-    %                     ,direction = '$1'
-    %                     ,_='_'
-    %                     }
-    %             ,[]
-    %             ,['$$']
-    %             }],
-    %Direction = ets:select(linkedtab,MatchSpec),
     _Exten_Match =
         case Exten of
             <<>> -> nomatch;
@@ -273,9 +270,6 @@ event_filter({ok,"Newchannel"}, Event, Server) ->
         [true,true,false,true,true,true,true] -> % Входящий звонок на городской номер
             ets:insert_new(uniquetab, JObj),
             ets:insert_new(linkedtab, JObj_L),
-     %       [[Domain,Driver]] =
-     %           sql:sql(get,clients,"domain,driver","enabled =1 and pbx_server = \""
-     %                       ++ z_convert:to_list(Server) ++ "\""),
             ets:insert_new(calls
                           ,#calls{id = UniqueId
                                  ,linkedid = LinkedId
@@ -302,9 +296,6 @@ event_filter({ok,"Newchannel"}, Event, Server) ->
         [true,true,true,false,true,true,true] -> % Простой Исходящий звонок с внутреннего номера
             ets:insert_new(uniquetab, JObj),
             ets:insert_new(linkedtab, JObj_L),
-        %    [[Domain,Driver,Prefix]] =
-        %        sql:sql(get,clients,"domain,driver,prefix","enabled =1 and pbx_server = \""
-        %                    ++ z_convert:to_list(Server) ++ "\""),
             Exten_Real = prefix_remove(Prefix,Exten),
             ets:insert_new(calls
                           ,#calls{id = UniqueId
@@ -323,12 +314,6 @@ event_filter({ok,"Newchannel"}, Event, Server) ->
                     ,{#linked.lastevent, <<"Ringing">>}
                     ],
             ets:update_element(linkedtab, UniqueId, Props),
-            case cnd_utils:get_value(<<"debug">>,Param) of
-                1 -> lager:info("~nNewChannel Simple Outbound Call.~n\t LinkedId: ~p,~n\t From: ~p,~n\t To: ~p~n"
-                      ,[LinkedId,Calleridnum, cnd_utils:number_change(Exten_Real)]
-                      );
-                _ -> ok
-            end,
             Props_Unique = [{#unique.dialstatus, <<"Ringing">>}],
             ets:update_element(uniquetab, UniqueId, Props_Unique),
             Props_Calls = [{#calls.answer_internal, Calleridnum}],
@@ -337,12 +322,16 @@ event_filter({ok,"Newchannel"}, Event, Server) ->
                 1 -> not_send;
                 _ -> case cnd_utils:get_value(<<"debug">>,Param) of
                         0 -> ok;
-                        1 -> lager:info("~nRinging Internal number for Outbound Call:~n\t LinkedId: ~p,~n\t From: ~p,~n\t To: ~p~n"
-                                ,[LinkedId,Calleridnum,cnd_utils:number_change(Exten_Real)]
-                      );
+                        1 -> case cnd_utils:get_value(<<"debug">>,Param) of
+                                1 -> spawn('erlami_handler','send_to_driver',[Server,'create_call',UniqueId]),
+                                    lager:info("~nNewChannel Simple Outbound Call.~n\t LinkedId: ~p,~n\t From: ~p,~n\t To: ~p~n"
+                                    ,[LinkedId,Calleridnum, cnd_utils:number_change(Exten_Real)]),
+                                    lager:info("~nRinging Internal number for Outbound Call:~n\t LinkedId: ~p,~n\t From: ~p,~n\t To: ~p~n"
+                                    ,[LinkedId,Calleridnum,cnd_utils:number_change(Exten_Real)]);
+                                _ -> ok
+                            end;
                         _ -> ok
-                    end,
-                    spawn('erlami_handler','send_to_driver',[Server,'create_call',UniqueId])
+                    end
             end;
         [true,true,true,false,false,true,true] -> % Внутренний звонок
             ets:insert_new(uniquetab, JObj),
@@ -364,18 +353,24 @@ event_filter({ok,"Newchannel"}, Event, Server) ->
         %               [LinkedId,Calleridnum,Exten]);
         %        _ -> ok
         %    end,
-            ets:update_element(linkedtab, UniqueId, Props);
-        [true,true,true,false,false,false,true] -> % C2Call Внутренний вызов
+            ets:update_element(linkedtab, UniqueId, Props),
+            spawn('erlami_handler','send_to_driver',[Server,'create_call',UniqueId]);
+        [true,true,true,false,false,false,true] -> % C2Call Внутренний вызов на SIP/PJSIP
             MatchSpec_C2calls = [{#c2calls{domain = Domain
                                           ,from = Calleridnum
                                           ,to = '$1'
+                                          ,owner_id = '$2'
+                                          ,owner_type = '$3'
+                                          ,contact_id = '$4'
+                                          ,contact_type = '$5'
+                                          ,from_id = '$6'
                                           ,_='_'
                                           }
                                  ,[]
                                  ,['$$']
                                  }],
             case ets:select(c2calls,MatchSpec_C2calls) of
-                    [[To]|_] ->
+                    [[To,Owner_Id,Owner_Type,Client_Id,Client_Type,From_Id]|_] ->
                         ets:insert_new(uniquetab, JObj),
                         ets:insert_new(linkedtab, JObj_L),
                         ets:insert_new(calls
@@ -387,6 +382,11 @@ event_filter({ok,"Newchannel"}, Event, Server) ->
                                  ,from = Calleridnum
                                  ,to = To
                                  ,direction = <<"C2Call">>
+                                 ,crmcreate = Owner_Id
+                                 ,crmcreatetype = Owner_Type
+                                 ,crmclientid = Client_Id
+                                 ,crmclienttype = Client_Type
+                                 ,crmasign = From_Id
                                  }
                             ),
                         Props = [{#linked.direction, <<"C2Call">>}
@@ -404,22 +404,82 @@ event_filter({ok,"Newchannel"}, Event, Server) ->
                             _ -> ok
                         end
                 end;
-        [true,false,false,true,true,true,true] when ChannelType == <<"Local">> -> % C2Call сначала на внешний номер
+        [true,false,false,true,false,true,true] -> % C2Call Внутренний вызов на Local
             MatchSpec_C2calls = [{#c2calls{domain = Domain
-                                          ,to = '$99'
-                                          ,from = '$1'
+                                          ,from = '$99'
+                                          ,to = '$1'
+                                          ,owner_id = '$2'
+                                          ,owner_type = '$3'
+                                          ,contact_id = '$4'
+                                          ,contact_type = '$5'
+                                          ,from_id = '$6'
                                           ,_='_'
                                           }
                                  ,[{'or',{'==','$99',Exten},{'==','$99',Exten_NoChange}}]
                                  ,['$$']
                                  }],
-            From = case ets:select(c2calls,MatchSpec_C2calls) of
-                [[From1,_To]|_] -> From1;
+            case ets:select(c2calls,MatchSpec_C2calls) of
+                    [[To,Owner_Id,Owner_Type,Client_Id,Client_Type,From_Id,From]|_] ->
+                        ets:insert_new(uniquetab, JObj),
+                        ets:insert_new(linkedtab, JObj_L),
+                        ets:insert_new(calls
+                            ,#calls{id = UniqueId
+                                 ,linkedid = LinkedId
+                                 ,main = <<"1">>
+                                 ,domain = Domain
+                                 ,driver = Driver
+                                 ,from = From
+                                 ,to = To
+                                 ,direction = <<"C2Call">>
+                                 ,crmcreate = Owner_Id
+                                 ,crmcreatetype = Owner_Type
+                                 ,crmclientid = Client_Id
+                                 ,crmclienttype = Client_Type
+                                 ,crmasign = From_Id
+                                 }
+                            ),
+                        Props = [{#linked.direction, <<"C2Call">>}
+                                ,{#linked.answer, Calleridnum}
+                                ],
+                        ets:update_element(linkedtab, UniqueId, Props),
+                        case cnd_utils:get_value(<<"debug">>,Param) of
+                            1 -> lager:info("~nNewChannel C2Call Internal Call With Standard Mode.~n\t LinkedId: ~p,~n\t From: ~p,~n\t To: ~p~n",
+                                [LinkedId,From,To]);
+                            _ -> ok
+                        end,
+                        spawn('erlami_handler','send_to_driver',[Server,'create_call',UniqueId]);
+                    _ -> case cnd_utils:get_value(<<"debug">>,Param) of
+                            1 -> lager:info("~nError In NewChannel C2Call Internal Call Local With Standard Mode.~n\t LinkedId: ~p,~n\t From: ~p,~n\t From_NoChenge: ~p,~n\t~p~n",
+                                [LinkedId,Exten,Exten_NoChange,ets:select(c2calls,MatchSpec_C2calls)]);
+                            _ -> ok
+                        end,
+                        case cnd_utils:get_value(<<"debug_erlami_unknown">>,Param) of
+                            1 -> spawn('erlami_handler','forward_event',[Event, Server]);
+                            _ -> ok
+                        end
+                end;
+        [true,false,false,true,true,true,true] when ChannelType == <<"Local">> -> % C2Call сначала на внешний номер
+            MatchSpec_C2calls = [{#c2calls{domain = Domain
+                                          ,to = '$99'
+                                          ,from = '$1'
+                                          ,owner_id = '$2'
+                                          ,owner_type = '$3'
+                                          ,contact_id = '$4'
+                                          ,contact_type = '$5'
+                                          ,from_id = '$6'
+                                          ,_='_'
+                                          }
+                                 ,[{'or',{'==','$99',Exten},{'==','$99',Exten_NoChange}}]
+                                 ,['$$']
+                                 }],
+            [From,Owner_Id,Owner_Type,Client_Id,Client_Type,From_Id] = case ets:select(c2calls,MatchSpec_C2calls) of
+                [[From1,Owner_Id1,Owner_Type1,Client_Id1,Client_Type1,From_Id1,_To]|_] -> 
+                    [From1,Owner_Id1,Owner_Type1,Client_Id1,Client_Type1,From_Id1];
                 _ -> %case cnd_utils:get_value(<<"debug">>,Param) of
                      %   1 -> spawn('erlami_handler','forward_event',[Event, Server]);
                      %   _ -> ok
                     %end,
-                    <<>>
+                    [<<>>,<<>>,<<>>,<<>>,<<>>,<<>>]
             end,
             ets:insert_new(uniquetab, JObj),
             ets:insert_new(linkedtab, JObj_L),
@@ -433,6 +493,11 @@ event_filter({ok,"Newchannel"}, Event, Server) ->
                                 % ,to = Exten
                                  ,to = Exten_NoChange
                                  ,direction = <<"C2Call">>
+                                 ,crmcreate = Owner_Id
+                                 ,crmcreatetype = Owner_Type
+                                 ,crmclientid = Client_Id
+                                 ,crmclienttype = Client_Type
+                                 ,crmasign = From_Id
                                  }
                           ),
             Props = [{#linked.direction, <<"C2Call">>}
@@ -459,7 +524,11 @@ event_filter({ok,"Newchannel"}, Event, Server) ->
                         ,Calleridnum =/= <<>>
                         ]]);
                 _ -> ok
-            end;
+            end,
+            ets:insert_new(uniquetab, JObj),
+            ets:insert_new(linkedtab, JObj_L),
+            Props = [{#linked.direction, <<"UnKnown">>}],
+            ets:update_element(linkedtab, UniqueId, Props);
         _ -> 
             ets:insert_new(uniquetab, JObj)
     end;
@@ -482,13 +551,8 @@ event_filter({ok,"Newstate"}, Event, Server) ->
     ChannelState = z_convert:to_binary(ChannelState1),
     Calleridnum = binary:replace(z_convert:to_binary(Calleridnum1), <<"+">>, <<"">>),
     CalleridName = cnd_utils:utb(CalleridName1),
-    %lager:info("CalleridName1 p: ~p", [CalleridName1]),
-    %lager:info("CalleridName1 ts: ~ts", [CalleridName1]),
-    %lager:info("CalleridName cnd_utils:utb(CalleridName1): ~ts", [cnd_utils:utb(CalleridName1)]),
     ConnectedLineNum = binary:replace(z_convert:to_binary(ConnectedLineNum1), <<"+">>, <<"">>),
     ConnectedLineName = cnd_utils:utb(ConnectedLineName1),
-    %lager:info("ConnectedLineName (cnd_utils:utb(ConnectedLineName1)): ~ts", [cnd_utils:utb(ConnectedLineName1)]),
-    %lager:info("ConnectedLineName Event: ~p",[Event]),
     Channel2 = z_convert:to_binary(Channel1),
 
     MatchSpec_D = [{#servers{ip = z_convert:to_binary(Server)
@@ -535,7 +599,10 @@ event_filter({ok,"Newstate"}, Event, Server) ->
                        end,
             C2Call_Ext = case binary:split(CalleridName,<<"_">>) of 
                              [<<"c2call">>|[Ext|_]] -> Ext;
-                             _  -> ok
+                             _  -> case binary:split(ConnectedLineName,<<"_">>) of 
+                                        [<<"c2call">>|[Ext|_]] -> Ext;
+                                        _  -> ok
+                                   end
                          end,
             MatchSpec_L = [{#linked{linkedid = LinkedId
                                    ,exten = '$1'
@@ -553,7 +620,7 @@ event_filter({ok,"Newstate"}, Event, Server) ->
                         [[Exten1,CallerIdNum1,Direction1,ConnLineNum1]];
                     _ ->
                         case cnd_utils:get_value(<<"debug">>,Param) of
-                            1 -> lager:info("NewState Linked table Problem: ~p ~p",[Server,ets:lookup(linkedtab,LinkedId)]),
+                            1 -> lager:info("NewState Linked table Problem: ~p ~p ~p",[Server,LinkedId, ets:lookup(linkedtab,LinkedId)]),
                                 case cnd_utils:get_value(<<"debug_erlami_unknown">>,Param) of
                                     1 -> spawn('erlami_handler','forward_event',[Event, Server]);
                                     _ -> ok
@@ -617,6 +684,7 @@ event_filter({ok,"Newstate"}, Event, Server) ->
             ets:update_element(linkedtab, LinkedId, Props),
             Props_Unique = [{#unique.dialstatus, <<"Ringing">>}],
             ets:update_element(uniquetab, UniqueId, Props_Unique),
+            spawn('erlami_handler','send_to_driver',[Server,'ringing',UniqueId]),
             case cnd_utils:get_value(<<"debug">>,Param) of
                 1 -> lager:info("~nRinging Internal number for Internal Call:~n\t LinkedId: ~p,~n\t From: ~p,~n\t To: ~p~n"
                       ,[LinkedId,CallerIdNum,Channel]);
@@ -646,11 +714,14 @@ event_filter({ok,"Newstate"}, Event, Server) ->
                     end,
                     spawn('erlami_handler','send_to_driver',[Server,'answer',UniqueId])
             end;
-        <<"Up">> when Direction == <<"C2Call">> andalso LinkedId =/= UniqueId  andalso C2Call_Ext =/= ok -> % Ringing C2Call Outbound
-        %    case cnd_utils:get_value(<<"debug">>,Param) of
-        %        1 -> spawn('erlami_handler','forward_event',[Event, Server]);
-        %        _ -> ok
-        %    end,
+        <<"Up">> when Direction == <<"C2Call">>
+                andalso LinkedId =/= UniqueId
+                andalso C2Call_Ext =/= ok
+                andalso CallerIdNum =/= <<"<unknown>">> -> % Ringing C2Call Outbound
+            case cnd_utils:get_value(<<"debug">>,Param) of
+                1 -> spawn('erlami_handler','forward_event',[Event, Server]);
+                _ -> ok
+            end,
             %MatchSpec_C2calls = [{#c2calls{domain = Domain
             %                              ,from = CallerIdNum
             %                              ,to = C2Call_Ext
@@ -678,7 +749,9 @@ event_filter({ok,"Newstate"}, Event, Server) ->
                 _ -> ok
             end,
             spawn('erlami_handler','send_to_driver',[Server,'c2call_answer',UniqueId]);
-        <<"Up">> when Direction == <<"C2Call">> andalso LinkedId == UniqueId  andalso C2Call_Ext =/= ok -> % Ringing C2Call With Revers Mode
+        <<"Up">> when Direction == <<"C2Call">>
+                andalso LinkedId == UniqueId
+                andalso C2Call_Ext =/= ok -> % Ringing C2Call With Revers Mode
         %    case cnd_utils:get_value(<<"debug">>,Param) of
         %        1 -> spawn('erlami_handler','forward_event',[Event, Server]);
         %        _ -> ok
@@ -763,7 +836,6 @@ event_filter({ok,"Newstate"}, Event, Server) ->
                       -> % Answer Redirect Number in Inbound Call
             Props = [{#linked.lastevent, <<"Answer">>}
                     ,{#linked.answer, Req_Exten}
-                %    ,{#linked.answer, Channel}
                     ,{#linked.connectedlinename, ConnectedLineName}
                     ],
             ets:update_element(linkedtab, LinkedId, Props),
@@ -787,6 +859,29 @@ event_filter({ok,"Newstate"}, Event, Server) ->
                     end,
                     spawn('erlami_handler','send_to_driver',[Server,'answer_redirect',UniqueId])
             end;
+        <<"Up">> when LinkedId =/= UniqueId
+                      andalso
+                      Direction == <<"Internal">>
+                      andalso
+                      CIDnum_Length < 5
+                      andalso
+                      (ChannelType == <<"SIP">> orelse ChannelType == <<"PJSIP">>)
+                      andalso
+                      Exten =/= <<"FMGL">>
+                      -> % Answer Internal Number in Internal Call
+            Props = [{#linked.lastevent, <<"Answer">>},{#linked.answer, Channel}],
+            ets:update_element(linkedtab, LinkedId, Props),
+            Props_Unique = [{#unique.dialstatus, <<"Up">>}],
+            ets:update_element(uniquetab, UniqueId, Props_Unique),
+            Props_Calls = [{#calls.answer_internal, Channel}
+                          ,{#calls.to, Channel}
+                          ],
+            ets:update_element(calls, UniqueId, Props_Calls),
+            ets:update_element(calls, LinkedId, Props_Calls),
+            lager:info("Answer Internal number for Internal Call: LinkedId: ~p, UniqueId: ~p, From: ~p, To: ~p"
+                      ,[LinkedId,UniqueId,CallerIdNum,Channel]
+                      ),
+            spawn('erlami_handler','send_to_driver',[Server,'answer',{[{status,<<"Answer">>},{direction,<<"Internal">>},{linkedid,LinkedId},{from,CallerIdNum},{to,Channel},{with,<<>>},{with_name,<<>>}]}]);
         <<"Up">> when LinkedId == UniqueId
                       andalso
                       Direction == <<"Inbound">>
@@ -1004,6 +1099,21 @@ event_filter({ok,"HangupRequest"}, Event, Server) ->
                    ,['$$']
                    }],
     % lager:info("Caller_Id_Num: ~p ~p ~p",[Exten,Channel,CallerIdNum]),
+    MatchSpec_D = [{#servers{ip = z_convert:to_binary(Server)
+                            ,domain = '$1'
+                            ,_='_'
+                            }
+                            ,[]
+                            ,['$$']
+                  }],
+    [[Domain]] = ets:select(servers,MatchSpec_D),
+    Param = crmflow:get_client_parameters(Domain),
+    case cnd_utils:get_value(<<"debug">>,Param) of
+        1 -> lager:info("HangUpSource:~nLinkedId: ~p,~nUniqueId: ~p,~nEts_Match: ~p~nEvent: ~p"
+                ,[LinkedId,UniqueId,ets:select(calls,MatchSpec_U),Event]),
+                spawn('erlami_handler','forward_event',[Event, Server]);
+        _ -> ok
+    end,
     case ets:select(calls,MatchSpec_U) of
         [[<<>>]]  ->
             CallerId = case Exten =/= <<>> andalso byte_size(Channel) =< 5 of
@@ -1015,8 +1125,42 @@ event_filter({ok,"HangupRequest"}, Event, Server) ->
         _ -> ok
     end;
 
+event_filter({ok,"QueueMemberStatus"}, Event, Server) ->
+    MatchSpec = [{#servers{ip = z_convert:to_binary(Server)
+                          ,domain = '$1'
+                          ,driver = '$2'
+                          ,_='_'
+                          }
+                          ,[]
+                          ,['$$']
+                }],
+    [[Domain,_Driver]] = ets:select(servers,MatchSpec),
+    Param = crmflow:get_client_parameters(Domain),
+    case cnd_utils:get_value(<<"debug_erlami_unknown">>,Param) of
+        1 -> spawn('erlami_handler','forward_event',[Event, Server]);
+        _ -> ok
+    end,
+    'undefined';
+
+event_filter({ok,"ExtensionStatus"}, Event, Server) ->
+     MatchSpec = [{#servers{ip = z_convert:to_binary(Server)
+                          ,domain = '$1'
+                          ,driver = '$2'
+                          ,_='_'
+                          }
+                          ,[]
+                          ,['$$']
+                }],
+    [[Domain,_Driver]] = ets:select(servers,MatchSpec),
+    Param = crmflow:get_client_parameters(Domain),
+    case cnd_utils:get_value(<<"debug_erlami_unknown">>,Param) of
+        1 -> spawn('erlami_handler','forward_event',[Event, Server]);
+        _ -> ok
+    end,
+    'undefined';
+
 event_filter(_, _Event, _Server) ->
-     %   spawn('erlami_handler','forward_event',[Event, Server]),
+     %   spawn('erlami_handler','forward_event',[_Event, _Server]),
     'undefined'.
 
 event_filter({ok,"Hangup"}, Event, Server, Acc) ->
@@ -1031,8 +1175,7 @@ event_filter({ok,"Hangup"}, Event, Server, Acc) ->
     [[Domain]] = ets:select(servers,MatchSpec_D),
     Param = crmflow:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug_erlami">>,Param) of
-        1 ->
-          %  forward_event(Event, Server)
+        1 -> % spawn('erlami_handler','forward_event',[Event, Server]),
           ok;
         _ -> ok
     end,
@@ -1085,7 +1228,7 @@ event_filter({ok,"Hangup"}, Event, Server, Acc) ->
                            ,[]
                            ,['$$']
                            }],
-    MatchSpec_L = [{#linked{linkedid = UniqueId
+    MatchSpec_L = [{#linked{linkedid = LinkedId
                            ,exten = '$1'
                            ,callerid = '$2'
                            ,direction = '$3'
@@ -1094,11 +1237,11 @@ event_filter({ok,"Hangup"}, Event, Server, Acc) ->
                            ,[]
                            ,['$$']
                            }],
-    Direction_check = case ets:select(linkedtab,MatchSpec_L) of
+    Direction_check = case Dir_Ch = ets:select(linkedtab,MatchSpec_L) of
                     [[_,_,Direction_check1]] -> Direction_check1;
                     _ -> case cnd_utils:get_value(<<"debug">>,Param) of
-                            1 -> lager:info("Direction Failed in LinkedId: ~p",
-                                        [linkedid]);
+                            1 -> lager:info("No LinkedId ~p In Ets; ~p",
+                                        [LinkedId, Dir_Ch]);
                         _ -> ok
                         end,
                         <<>>
@@ -1127,11 +1270,15 @@ event_filter({ok,"Hangup"}, Event, Server, Acc) ->
                     timer:sleep(2000),
                     ets:delete(uniquetab,UniqueId);
                 [[_Calleridnum]] ->
+                    timer:sleep(2000),
                     ets:delete(uniquetab,UniqueId);
                 _ -> ok
             end;
         false ->
- %           lager:info("linkedid = UniqueId ~p ~p",[UniqueId, ets:select(linkedtab,MatchSpec_L)]),
+            case cnd_utils:get_value(<<"debug">>,Param) of
+                1 -> spawn('erlami_handler','forward_event',[Event, Server]);
+                _ -> ok
+            end,
             [[_Exten,CallerIdNum,Direction]] =
                 case ets:select(linkedtab,MatchSpec_L) of
                     [[Exten1,CallerIdNum1,Direction1]] -> [[Exten1,CallerIdNum1,Direction1]];
@@ -1364,6 +1511,10 @@ event_filter({ok,"Hangup"}, Event, Server, Acc) ->
                                      Props = [{#linked.lastevent, <<"Hangup">>}],
                                      ets:update_element(linkedtab, LinkedId, Props),
                                      {CDRS} = Cdrs,
+                                     case cnd_utils:get_value(<<"debug">>,Param) of
+                                                        1 -> lager:info("~nCdrs All:~n~p",[CDRS]);
+                                                        _ -> ok
+                                                    end,
                                      Cdr = case length(CDRS) == 1 of
                                                true -> [{_,AAA}] = CDRS, AAA;
                                                false when Direction == <<"Inbound">> -> 
@@ -1458,8 +1609,6 @@ event_filter({ok,"Hangup"}, Event, Server, Acc) ->
                                                                    ,['$$']
                                                           }],
                                             [[Domain]] = ets:select(servers,MatchSpec_D),
-                                         %    [[Domain]] = sql:sql(get,clients,domain,"enabled =1 and pbx_server = \""
-                                         %                         ++ z_convert:to_list(Server) ++ "\""),
                                             MatchSpec_C2calls = [{#c2calls{domain = Domain
                                                                                        ,from = Answer
                                                                                        %,from = Answer_Phone
@@ -1542,6 +1691,7 @@ event_filter({ok,"Hangup"}, Event, Server, Acc) ->
             end
     end.
 
+-spec forward_event(any(), any()) -> any().
 forward_event(Event, Server) ->
     {AttrsList, VarsList} = erlami_message:to_list(Event),
     %lager:info("forward_event AttrsList: ~p",[AttrsList]),
@@ -1562,9 +1712,10 @@ forward_event(Event, Server) ->
         1 ->
             lager:info("forward_event Server: ~p JObj: ~p",[Server,JObj]);
         _ -> ok
-    end,
-    gproc:send({'p', 'l', list_to_atom(atom_to_list(Server) ++ atom_to_list('_handler'))}, {'text', jiffy:encode(JObj)}).
+    end.%,
+    %gproc:send({'p', 'l', list_to_atom(atom_to_list(Server) ++ atom_to_list('_handler'))}, {'text', jiffy:encode(JObj)}).
 
+-spec send_to_driver(any(), any(), any()) -> any().
 send_to_driver(Server,Do,Data) ->
     MatchSpec_D = [{#servers{ip = z_convert:to_binary(Server)
                             ,domain = '$1'
@@ -1576,7 +1727,7 @@ send_to_driver(Server,Do,Data) ->
     [[Domain]] = ets:select(servers,MatchSpec_D),
     Param = crmflow:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
-        1 -> lager:info("Send to Driver: ~p ~p ~p",[Server,Do,Data]);
+        1 -> lager:info("Send to Driver: ~p ~p ~p ~p",[Domain,Server,Do,Data]);
         _ -> ok
     end,
     Match = [{#servers{ip = z_convert:to_binary(Server)

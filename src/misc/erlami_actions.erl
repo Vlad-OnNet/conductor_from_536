@@ -8,6 +8,7 @@
         ,coreshowchannels/2
         ]).
 
+-spec queuestatus(any(), any()) -> any().
 queuestatus(Server,Data) ->
     Status = lists:foldr(fun(X,Acc) ->
                 Queue = cnd_utils:get_value(<<"queue">>,X),
@@ -44,6 +45,7 @@ queuestatus(Server,Data) ->
     ets:insert_new(z_convert:to_atom(Domain), Jobj).
   %  spawn('ws_server_handler','send_to_ws',[Server,queuestatus,_Status]).
 
+-spec queuesummary(any(), any()) -> any().
 queuesummary(_Server,Data) ->
     Status = lists:foldr(fun(X,Acc) ->
                 Queue = cnd_utils:get_value(<<"queue">>,X),
@@ -60,6 +62,7 @@ queuesummary(_Server,Data) ->
     Status.
   %  spawn('ws_server_handler','send_to_ws',[Server,queuestatus,_Status]).
     
+-spec coreshowchannels(any(), any()) -> any().
 coreshowchannels(Server,Data) ->
     lager:info("coreshowchannels: ~p",[Server]),
     lists:map(fun(X) -> 

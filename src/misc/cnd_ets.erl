@@ -5,6 +5,7 @@
 
 -export([setup/0]).
 
+-spec setup() -> any().
 setup() ->
     case ets:info(processes) of
         'undefined' ->

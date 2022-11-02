@@ -12,6 +12,7 @@
 -export([send_to_ws_ringing/7]).
 -export([send_to_ws_destroy/4]).
 
+-spec init(any(), any()) -> any().
 init(Req, _Opts) ->
     [S,A,N] = binary:split(maps:get(qs, Req),<<"&">>,[global]),
     Header = maps:get(headers, Req),
@@ -46,6 +47,7 @@ init(Req, _Opts) ->
         _ -> {ok, Req, <<"no_auth">>}
     end.
 
+-spec websocket_init(any()) -> any().
 websocket_init(State) ->
     case gproc:lookup_pids({'p', 'l', binary_to_atom(<<State/binary, "_handler">>, latin1)}) of
         [] -> gproc:reg({'p', 'l', binary_to_atom(<<State/binary, "_handler">>, latin1)});
@@ -53,13 +55,15 @@ websocket_init(State) ->
     end,
     {ok, State, hibernate}.
 
+-spec terminate(any(), any(), any()) -> any().
 terminate(_Reason, _PartialReq, _State) -> 
-    {reply, {close, 1000, <<"normal">>}, _State}
-        .
+    {reply, {close, 1000, <<"normal">>}, _State}.
 
+-spec websocket_handle(any(), any()) -> any().
 websocket_handle(Req, State) ->
     websocket_handler(Req, State).
 
+-spec websocket_handler(any(), any()) -> any().
 websocket_handler({text, <<"ping">>}, State) ->
     {reply, {text, <<"pong">>}, State};
 websocket_handler({text, <<"{[{\"ping\": \"ping\"}]}">>}, State) ->
@@ -69,6 +73,7 @@ websocket_handler({text, Msg}, State) ->
 websocket_handler(_Data, State) ->
     {ok, State}.
 
+-spec websocket_info(any(), any()) -> any().
 websocket_info({timeout, _Ref, Msg}, State) ->
     erlang:start_timer(1000, self(), <<"How' you doin'?">>),
     {reply, {text, Msg}, State};
@@ -77,6 +82,7 @@ websocket_info({text, Msg}, State) ->
 websocket_info(_Info, State) ->
     {ok, State}.
 
+-spec send_to_ws_ringing(any(), any(), any(), any(), any(), any(), any()) -> any().
 send_to_ws_ringing(Domain,Number,Direction,To,From,With,Html1) ->
     Client = sql:sql(get,<<"clients">>,"pbx_server","enabled=1 and domain = \""
                      ++ binary:bin_to_list(Domain) ++ "\""),
@@ -123,7 +129,7 @@ send_to_ws_ringing(Domain,Number,Direction,To,From,With,Html1) ->
         _ -> ok
     end.
 
-
+-spec send_to_ws_destroy(any(), any(), any(), any()) -> any().
 send_to_ws_destroy(Domain,Number,Direction,Who_Call) ->
     Client = sql:sql(get,<<"clients">>,"pbx_server","enabled=1 and domain = \""
                      ++ binary:bin_to_list(Domain) ++ "\""),
@@ -161,6 +167,7 @@ send_to_ws_destroy(Domain,Number,Direction,Who_Call) ->
         _ -> lager:info("No Server: ~p", [Domain])
     end.
 
+-spec send_to_driver(any(), any(), any()) -> any().
 send_to_driver(Server,Do,Data) ->
     lager:info("Send From Ws_Server To Driver: ~p ~p ~p",[Server,Do,Data]),
     Match = [{#servers{ip = z_convert:to_binary(Server)

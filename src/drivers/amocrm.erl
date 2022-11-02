@@ -29,6 +29,7 @@
        ,add_client/4        
         ]).
 
+-spec init(any(), any()) -> any().
 init(Req, _Opts) ->
     Cow_Req = cowboy_req:read_body(Req),
     lager:info("Post: ~p",[Cow_Req]),
@@ -39,6 +40,7 @@ init(Req, _Opts) ->
                             }, Answer, Req),
      _Opts}.
 
+-spec refresh_token(any()) -> any().
 refresh_token(Domain) ->
     Match = [{#drivers{id = <<"file">>
                      ,file = '$1'
@@ -85,6 +87,7 @@ refresh_token(Domain) ->
     Props = [{#drivers.file, jiffy:encode(Data3)}],
     ets:update_element(z_convert:to_atom(Domain), <<"file">>, Props).
 
+-spec check_token(any(), any()) -> any().
 check_token(Domain,[]) ->
     check_token(Domain).
 
@@ -103,6 +106,7 @@ check_token(Domain) ->
         false -> ok
     end.
 
+-spec get_user_by_phone(any(), any()) -> any().
 get_user_by_phone(Domain,Phone1) ->
     Phone = z_convert:to_binary(Phone1),
     Match_User = [{#drivers{phone = '$99',
@@ -127,6 +131,7 @@ get_user_by_phone(Domain,Phone1) ->
         _ -> {<<"-1">>,<<"no_user">>}
     end.
 
+-spec get_user_by_id(any(), any()) -> any().
 get_user_by_id(Domain,Id) ->
     Match_User = [{#drivers{id = z_convert:to_integer(Id)
                             ,ip_internal_number = '$1'
@@ -150,6 +155,7 @@ get_user_by_id(Domain,Id) ->
         _ -> {<<"-1">>,<<"no_user">>}
     end.
 
+-spec get_any_user(any()) -> any().
 get_any_user(Domain) ->
     Match = [{#drivers{id = '$99'
                        , file = '$1'
@@ -161,6 +167,7 @@ get_any_user(Domain) ->
     ets:select(z_convert:to_atom(Domain),Match).
 
 
+-spec get_users(any(), any()) -> any().
 get_users(Domain,Check) ->
     Access_Token = get_access_token(Domain),
     Match = [{#drivers{id = '$99'
@@ -228,6 +235,7 @@ get_users(Domain,Check) ->
         {Users,local} -> Users
     end.
 
+-spec get_searchCrmEntities(any(), any()) -> any().
 get_searchCrmEntities(Domain,Phone) ->
     Access_Token = get_access_token(Domain),
     Link = "https://api.u-on.ru/" ++ z_convert:to_list(Access_Token)
@@ -241,6 +249,7 @@ get_searchCrmEntities(Domain,Phone) ->
         [] -> []
     end.
 
+-spec get_searchCrmClientId(any(), any()) -> any().
 get_searchCrmClientId(Domain,Phone) ->
     Access_Token = get_access_token(Domain),
     Link = "https://api.u-on.ru/" ++ z_convert:to_list(Access_Token)
@@ -257,6 +266,7 @@ get_searchCrmClientId(Domain,Phone) ->
         [] -> []
     end.
 
+-spec get_lines(any()) -> any().
 get_lines(Domain) ->
     Access_Token = get_access_token(Domain),
     Match = [{#drivers{line = '$99'
@@ -312,6 +322,7 @@ get_lines(Domain) ->
              end, Answer)
     end.
 
+-spec get_line(any(), any(), any()) -> any().
 get_line(Domain,Line,Name) ->
     Match = [{#drivers{line = Line
                        ,name = '$1'
@@ -360,6 +371,7 @@ servers(Ip,Domain) ->
                   end
     end.
 
+-spec create_call(any(), any()) -> any().
 create_call(Domain,UniqueId) ->
     MatchSpec_calls = [{#calls{id = UniqueId
                               ,from = '$1'
@@ -402,6 +414,7 @@ create_call(Domain,UniqueId) ->
         _ -> ok
     end.   
 
+-spec add_client(any(), any(), any(), any()) -> any().
 add_client(Domain,From,To,Direction) ->
     Access_Token = get_access_token(Domain),
     DataBag = case Direction of
@@ -478,6 +491,7 @@ add_lead(Domain,From,To,Direction) ->
         false -> ['no_user_no_direction',DataBag]
     end.
 
+-spec ringing(any(), any()) -> any().
 ringing(Domain,UniqueId) ->
     ringing(Domain,UniqueId,0).
 
@@ -569,6 +583,7 @@ ringing(Domain,From,To,Direction,Line,Line_Name,CrmClientId,_CrmClientType,CrmCr
             end
     end.
 
+-spec c2call_answer(any(), any()) -> any().
 c2call_answer(Domain,UniqueId) ->
     MatchSpec_calls = [{#calls{id = UniqueId
                               ,from = '$1'
@@ -595,6 +610,7 @@ c2call_answer(Domain,UniqueId) ->
     ets:update_element(calls, UniqueId, Props_Calls),
     ets:update_element(calls, LinkedId, Props_Calls).
 
+-spec answer(any(), any()) -> any().
 answer(Domain,UniqueId) ->
     Access_Token = get_access_token(Domain),
     MatchSpec_U = [{#calls{id = UniqueId
@@ -638,6 +654,7 @@ answer(Domain,UniqueId) ->
     Props_HUSource = [{#calls.hangupsource, <<>>}],
     ets:update_element(calls, LinkedId, Props_HUSource).
 
+-spec destroy(any(), any()) -> any().
 destroy(_Domain,UniqueId) ->
     MatchSpec_U = [{#calls{id = UniqueId
                           ,crmclientid = '$1'
@@ -653,6 +670,7 @@ destroy(_Domain,UniqueId) ->
                            'do_nothing'
     end.
 
+-spec call_destroy_no_answer(any(), any()) -> any().
 call_destroy_no_answer(Domain,UniqueId) ->
     CallsSpec_U = [{#calls{id = UniqueId
                           ,crmclientid = '$1'
@@ -714,6 +732,7 @@ call_destroy_no_answer(Domain,UniqueId) ->
         _ -> lager:info("Add Call Error: ~p, Answer: ~p",[Status,Answer])
     end.
 
+-spec call_destroy(any(), any()) -> any().
 call_destroy(Domain,UniqueId) ->
     CallsSpec_U = [{#calls{id = UniqueId
                           ,crmclientid = '$1'
@@ -925,6 +944,7 @@ cause_sip_codes(Code) ->
         _ -> <<"500">>
     end.
 
+-spec make_originate_call(any()) -> any().
 make_originate_call(Data) ->
     [_,_,_,_,_,_,_,To,_,_,_,User_Phone,_,_,_,Domain|_] = binary:split(Data,<<"\r\n">>,[global]),
     {From_Id,_} = get_user_by_phone(Domain,User_Phone),
@@ -959,11 +979,13 @@ make_originate_call(Data) ->
                                                         {"async","true"}]), fun erlami_handler:response_callback/2)
     end.
 
+-spec make_same_call(any(), any(), any()) -> any().
 make_same_call(Ami_Server,Action,Data) ->
     erlami_clienl:send_action(z_convert:to_atom(Ami_Server),
                               erlami_message:new_action(z_convert:to_list(Action), Data),
                               fun erlami_handler:response_callback/2).
 
+-spec amocrm_enable(any()) -> any().
 amocrm_enable(Domain) ->
     case ets:info(z_convert:to_atom(Domain)) of
         undefined -> Name = z_convert:to_atom(Domain),

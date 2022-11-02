@@ -4,6 +4,7 @@
 
 -export([init/2]).
 
+-spec init(any(), any()) -> any().
 init(Req, _Opts) ->
     Cow_Req = cowboy_req:read_body(Req),
     QS = maps:get(qs, Req),

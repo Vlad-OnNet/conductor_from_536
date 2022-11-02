@@ -9,14 +9,17 @@
         ,check_ets_kz_token/1
         ]).
 
+-spec add_kazoo_subscriptions() -> any().
 add_kazoo_subscriptions() ->
     lager:info("running add_kazoo_subscriptions/0"),
     CustomersRealms = sql:sql(get,<<"clients">>,"pbx_server","enabled=1 and pbx_server like '%sip.onnet.su'"),
     [add_kazoo_subscription(Realm) || [Realm] <- CustomersRealms].
 
+-spec get_customers_realms() -> any().
 get_customers_realms() ->
     sql:sql(get,<<"clients">>,"pbx_server","enabled=1 and pbx_server like '%sip.onnet.su'").
 
+-spec add_kazoo_subscription(any()) -> any().
 add_kazoo_subscription(Realm) ->
     lager:info("Attempt to subscribe for kz events for Realm: ~p",[Realm]),
     timer:sleep(300),
@@ -50,6 +53,7 @@ add_kazoo_subscription(Realm) ->
     ResSubscribeDestroy = gun:ws_send(WPID, Ref, {text, SubscribeDestroyString}),
     lager:info("realm ~p - ResSubscribeDestroy: ~p",[Realm, ResSubscribeDestroy]).
 
+-spec check_ets_kz_token(any()) -> any().
 check_ets_kz_token(PbxServer) ->
     [[AccountName, Cred]|_] = sql:q(<<"select pbx_username,pbx_secret from clients where enabled = 1 and pbx_server = ?">>, [PbxServer]),
     case get_ets_kz_token(PbxServer) of

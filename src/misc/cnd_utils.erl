@@ -28,8 +28,10 @@
 -define(MILLISECONDS_IN_SECOND, 1000).
 -define(JSON_WRAPPER(Proplist), {Proplist}).
 
+-spec new() -> any().
 new() -> ?JSON_WRAPPER([]).
 
+-spec bin_utf8_length(any()) -> any().
 bin_utf8_length(Bin) ->
     [Count,_] = lists:foldl(fun(X,[Acc,Check]) ->
         case X == 208 orelse X == 209 of
@@ -43,6 +45,7 @@ bin_utf8_length(Bin) ->
     end, [0,0], binary:bin_to_list(Bin)),
     Count.
 
+-spec bin_utf8_do_length(any(), any()) -> any().
 bin_utf8_do_length(Bin,Max) ->
     [C,_] = lists:foldl(fun(X,[Count,Len]) ->
         case Len == 0 of
@@ -54,6 +57,7 @@ bin_utf8_do_length(Bin,Max) ->
     end, [0,Max], binary:bin_to_list(Bin)),
     binary:part(Bin,0,C).
 
+-spec get_value(any(), any()) -> any().
 get_value(Key, JObj) ->
     case get_value0(Key, JObj) of
         Result when is_binary(Result) ->
@@ -64,6 +68,7 @@ get_value(Key, JObj) ->
             Result
     end.
 
+-spec get_value(any(), any(), any()) -> any().
 get_value(Key, JObj, Default) ->
     get_value0(Key, JObj, Default).
 
@@ -81,6 +86,7 @@ get_value0([Key|Ks], L, Default) when is_list(L) ->
     end;
 get_value0(K, Doc, Default) -> get_value1(K, Doc, Default).
 
+-spec get_value1(any(), any(), any()) -> any().
 get_value1([], JObj, _Default) ->
     JObj;
 get_value1(Key, JObj, Default) when not is_list(Key)->
@@ -97,16 +103,20 @@ get_value1([K|Ks], ?JSON_WRAPPER(Props)=_JObj, Default) ->
 get_value1(_, _, Default) -> Default.
 
 %% split the json object into values and the corresponding keys
+-spec get_values(any()) -> any().
 get_values(JObj) ->
     lists:foldr(fun(Key, {Vs, Ks}) ->
                         {[get_value(Key, JObj)|Vs], [Key|Ks]}
                 end, {[], []}, ?MODULE:get_keys(JObj)).
 
+-spec get_values(any(), any()) -> any().
 get_values(Key, JObj) ->
     get_values(get_value(Key, JObj, new())).
+-spec set_values(any(), any()) -> any().
 set_values(KVs, JObj) when is_list(KVs) ->
     lists:foldr(fun({K,V}, JObj0) -> set_value(K, V, JObj0) end, JObj, KVs).
 
+-spec set_value(any(), any(), any()) -> any().
 set_value(Keys, Value, JObj) when is_list(Keys) ->
     KeysL = case is_list(hd(Keys)) orelse is_binary(hd(Keys)) of
                 'false' -> [z_convert:to_binary(Keys)];
@@ -155,11 +165,13 @@ set_value1([Key1|T], Value, ?JSON_WRAPPER(Props)) ->
 
 set_value1([], Value, _JObj) -> Value.
 
+-spec round(any(), any()) -> any().
 round(Num, Precision) ->
     Number = z_convert:to_float(Num),
     P = math:pow(10, Precision),
     round(Number * P) / P.
 
+-spec mod(any()) -> any().
 mod(X) ->
     Y = case X >= 0 of
             true -> X;
@@ -171,12 +183,14 @@ to_hex_binary(S) ->
     Bin = z_convert:to_binary(S),
     << <<(binary_to_hex_char(B div 16)), (binary_to_hex_char(B rem 16))>> || <<B>> <= Bin>>.
 
+-spec rand_hex_binary(any()) -> any().
 rand_hex_binary(Size) when is_integer(Size) andalso Size > 0 ->
     to_hex_binary(crypto:strong_rand_bytes(Size)).
 
 binary_to_hex_char(N) when N < 10 -> $0 + N;
 binary_to_hex_char(N) when N < 16 -> $a - 10 + N.
 
+-spec ets(any()) -> any().
 ets(Table) ->
     ets(Table,0).
 
@@ -188,20 +202,25 @@ ets(Table,Acc) ->
         _ -> Data
     end. 
 
+-spec c_tpl() -> any().
 c_tpl() ->
     c_tpl([]).
 
+-spec c_tpl(any()) -> any().
 c_tpl(Opts) ->
     c_tpl(filelib:wildcard("tpl/*.dtl"), Opts).
 
+-spec c_tpl(any(),any()) -> any().
 c_tpl([], _Opts) -> ok;
 c_tpl([File | Files], Opts) ->
     ok = erlydtl:compile(File, re:replace(filename:basename(File), ".dtl", "_tpl", [global, {return, list}]), Opts),
     c_tpl(Files, Opts).
 
+-spec now_s() -> any().
 now_s() ->
     erlang:system_time('seconds').
 
+-spec check_binary_utf(any()) -> any().
 check_binary_utf(Bin1) ->
     % lager:info("Check Binary: ~p",[Bin]),
     Bin = binary:replace(binary:replace(Bin1,<<209,34>>,<<34>>),<<208,34>>,<<34>>),
@@ -211,6 +230,7 @@ check_binary_utf(Bin1) ->
             binary:part(Bin, 0, byte_size(Bin) -1)
     end.
 
+-spec number_change(any()) -> any().
 number_change(<<"8", Num/binary>>) when byte_size(Num) == 10 ->
     <<"7", Num/binary>>;
 number_change(<<"7", _/binary>> = Num) ->
@@ -218,9 +238,11 @@ number_change(<<"7", _/binary>> = Num) ->
 number_change(Num) ->
     Num.
 
+-spec utb(any()) -> any().
 utb(Value) ->
     unicode_to_binary(Value).
 
+-spec unicode_to_binary(any()) -> any().
 unicode_to_binary(Value) when is_binary(Value) ->
     unicode:characters_to_binary(Value, utf8, utf8);
 unicode_to_binary(Value) when is_list(Value) ->
@@ -233,6 +255,7 @@ unicode_to_binary(Value) when is_list(Value) ->
 unicode_to_binary(Value) ->
     z_convert:to_binary(Value).
 
+-spec check_answer(any()) -> any().
 check_answer(Answer) ->
     case Answer of
         {_,{_,_,Answer1}} -> Answer1;

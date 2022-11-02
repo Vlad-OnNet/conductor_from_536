@@ -39,6 +39,7 @@
         ,uon_disable/1
         ]).
 
+-spec init(any(), any()) -> any().
 init(Req, _Opts) ->
     _Cow_Req = cowboy_req:read_body(Req),
     % lager:info("Post: ~p",[Cow_Req]),
@@ -49,12 +50,16 @@ init(Req, _Opts) ->
                             }, Answer, Req),
      _Opts}.
 
+-spec refresh_token(any()) -> any().
 refresh_token(_) -> 'ok'.
 
+-spec check_token(any()) -> any().
 check_token(_) -> 'ok'.
 
+-spec check_token(any(), any()) -> any().
 check_token(_, _) -> 'ok'.
 
+-spec get_offices(any()) -> any().
 get_offices(Domain) ->
     Access_Token = get_access_token(Domain),
     Param = crmflow:get_client_parameters(Domain),
@@ -102,6 +107,7 @@ get_offices(Domain) ->
             end
     end.
 
+-spec user_update_phone(any(), any()) -> any().
 user_update_phone(Domain,[Id,Phone,Mobile]) -> % Переделать под UON если появится такая возможность у UON
     Param = crmflow:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
@@ -136,6 +142,7 @@ user_update_phone(Domain,[Id,Phone,Mobile]) -> % Переделать под UON
         %    lager:info("Answer User Change: ~p ~p",[Link,Answer])
     end.
 
+-spec get_users(any()) -> any().
 get_users(Domain) ->
     Param = crmflow:get_client_parameters(Domain),
     Match = [{#drivers{type = <<"user">>
@@ -194,7 +201,7 @@ get_users(Domain,Ids) ->
                         case Manager of
                             [] ->
                                 case crmflow:get_user_by_id(Domain,cnd_utils:get_value([<<"ID">>],X)) of
-                                    {<<"-1">>,no_user} ->
+                                    {<<"-1">>,<<"no_user">>} ->
                                         Record = #drivers{id = z_convert:to_binary(cnd_utils:get_value([<<"u_id">>],X))
                                                ,type = <<"user">>
                                                ,active = cnd_utils:get_value([<<"active">>],X)
@@ -237,7 +244,7 @@ get_users(Domain,Ids) ->
                                 end;
                             [[Token,Parameters,M_Phone]] ->
                                 case crmflow:get_user_by_id(Domain,cnd_utils:get_value([<<"ID">>],X)) of
-                                    {<<"-1">>,no_user} ->
+                                    {<<"-1">>,<<"no_user">>} ->
                                         Record = #drivers{id = z_convert:to_binary(cnd_utils:get_value([<<"u_id">>],X))
                                                          ,type = <<"user">>
                                                          ,active = cnd_utils:get_value([<<"active">>],X)
@@ -283,7 +290,7 @@ get_users(Domain,Ids) ->
                         end,
                         lists:delete(cnd_utils:get_value([<<"ID">>],X),Acc);
                     false -> case crmflow:get_user_by_id(Domain,cnd_utils:get_value([<<"ID">>],X)) of
-                                {<<"-1">>,no_user} -> ok;
+                                {<<"-1">>,<<"no_user">>} -> ok;
                                 _ -> ets:delete(z_convert:to_atom(Domain), cnd_utils:get_value([<<"u_id">>],X)),
                          %Manager = sql:sql(get,managers,"manager_phone","domain = \""
                          %           ++ z_convert:to_list(Domain) ++ "\" and manager_id = \""
@@ -302,6 +309,7 @@ get_users(Domain,Ids) ->
             Get
     end.
 
+-spec get_lines(any()) -> any().
 get_lines(Domain) ->
     Param = crmflow:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
@@ -366,6 +374,7 @@ get_lines(Domain) ->
          _ -> []
     end.
 
+-spec get_line(any(), any()) -> any().
 get_line(Domain,[Line,Name]) ->
     Param = crmflow:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
@@ -435,6 +444,7 @@ get_line(Domain,[Line,Name]) ->
               [<<>>,<<>>,<<>>,<<>>]
     end.
 
+-spec add_client(any(), any()) -> any().
 add_client(Domain,[From,To,Direction,_Line_Name,_Source]) ->
     Param = crmflow:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
@@ -476,10 +486,11 @@ add_client(Domain,[From,To,Direction,_Line_Name,_Source]) ->
         false -> [error,DataBag]
     end.
 
-add_lead(Domain,[From,To,Direction,Line_Name,_Line_Id,_Source]) ->
+-spec add_lead(any(), any()) -> any().
+add_lead(Domain,[From,To,Direction,Line_Name,_Line_Id,_Source,Client_Id,Client_Type]) ->
     Param = crmflow:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
-        1 -> lager:info("~p ~p",[<<"add_lead">>,[From,To,Direction,Line_Name,_Line_Id,_Source]]);
+        1 -> lager:info("~p ~p",[<<"add_lead">>,[From,To,Direction,Line_Name,_Line_Id,_Source,Client_Id,Client_Type]]);
         _ -> ok
     end,
     Access_Token = get_access_token(Domain),
@@ -490,13 +501,17 @@ add_lead(Domain,[From,To,Direction,Line_Name,_Line_Id,_Source]) ->
                       {<<"u_phone">>,From},
                       {<<"u_phone_mobile">>,From}
                     ]},
-                    case Line_Name of
+                    DB1 = case Line_Name of
                         <<>> -> DB;
                         _ -> cnd_utils:set_value(<<"source">>,Line_Name,DB)
+                    end,
+                    case Client_Id of
+                        <<>> -> DB1;
+                        _ when Client_Type =/= <<>> -> cnd_utils:set_value(<<"r_cl_id">>,Client_Id,DB1);
+                        _ -> DB1
                     end;
         _ -> 'no_direction'
     end,
-
     case DataBag =/= 'no_user' andalso DataBag =/= 'no_direction' of
         true -> 
             Link = "https://api.u-on.ru/" ++ binary:bin_to_list(Access_Token) ++ "/lead/create.json",
@@ -520,6 +535,7 @@ add_lead(Domain,[From,To,Direction,Line_Name,_Line_Id,_Source]) ->
         false -> ['no_user_no_direction',DataBag,DataBag]
     end.
 
+-spec ringing(any(), any()) -> any().
 ringing(Domain,[_Internal,_External,_CrmCreate,_Type,_Line,_Line_Num,_CrmClient,_CrmClient_Type,CrmClientId,CrmCreateId,Show,User,Text]) ->
     Param = crmflow:get_client_parameters(Domain),
         case cnd_utils:get_value(<<"debug">>,Param) of
@@ -535,7 +551,7 @@ ringing(Domain,[_Internal,_External,_CrmCreate,_Type,_Line,_Line_Num,_CrmClient,
                         1 -> lager:info("No user Exten: ~p ~p",[Domain,User]);
                         _ -> ok
                     end,
-                    [error,{<<"-1">>,no_user}];
+                    [error,{<<"-1">>,<<"no_user">>}];
         _ when Show =/= 0 -> 
             DataBag = {[{<<"manager_id">>,User},
                         {<<"text">>, Text},
@@ -562,8 +578,10 @@ ringing(Domain,[_Internal,_External,_CrmCreate,_Type,_Line,_Line_Num,_CrmClient,
             [ok,<<>>]
     end.
 
+-spec destroy(any(), any()) -> any().
 destroy(_,_) -> ok.
 
+-spec call_destroy(any(), any()) -> any().
 call_destroy(Domain,[User_Id,_CrmCallId,CrmClient_Name,Duration,Cause,Cause_Txt,
         Url,Direction1,Start,From,To,With,Manager,_AddToChat]) -> % Окончание звонка
     Param = crmflow:get_client_parameters(Domain),
@@ -619,6 +637,7 @@ call_destroy(Domain,[User_Id,_CrmCallId,CrmClient_Name,Duration,Cause,Cause_Txt,
     end.
 
 % Переписать под U-On
+-spec get_object_by_client_id(any(), any()) -> any().
 get_object_by_client_id(Domain,[Client_Id1,Type1,Type_Id]) -> %Type_Id == Id, == Phone
     Access_Token = get_access_token(Domain),
     Param = crmflow:get_client_parameters(Domain),
@@ -696,6 +715,7 @@ get_object_by_client_id(Domain,[Client_Id1,Type1,Type_Id]) -> %Type_Id == Id, ==
             end
     end.
 
+-spec update_client_lead(any(), any()) -> any().
 update_client_lead(Domain,[CrmClientId,_Crmclienttype,CrmcreateId,_Crmcreatetype,CrmUser_Id,Line,Line_Name]) -> 
     Param = crmflow:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
@@ -718,6 +738,7 @@ update_client_lead(Domain,[CrmClientId,_Crmclienttype,CrmcreateId,_Crmcreatetype
                                          [{ssl,[{verify,0}]}], [])
     end.
 
+-spec reminder_add(any(), any()) -> any().
 reminder_add(Domain,[CrmUser_Id,_Own_Type,_Own_Id,_Who_Call,CrmClient,_Client_Type,_Subjecr,Text,Date_Start,_Date_End,_Direct]) ->
     Param = crmflow:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
@@ -748,8 +769,10 @@ reminder_add(Domain,[CrmUser_Id,_Own_Type,_Own_Id,_Who_Call,CrmClient,_Client_Ty
         Status -> [Status,Answer,CrmUser_Id]
     end.
 
+-spec record_add(any(), any()) -> any().
 record_add(_, _) -> ok.
 
+-spec get_searchCrmEntities_phone(any(), any()) -> any().
 get_searchCrmEntities_phone(Domain,Phone) ->
     Access_Token = get_access_token(Domain),
     Param = crmflow:get_client_parameters(Domain),
@@ -768,6 +791,7 @@ get_searchCrmEntities_phone(Domain,Phone) ->
         [] -> <<>>
     end.
 
+-spec get_searchCrmEntities_id(any(), any()) -> any().
 get_searchCrmEntities_id(Domain,Phone) ->
     Access_Token = get_access_token(Domain),
     Param = crmflow:get_client_parameters(Domain),
@@ -792,6 +816,7 @@ get_searchCrmEntities_id(Domain,Phone) ->
              end
     end.
 
+-spec get_searchCrmClientId(any(), any()) -> any().
 get_searchCrmClientId(Domain,Phone) ->
     Access_Token = get_access_token(Domain),
     Param = crmflow:get_client_parameters(Domain),
@@ -833,6 +858,7 @@ get_access_token(Domain) ->
     Data = jiffy:decode(File),
     cnd_utils:get_value([Domain,<<"access_token">>],Data).
 
+-spec get_client_custom_field_by_phone(any(), any()) -> any().
 get_client_custom_field_by_phone(Domain,Phone) ->
     Param = crmflow:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
@@ -845,6 +871,7 @@ get_client_custom_field_by_phone(Domain,Phone) ->
         [Id,Type,_,_] -> get_client_custom_field_by_type_id(Domain,[Type,Id])
     end.
     
+-spec get_client_custom_field_by_type_id(any(), any()) -> any().
 get_client_custom_field_by_type_id(Domain,[_Type,Id]) ->
     Access_Token = get_access_token(Domain),
     Param = crmflow:get_client_parameters(Domain),
@@ -870,6 +897,7 @@ get_client_custom_field_by_type_id(Domain,[_Type,Id]) ->
                       end
     end.
     
+-spec set_client_custom_field_by_phone(any(), any()) -> any().
 set_client_custom_field_by_phone(Domain,[Phone,Data]) ->
     Param = crmflow:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
@@ -906,6 +934,7 @@ set_client_custom_field_by_phone(Domain,[Phone,Data]) ->
         _ -> has_allready
     end.
 
+-spec check_custom_user_field(any()) -> any().
 check_custom_user_field(Domain) ->
     Param = crmflow:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
@@ -933,6 +962,7 @@ check_custom_user_field(Domain) ->
         _ -> ok
     end.
     
+-spec check_call_event(any()) -> any().
 check_call_event(Domain) ->
     Param = crmflow:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
@@ -984,6 +1014,7 @@ check_call_event(Domain) ->
                                               jiffy:encode(DataBag)}, [{ssl,[{verify,0}]}], [])
     end.
 
+-spec make_originate_call(any()) -> any().
 make_originate_call(Data) ->
     [To,From_Id,Domain] =
                      [cnd_utils:get_value(<<"phone">>,Data),
@@ -1002,7 +1033,7 @@ make_originate_call(Data) ->
         {<<"-1">>,_} -> ok;
         {From,User_Params} ->
             C2Call_Reverse_User = case User_Params of
-                no_user -> 0;
+                <<"no_user">> -> 0;
                 [Params|_] -> cnd_utils:get_value(<<"c2call_revers">>,jiffy:decode(Params));
                 _ -> 0
             end,
@@ -1095,6 +1126,7 @@ make_originate_call(Data) ->
             end
     end.
 
+-spec uon_install(any()) -> any().
 uon_install(Domain) ->
     case ets:info(z_convert:to_atom(Domain)) of
         undefined -> Name = z_convert:to_atom(Domain),
@@ -1123,6 +1155,7 @@ uon_install(Domain) ->
         _ -> ok 
     end.
 
+-spec uon_sync_update(any()) -> any().
 uon_sync_update(Domain) ->
     case ets:info(z_convert:to_atom(Domain)) of
         undefined -> Name = z_convert:to_atom(Domain),
@@ -1183,6 +1216,7 @@ uon_sync_update(Domain) ->
     end,
     ok.
 
+-spec uon_enable(any()) -> any().
 uon_enable(Domain) ->
     case ets:info(z_convert:to_atom(Domain)) of
         undefined -> Name = z_convert:to_atom(Domain),
@@ -1252,6 +1286,7 @@ uon_enable(Domain) ->
     end,
     ok.
 
+-spec uon_disable(any()) -> any().
 uon_disable(Domain) ->
     sql:sql(update,<<"clients">>,"enabled=0,disabled_cause=\"Stop Uon\"","domain = \""
                    ++ z_convert:to_list(Domain) ++ "\""),

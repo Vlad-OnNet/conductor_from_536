@@ -1,7 +1,6 @@
                                                 %---- Cowboy Gun Websocket Implementation Without Behaviours ----
 
 -module(kazoo_client_handler).
--compile([export_all,nowarn_export_all]).
 
 -export([ws_handler/2
         ,repeate/2
@@ -27,10 +26,12 @@ search(Number,Type,Devices) ->
         _ -> []
     end.
 
+-spec repeate(any(), any()) -> any().
 repeate(Frame,_WPID) ->
     timer:sleep(3000),
     ws_handler(Frame,_WPID).
 
+-spec ws_handler(any(), any()) -> any().
 ws_handler(Frame,_WPID) ->
     {text,Data1} = Frame,
     Data = jiffy:decode(Data1),
