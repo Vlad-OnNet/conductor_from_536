@@ -1,0 +1,11 @@
+-ifndef(ZCONDUCTOR_DEFS_HRL).
+
+-define(PAUSE, 200).
+
+-define(ZCONDUCTOR_DB, <<"zconductor">>).
+-define(ENABLED_CLIENTS, <<"zconductor/enabled_clients_listing">>).
+
+
+-define(ZCONDUCTOR_DEFS_HRL, 'true').
+-endif.
+

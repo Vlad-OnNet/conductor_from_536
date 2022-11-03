@@ -1,12 +1,14 @@
 %% -*- coding: utf-8 -*-
 -module(erlami_customers).
 
+-include("zconductor.hrl").
 -include_lib("crm_conductor.hrl").
 
 -export([start_children/0
         ,start_child/5
         ,stop_child/1
         ,get_customers_creds/0
+        ,kz_get_customers_creds/0
         ,get_customers_servers/0
         ,start_listeners/0
         ,start_listener/1
@@ -28,7 +30,36 @@ start_children() ->
 
 -spec get_customers_creds() -> any().
 get_customers_creds() ->
-    sql:sql(get,<<"clients">>,"crm_api_url,pbx_server,pbx_port,pbx_username,pbx_secret","enabled=1 and pbx_server not like '%sip.onnet.su' group by pbx_server").
+    io:format("KAZOO_NODE env: ~p", [os:getenv("KAZOO_NODE")]),
+    case os:getenv("KAZOO_NODE") of
+        'false' ->
+            sql:sql(get,<<"clients">>,"crm_api_url,pbx_server,pbx_port,pbx_username,pbx_secret","enabled=1 and pbx_server not like '%sip.onnet.su' group by pbx_server");
+        _ ->
+            kz_get_customers_creds()
+    end.
+
+-spec kz_get_customers_creds() -> any().
+kz_get_customers_creds() ->
+    Clients = enabled_clients_docs(),
+    [creds(Client) || Client <- Clients].
+
+creds(ClientJObj) ->
+    [kz_json:get_value(<<"crm_api_url">>, ClientJObj)
+    ,kz_json:get_value(<<"pbx_server">>, ClientJObj)
+    ,kz_json:get_value(<<"pbx_port">>, ClientJObj)
+    ,kz_json:get_value(<<"pbx_username">>, ClientJObj)
+    ,kz_json:get_value(<<"pbx_secret">>, ClientJObj)].
+
+-spec enabled_clients_docs() -> any().
+enabled_clients_docs() ->
+    case kz_datamgr:get_results(?ZCONDUCTOR_DB, ?ENABLED_CLIENTS, ['include_docs']) of
+        {'ok', []} ->
+            [];
+        {'ok', JObjs} ->
+            [kz_json:get_value(<<"doc">>, JObj) || JObj <- JObjs];
+        _ ->
+            []
+    end.
 
 -spec get_customers_servers() -> any().
 get_customers_servers() ->
