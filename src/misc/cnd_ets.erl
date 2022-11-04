@@ -84,9 +84,18 @@ setup() ->
 %                              ,{'keypos', #servers.ip}
 %                              ]),
 
+    case os:getenv("KAZOO_NODE") of
+        'false' ->
+            Customers = sql:sql(get,<<"clients">>,"crm_api_url,driver","enabled=1"),
+            [create_customer_table(Driver, Url) || [Url,Driver] <- Customers];
+        _ ->
+            Customers = [creds(Client) || Client <- zconductor_util:enabled_clients_docs()],
+            [create_customer_table(Driver, Url) || [Url,Driver] <- Customers]
+    end.
 
-    Customers = sql:sql(get,<<"clients">>,"crm_api_url,driver","enabled=1"),
-    [create_customer_table(Driver, Url) || [Url,Driver] <- Customers].
+creds(ClientJObj) ->
+    [kz_json:get_value(<<"crm_api_url">>, ClientJObj)
+    ,kz_json:get_value(<<"driver">>, ClientJObj)].
 
 create_customer_table(<<"bitrix24">>,Url) ->
     Name = z_convert:to_atom(Url),

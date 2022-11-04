@@ -3,7 +3,8 @@
 -include("zconductor.hrl").
 
 -export([maybe_add_design_doc/2
-       ]).
+        ,enabled_clients_docs/0
+        ]).
 
 -spec maybe_add_design_doc(kz_term:ne_binary(), kz_term:ne_binary()) -> 'ok' | {'error', 'not_found'}.
 maybe_add_design_doc(DbName, ViewName) ->
@@ -20,5 +21,16 @@ maybe_add_design_doc(DbName, ViewName) ->
                                            ,'zconductor'
                                            ,<<"views/", ViewName/binary, ".json">>
                                            )
+    end.
+
+-spec enabled_clients_docs() -> any().
+enabled_clients_docs() ->
+    case kz_datamgr:get_results(?ZCONDUCTOR_DB, ?ENABLED_CLIENTS, ['include_docs']) of
+        {'ok', []} ->
+            [];
+        {'ok', JObjs} ->
+            [kz_json:get_value(<<"doc">>, JObj) || JObj <- JObjs];
+        _ ->
+            []
     end.
 

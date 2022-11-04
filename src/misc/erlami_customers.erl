@@ -30,7 +30,6 @@ start_children() ->
 
 -spec get_customers_creds() -> any().
 get_customers_creds() ->
-    io:format("KAZOO_NODE env: ~p", [os:getenv("KAZOO_NODE")]),
     case os:getenv("KAZOO_NODE") of
         'false' ->
             sql:sql(get,<<"clients">>,"crm_api_url,pbx_server,pbx_port,pbx_username,pbx_secret","enabled=1 and pbx_server not like '%sip.onnet.su' group by pbx_server");
@@ -40,7 +39,7 @@ get_customers_creds() ->
 
 -spec kz_get_customers_creds() -> any().
 kz_get_customers_creds() ->
-    Clients = enabled_clients_docs(),
+    Clients = zconductor_util:enabled_clients_docs(),
     [creds(Client) || Client <- Clients].
 
 creds(ClientJObj) ->
@@ -50,21 +49,18 @@ creds(ClientJObj) ->
     ,kz_json:get_value(<<"pbx_username">>, ClientJObj)
     ,kz_json:get_value(<<"pbx_secret">>, ClientJObj)].
 
--spec enabled_clients_docs() -> any().
-enabled_clients_docs() ->
-    case kz_datamgr:get_results(?ZCONDUCTOR_DB, ?ENABLED_CLIENTS, ['include_docs']) of
-        {'ok', []} ->
-            [];
-        {'ok', JObjs} ->
-            [kz_json:get_value(<<"doc">>, JObj) || JObj <- JObjs];
-        _ ->
-            []
-    end.
-
 -spec get_customers_servers() -> any().
 get_customers_servers() ->
-    ServersList = sql:sql(get,<<"clients">>,"pbx_server","enabled=1 and pbx_server not like '%sip.onnet.su' group by pbx_server"),
-    [Server || [Server] <- ServersList].
+    case os:getenv("KAZOO_NODE") of
+        'false' ->
+            ServersList = sql:sql(get,<<"clients">>,"pbx_server","enabled=1 and pbx_server not like '%sip.onnet.su' group by pbx_server"),
+            [Server || [Server] <- ServersList];
+        _ ->
+            [kz_json:get_value(<<"pbx_server">>, ClientJObj)
+              || ClientJObj <- zconductor_util:enabled_clients_docs()
+             ,binary:match(kz_json:get_value(<<"pbx_server">>, ClientJObj), <<"sip.onnet.su">>) == nomatch
+            ]
+    end.
 
 -spec start_child(any(), any(), any(), any(), any()) -> any().
 start_child(Crm_Api_Url, AsteriskServer, Port1, Username, Secret) ->
@@ -118,21 +114,39 @@ check_listeners() ->
 check_listener(Server) when is_binary(Server) ->
     check_listener(binary_to_atom(Server, utf8));
 check_listener(Server) ->
-    case erlami_client:listeners(Server) of
+    case catch erlami_client:listeners(Server) of
         {ok, L} when length(L) == 0 ->
             lager:info("starting erlami listener for ~p",[Server]),
             start_listener(Server);
-        {ok, _L} ->
-            lager:info("erlami listener for ~p positively checked",[Server]);
-        _E -> 
-            lager:info("erlami listener for ~p checked with error: ~p",[Server, _E])
+        {ok, L} ->
+            lager:info("erlami listener for ~p positively checked: ~p",[Server, L]),
+            L;
+        E ->
+            lager:info("erlami listener for ~p checked with error: ~p",[Server, E]),
+            E
     end.
 
 -spec restart_erlami_bitrix24(any()) -> any().
 restart_erlami_bitrix24(Domain) ->
-    [[PbxServer]] = sql:sql(get,<<"clients">>,"pbx_server","domain = '" ++ z_convert:to_list(Domain) ++ "'"),
-    restart_erlami(PbxServer),
-    bitrix24:bitrix24_sync_update(Domain).
+    case os:getenv("KAZOO_NODE") of
+        'false' ->
+            [[PbxServer]] = sql:sql(get,<<"clients">>,"pbx_server","domain = '" ++ z_convert:to_list(Domain) ++ "'"),
+            restart_erlami(PbxServer),
+            bitrix24:bitrix24_sync_update(Domain);
+        _ ->
+            case 
+                [kz_json:get_value(<<"pbx_server">>, ClientJObj)
+                  || ClientJObj <- zconductor_util:enabled_clients_docs()
+                 ,kz_json:get_value(<<"domain">>, ClientJObj) == z_convert:to_binary(Domain)
+                ]
+            of
+                [PbxServer|_] ->
+                    restart_erlami(PbxServer),
+                    bitrix24:bitrix24_sync_update(Domain);
+                _ ->
+                    'not_found'
+            end
+    end.
 
 -spec restart_erlami(any()) -> any().
 restart_erlami(PbxServer) ->
