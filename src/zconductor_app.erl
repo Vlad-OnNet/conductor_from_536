@@ -18,6 +18,11 @@
 -spec start(application:start_type(), any()) -> kz_types:startapp_ret().
 start(_Type, _Args) ->
     _ = declare_exchanges(),
+    cnd_cowboy:setup(),
+    cnd_ets:setup(),
+    erlami_customers:start_children(),
+    erlami_customers:start_listeners(),
+    kazoo_client:start_ws(),
     zconductor_sup:start_link().
 
 %%------------------------------------------------------------------------------

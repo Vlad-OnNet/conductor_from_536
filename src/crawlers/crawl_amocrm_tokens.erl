@@ -42,15 +42,29 @@ handle_cast(_Msg, State) ->
 
 -spec handle_info(any(), any()) -> any().
 handle_info('crawl_tokens', State) ->
-    Clients = sql:sql(get,<<"clients">>,"domain","enabled=1 and driver = \"amocrm\""),
-    lists:map(fun([Domain]) ->
-                      Match = [{#drivers{id = <<"file">>
-                                       ,file = '$1'
-                                       ,_='_'
-                                       },[],['$$']}],
-                      check_token(Domain, ets:select(z_convert:to_atom(Domain),Match))
-              end,
-              Clients),
+    case os:getenv("KAZOO_NODE") of
+        'false' ->
+            Clients = sql:sql(get,<<"clients">>,"domain","enabled=1 and driver = \"amocrm\""),
+                lists:map(fun([Domain]) ->
+                              Match = [{#drivers{id = <<"file">>
+                                               ,file = '$1'
+                                               ,_='_'
+                                               },[],['$$']}],
+                              check_token(Domain, ets:select(z_convert:to_atom(Domain),Match))
+                          end,
+                      Clients);
+        _ ->
+            lists:map(fun(ClientJObj) ->
+                              Domain = kz_json:get_value(<<"domain">>, ClientJObj),
+                              Match = [{#drivers{id = <<"file">>
+                                               ,file = '$1'
+                                               ,_='_'
+                                               },[],['$$']}],
+                              check_token(Domain, ets:select(z_convert:to_atom(Domain),Match))
+                      end,
+                      zconductor_util:enabled_clients_docs())
+    end,
+
     erlang:send_after(43200 * ?MILLISECONDS_IN_SECOND, self(), 'crawl_tokens'),
     {'noreply', State};
 handle_info(_Info, State) ->

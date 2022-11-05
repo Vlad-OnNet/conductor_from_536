@@ -581,7 +581,7 @@ get_json(Acc_Id) ->
                 [] -> [];
                 [Domain2] ->
                     [Domain] = Domain2,
-                    Client_Js = crmflow:get_client_sql(Domain),
+                    Client_Js = crmflow:get_client_db(Domain),
                     lager:info("Client_Js: ~p ~p",[Client_Js, cnd_utils:get_value([Domain,<<"enabled">>],Client_Js)]),
                     Enabled = case cnd_utils:get_value([Domain,<<"enabled">>],Client_Js) == <<"1">> 
                                   orelse cnd_utils:get_value([Domain,<<"enabled">>],Client_Js) == 1 of

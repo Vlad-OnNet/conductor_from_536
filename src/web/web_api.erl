@@ -51,9 +51,9 @@ init(Req, _Opts) ->
         _ -> ok
     end,
     
-    Client = sql:sql(get,<<"clients">>,"ws_authtoken,pbx_server,driver","enabled=1 and domain = \"" ++ binary:bin_to_list(Domain) ++ "\""),
+    Client = token_server_driver(Domain),
     case Client of
-        [[AuthTokenFile, Server, Driver]] when Type =/= undefined ->
+        [[AuthTokenFile, Server, Driver]|_] when Type =/= undefined ->
             case AuthTokenFile == AuthToken of
                 true ->  % lager:info("Req ~p ~p ~p",[Server, AuthTokenFile, AuthToken]),
                          Answer = type(Type,Domain,Data_QS,Data_Body,Driver),
@@ -93,6 +93,24 @@ init(Req, _Opts) ->
                                               <<"no_manager">>, Req),
                          _Opts}
     end.
+
+token_server_driver(Domain) ->
+    case os:getenv("KAZOO_NODE") of
+        'false' ->
+            sql:sql(get,<<"clients">>,"ws_authtoken,pbx_server,driver","enabled=1 and domain = \"" ++ binary:bin_to_list(Domain) ++ "\"");
+        _ ->
+            [creds(ClientJObj)
+              || ClientJObj <- zconductor_util:enabled_clients_docs()
+             ,kz_json:get_value(<<"domain">>, ClientJObj) == z_convert:to_binary(Domain)
+            ]
+
+    end.
+
+creds(ClientJObj) ->
+    [kz_json:get_value(<<"ws_authtoken">>, ClientJObj)
+    ,kz_json:get_value(<<"pbx_server">>, ClientJObj)
+    ,kz_json:get_value(<<"driver">>, ClientJObj)
+    ].
 
 wait_answer(Domain,ActionId,Count) ->
     Match = [{#erlami{id = ActionId

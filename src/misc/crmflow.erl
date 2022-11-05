@@ -36,6 +36,7 @@
         ,servers/3
         ,send_to_driver/3
         ,get_client_js/1
+        ,get_client_db/1
         ,get_client_sql/1
         ,get_client_parameters/1
         ,get_driver/1
@@ -1561,6 +1562,59 @@ get_client_parameters(Domain) ->
         P -> P
     end.
 
+-spec get_client_db(kz_term:ne_binary()) -> any().
+get_client_db(Domain) ->
+    case os:getenv("KAZOO_NODE") of
+        'false' ->
+            get_client_sql(Domain);
+        _ ->
+            get_client_kz(Domain)
+    end.
+
+-spec get_client_kz(any()) -> any().
+get_client_kz(Domain) ->
+    lager:debug("get_client_kz/1 Domain: ~p", [Domain]),
+    case
+        [kz_creds(ClientJObj)
+          || ClientJObj <- zconductor_util:clients_docs()
+         ,kz_json:get_value(<<"domain">>, ClientJObj) == z_convert:to_binary(Domain)
+        ]
+    of
+        [] ->
+            [];
+        [[Crm_api_url|_] = Client|_] ->
+            kz_json:set_value(Crm_api_url, Client, kz_json:new())
+    end.
+
+kz_creds(ClientJObj) ->
+    [kz_json:get_value(<<"crm_api_url">>, ClientJObj)
+    ,kz_json:get_value(<<"pvt_enabled">>, ClientJObj)
+    ,kz_json:get_value(<<"service_expires">>, ClientJObj)
+    ,kz_json:get_value(<<"driver">>, ClientJObj)
+    ,kz_json:get_value(<<"pbx_server">>, ClientJObj)
+    ,kz_json:get_value(<<"pbx_port">>, ClientJObj)
+    ,kz_json:get_value(<<"pbx_username">>, ClientJObj)
+    ,kz_json:get_value(<<"pbx_secret">>, ClientJObj)
+    ,kz_json:get_value(<<"ws_authtoken">>, ClientJObj)
+    ,kz_json:get_value(<<"ws_account_id">>, ClientJObj)
+    ,kz_json:get_value(<<"domain">>, ClientJObj)
+    ,kz_json:get_value(<<"access_token">>, ClientJObj)
+    ,kz_json:get_value(<<"refresh_token">>, ClientJObj)
+    ,kz_json:get_value(<<"token_expires">>, ClientJObj)
+    ,kz_json:get_value(<<"resp_search">>, ClientJObj)
+    ,kz_json:get_value(<<"sip_driver">>, ClientJObj)
+    ,kz_json:get_value(<<"originate_context">>, ClientJObj)
+    ,kz_json:get_value(<<"disabled_cause">>, ClientJObj)
+    ,kz_json:get_value(<<"rec_proto">>, ClientJObj)
+    ,kz_json:get_value(<<"rec_port">>, ClientJObj)
+    ,kz_json:get_value(<<"fields">>, ClientJObj)
+    ,kz_json:get_value(<<"def_number">>, ClientJObj)
+    ,kz_json:get_value(<<"callfromsite_number">>, ClientJObj)
+    ,kz_json:get_value(<<"prefix">>, ClientJObj)
+    ,kz_json:get_value(<<"parameters">>, ClientJObj)
+    ].
+
+
 -spec get_client_sql(any()) -> any().
 get_client_sql(Domain) ->
     Client1 = sql:sql(get,<<"clients">>,"crm_api_url, 
@@ -1650,14 +1704,14 @@ get_client_sql(Domain) ->
 -spec get_client_js(any()) -> any().
 get_client_js(Domain) ->
     case ets:info(z_convert:to_atom(Domain)) of
-        undefined -> get_client_sql(Domain);
+        undefined -> get_client_db(Domain);
         _ -> 
             Match = [{#drivers{id = <<"file">>
                               ,file = '$1'
                               ,_='_'
                               },[],['$$']}],
             case ets:select(z_convert:to_atom(Domain),Match) of
-                [] -> get_client_sql(Domain);
+                [] -> get_client_db(Domain);
                 [[File]] -> jiffy:decode(File)
             end
     end.

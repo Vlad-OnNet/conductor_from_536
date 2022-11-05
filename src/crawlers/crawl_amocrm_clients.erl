@@ -43,12 +43,20 @@ handle_cast(_Msg, State) ->
 
 -spec handle_info(any(), any()) -> any().
 handle_info('crawl_clients', State) ->
-    Clients = sql:sql(get,<<"clients">>,"domain","enabled=1 and driver = \"amocrm\""),
-    lists:map(fun([Domain]) ->
-                      amocrm:amocrm_enable(Domain)
-              end
-             ,Clients
-             ),
+    case os:getenv("KAZOO_NODE") of
+        'false' ->
+            Clients = sql:sql(get,<<"clients">>,"domain","enabled=1 and driver = \"amocrm\""),
+            lists:map(fun([Domain]) ->
+                              amocrm:amocrm_enable(Domain)
+                      end
+                     ,Clients
+                     );
+        _ ->
+            [amocrm:amocrm_enable(kz_json:get_value(<<"domain">>, ClientJObj))
+              || ClientJObj <- zconductor_util:enabled_clients_docs()
+             ,kz_json:get_value(<<"driver">>, ClientJObj) == <<"amocrm">>
+            ]
+    end,
     erlang:send_after(600 * ?MILLISECONDS_IN_SECOND, self(), 'crawl_clients'),
     {'noreply', State};
 handle_info(_Info, State) ->

@@ -7,20 +7,20 @@
 
 -spec setup() -> any().
 setup() ->
-    PrivDir = code:priv_dir(crm_conductor),
+    PrivDir = code:priv_dir(zconductor),
     erlydtl:compile(PrivDir ++ "/tpl/bitrix24_welcome.dtl", "bitrix24_welcome_tpl", []),
     erlydtl:compile(PrivDir ++ "/tpl/bitrix24_install.dtl", "bitrix24_install_tpl", []),
     Dispatch = cowboy_router:compile([
                                       {'_', [
-                                             {"/", cowboy_static, {priv_file, crm_conductor, "index.html"}},
-                                             {"/favicon.ico", cowboy_static, {priv_file, crm_conductor, "favicon.ico"}},
+                                             {"/", cowboy_static, {priv_file, zconductor, "index.html"}},
+                                             {"/favicon.ico", cowboy_static, {priv_file, zconductor, "favicon.ico"}},
                                              {"/bitrix24", web_client, []},
                                              {"/uon", web_client, []},
                                              {"/client", web_client, []},
                                              {"/api", web_api, []},
                                              {"/crm_conductor", ws_server_handler, []},
-                                             {"/OnNet_Chrome_Module.zip", cowboy_static, {priv_file, crm_conductor, "OnNet_Chrome_Module.zip"}},
-                                             {"/static/[...]", cowboy_static, {priv_dir, crm_conductor, "static"}}
+                                             {"/OnNet_Chrome_Module.zip", cowboy_static, {priv_file, zconductor, "OnNet_Chrome_Module.zip"}},
+                                             {"/static/[...]", cowboy_static, {priv_dir, zconductor, "static"}}
                                             ]}
                                      ]),
 

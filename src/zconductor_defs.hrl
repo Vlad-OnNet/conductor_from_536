@@ -3,6 +3,7 @@
 -define(PAUSE, 200).
 
 -define(ZCONDUCTOR_DB, <<"zconductor">>).
+-define(CLIENTS, <<"zconductor/clients_listing">>).
 -define(ENABLED_CLIENTS, <<"zconductor/enabled_clients_listing">>).
 
 

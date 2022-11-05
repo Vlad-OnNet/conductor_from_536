@@ -3,7 +3,10 @@
 -include("zconductor.hrl").
 
 -export([maybe_add_design_doc/2
+        ,clients_docs/0
         ,enabled_clients_docs/0
+        ,get_clientfield_by_field/3
+        ,update_clientfield_by_field/4
         ]).
 
 -spec maybe_add_design_doc(kz_term:ne_binary(), kz_term:ne_binary()) -> 'ok' | {'error', 'not_found'}.
@@ -23,6 +26,17 @@ maybe_add_design_doc(DbName, ViewName) ->
                                            )
     end.
 
+-spec clients_docs() -> any().
+clients_docs() ->
+    case kz_datamgr:get_results(?ZCONDUCTOR_DB, ?CLIENTS, ['include_docs']) of
+        {'ok', []} ->
+            [];
+        {'ok', JObjs} ->
+            [kz_json:get_value(<<"doc">>, JObj) || JObj <- JObjs];
+        _ ->
+            []
+    end.
+
 -spec enabled_clients_docs() -> any().
 enabled_clients_docs() ->
     case kz_datamgr:get_results(?ZCONDUCTOR_DB, ?ENABLED_CLIENTS, ['include_docs']) of
@@ -32,5 +46,40 @@ enabled_clients_docs() ->
             [kz_json:get_value(<<"doc">>, JObj) || JObj <- JObjs];
         _ ->
             []
+    end.
+
+-spec get_clientfield_by_field(kz_term:ne_binary(), kz_term:ne_binary(), kz_term:ne_binary()) -> any().
+get_clientfield_by_field(KeyName, KeyValue, FieldName) ->
+    case
+        [kz_json:get_value(FieldName, ClientJObj)
+          || ClientJObj <- zconductor_util:enabled_clients_docs()
+         ,kz_json:get_value(KeyName, ClientJObj) == z_convert:to_binary(KeyValue)
+        ]
+    of
+        [FieldValue|_] ->
+            FieldValue;
+        _ ->
+            'not_found'
+    end.
+
+
+-spec update_clientfield_by_field(kz_term:ne_binary(), kz_term:ne_binary(), kz_term:ne_binary(), kz_term:ne_binary()) -> any().
+update_clientfield_by_field(KeyName, KeyValue, FieldName, FieldValue) ->
+    case
+        [ClientJObj
+          || ClientJObj <- zconductor_util:enabled_clients_docs()
+         ,kz_json:get_value(KeyName, ClientJObj) == z_convert:to_binary(KeyValue)
+        ]
+    of
+        [ClientJObj|_] ->
+            UpdateOptions = [{'update', [{FieldName, FieldValue}]}
+                            ,{'ensure_saved', 'true'}
+                            ,{'create', []}
+                            ],
+            kz_datamgr:update_doc(?ZCONDUCTOR_DB
+                                 ,kz_doc:id(ClientJObj)
+                                 ,UpdateOptions);
+        _ ->
+            'not_found'
     end.
 
