@@ -7,7 +7,6 @@
         ,start_child/5
         ,stop_child/1
         ,get_customers_creds/0
-        ,kz_get_customers_creds/0
         ,get_customers_servers/0
         ,start_listeners/0
         ,start_listener/1
@@ -33,13 +32,9 @@ get_customers_creds() ->
         'false' ->
             sql:sql(get,<<"clients">>,"crm_api_url,pbx_server,pbx_port,pbx_username,pbx_secret","enabled=1 and pbx_server not like '%sip.onnet.su' group by pbx_server");
         _ ->
-            kz_get_customers_creds()
+            Clients = zconductor_util:enabled_clients_docs(),
+            [creds(Client) || Client <- Clients]
     end.
-
--spec kz_get_customers_creds() -> any().
-kz_get_customers_creds() ->
-    Clients = zconductor_util:enabled_clients_docs(),
-    [creds(Client) || Client <- Clients].
 
 creds(ClientJObj) ->
     [kz_json:get_value(<<"crm_api_url">>, ClientJObj)
@@ -65,7 +60,6 @@ get_customers_servers() ->
 start_child(Crm_Api_Url, AsteriskServer, Port1, Username, Secret) ->
     Port = case Port1 of
         <<>> -> 5038;
-        P when is_binary(P) -> kz_term:to_integer(P);
         P -> P
     end,
     case AsteriskServer =/= <<>>
@@ -112,6 +106,7 @@ check_listeners() ->
 -spec check_listener(any()) -> any().
 check_listener(Server) when is_binary(Server) ->
     check_listener(binary_to_atom(Server, utf8));
+%check_listener(Server) ->
 check_listener(Server) ->
     case catch erlami_client:listeners(Server) of
         {ok, L} when length(L) == 0 ->
@@ -133,7 +128,7 @@ restart_erlami_bitrix24(Domain) ->
             restart_erlami(PbxServer),
             bitrix24:bitrix24_sync_update(Domain);
         _ ->
-            case 
+            case
                 zconductor_util:get_enabled_client_fields_by_kv(<<"domain">>, Domain, <<"pbx_server">>)
             of
                 [PbxServer] when is_binary(PbxServer) ->
