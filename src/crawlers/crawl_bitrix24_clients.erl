@@ -52,9 +52,8 @@ handle_info('crawl_clients', State) ->
                      ,Clients
                      );
         _ ->
-            [bitrix24:bitrix24_sync_update(kz_json:get_value(<<"domain">>, ClientJObj))
-              || ClientJObj <- zconductor_util:enabled_clients_docs()
-             ,kz_json:get_value(<<"driver">>, ClientJObj) == <<"bitrix24">>
+            [bitrix24:bitrix24_sync_update(Domain)
+              || Domain <- zconductor_util:get_enabled_client_fields_by_kv(<<"driver">>, <<"bitrix24">>, <<"domain">>)
             ]
     end,
     erlang:send_after(600 * ?MILLISECONDS_IN_SECOND, self(), 'crawl_clients'),

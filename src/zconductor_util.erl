@@ -4,7 +4,9 @@
 
 -export([maybe_add_design_doc/2
         ,clients_docs/0
+        ,clients_docs_by_kv/2
         ,enabled_clients_docs/0
+        ,get_enabled_client_fields_by_kv/3
         ,get_clientfield_by_field/3
         ,update_clientfield_by_field/4
         ]).
@@ -37,6 +39,10 @@ clients_docs() ->
             []
     end.
 
+-spec clients_docs_by_kv(kz_term:ne_binary(), kz_term:ne_binary()) -> any().
+clients_docs_by_kv(K, V) ->
+    [JObj || JObj <- clients_docs(), kz_json:get_value(K, JObj) == V].
+
 -spec enabled_clients_docs() -> any().
 enabled_clients_docs() ->
     case kz_datamgr:get_results(?ZCONDUCTOR_DB, ?ENABLED_CLIENTS, ['include_docs']) of
@@ -47,6 +53,13 @@ enabled_clients_docs() ->
         _ ->
             []
     end.
+
+-spec get_enabled_client_fields_by_kv(kz_term:ne_binary(), kz_term:ne_binary(), kz_term:ne_binary()) -> any().
+get_enabled_client_fields_by_kv(KeyName, KeyValue, FieldName) ->
+    [kz_json:get_value(FieldName, ClientJObj)
+      || ClientJObj <- zconductor_util:enabled_clients_docs()
+     ,kz_json:get_value(KeyName, ClientJObj) == z_convert:to_binary(KeyValue)
+    ].
 
 -spec get_clientfield_by_field(kz_term:ne_binary(), kz_term:ne_binary(), kz_term:ne_binary()) -> any().
 get_clientfield_by_field(KeyName, KeyValue, FieldName) ->
@@ -61,7 +74,6 @@ get_clientfield_by_field(KeyName, KeyValue, FieldName) ->
         _ ->
             'not_found'
     end.
-
 
 -spec update_clientfield_by_field(kz_term:ne_binary(), kz_term:ne_binary(), kz_term:ne_binary(), kz_term:ne_binary()) -> any().
 update_clientfield_by_field(KeyName, KeyValue, FieldName, FieldValue) ->

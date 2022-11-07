@@ -54,17 +54,15 @@ handle_info('crawl_tokens', State) ->
                           end,
                       Clients);
         _ ->
-            lists:map(fun(ClientJObj) ->
-                              Domain = kz_json:get_value(<<"domain">>, ClientJObj),
+            lists:map(fun(Domain) ->
                               Match = [{#drivers{id = <<"file">>
                                                ,file = '$1'
                                                ,_='_'
                                                },[],['$$']}],
                               check_token(Domain, ets:select(z_convert:to_atom(Domain),Match))
                       end,
-                      zconductor_util:enabled_clients_docs())
+                      zconductor_util:get_enabled_client_fields_by_kv(<<"driver">>, <<"amocrm">>, <<"domain">>))
     end,
-
     erlang:send_after(43200 * ?MILLISECONDS_IN_SECOND, self(), 'crawl_tokens'),
     {'noreply', State};
 handle_info(_Info, State) ->

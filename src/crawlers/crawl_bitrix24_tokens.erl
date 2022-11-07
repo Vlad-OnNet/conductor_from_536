@@ -52,11 +52,8 @@ handle_info('crawl_tokens', State) ->
                      ,Clients
                      );
         _ ->
-            [check_token(kz_json:get_value(<<"domain">>, ClientJObj)
-                        ,crmflow:get_client_js(kz_json:get_value(<<"domain">>, ClientJObj))
-                        )
-              || ClientJObj <- zconductor_util:enabled_clients_docs()
-             ,kz_json:get_value(<<"driver">>, ClientJObj) == <<"bitrix24">>
+            [check_token(Domain, crmflow:get_client_js(Domain))
+              || Domain <- zconductor_util:get_enabled_client_fields_by_kv(<<"driver">>, <<"bitrix24">>, <<"domain">>)
             ]
     end,
     erlang:send_after(1800 * ?MILLISECONDS_IN_SECOND, self(), 'crawl_tokens'),

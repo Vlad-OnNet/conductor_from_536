@@ -1574,16 +1574,15 @@ get_client_db(Domain) ->
 -spec get_client_kz(any()) -> any().
 get_client_kz(Domain) ->
     lager:debug("get_client_kz/1 Domain: ~p", [Domain]),
-    case
-        [kz_creds(ClientJObj)
-          || ClientJObj <- zconductor_util:clients_docs()
-         ,kz_json:get_value(<<"domain">>, ClientJObj) == z_convert:to_binary(Domain)
-        ]
-    of
+    case zconductor_util:clients_docs_by_kv(<<"domain">>, Domain) of
         [] ->
             [];
-        [[Crm_api_url|_] = Client|_] ->
-            kz_json:set_value(Crm_api_url, Client, kz_json:new())
+        [ClientJObj] ->
+            [Crm_api_url|_] = Client = kz_creds(ClientJObj),
+            kz_json:set_value(Crm_api_url, Client, kz_json:new());
+        E ->
+            lager:info("get_client_kz/1 ERROR - Multiple Docs: ~p", [E]),
+            []
     end.
 
 kz_creds(ClientJObj) ->

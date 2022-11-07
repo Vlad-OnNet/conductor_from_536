@@ -1,7 +1,6 @@
 %% -*- coding: utf-8 -*-
 -module(erlami_customers).
 
--include("zconductor.hrl").
 -include_lib("crm_conductor.hrl").
 
 -export([start_children/0
@@ -135,15 +134,13 @@ restart_erlami_bitrix24(Domain) ->
             bitrix24:bitrix24_sync_update(Domain);
         _ ->
             case 
-                [kz_json:get_value(<<"pbx_server">>, ClientJObj)
-                  || ClientJObj <- zconductor_util:enabled_clients_docs()
-                 ,kz_json:get_value(<<"domain">>, ClientJObj) == z_convert:to_binary(Domain)
-                ]
+                zconductor_util:get_enabled_client_fields_by_kv(<<"domain">>, Domain, <<"pbx_server">>)
             of
-                [PbxServer|_] ->
+                [PbxServer] when is_binary(PbxServer) ->
                     restart_erlami(PbxServer),
                     bitrix24:bitrix24_sync_update(Domain);
-                _ ->
+                E ->
+                    lager:info("restart_erlami_bitrix24/1 Error obtaining domain ~p: ~p",[Domain, E]),
                     'not_found'
             end
     end.

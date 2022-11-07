@@ -52,9 +52,8 @@ handle_info('crawl_clients', State) ->
                      ,Clients
                      );
         _ ->
-            [amocrm:amocrm_enable(kz_json:get_value(<<"domain">>, ClientJObj))
-              || ClientJObj <- zconductor_util:enabled_clients_docs()
-             ,kz_json:get_value(<<"driver">>, ClientJObj) == <<"amocrm">>
+            [amocrm:amocrm_enable(Domain)
+              || Domain <- zconductor_util:get_enabled_client_fields_by_kv(<<"driver">>, <<"amocrm">>, <<"domain">>)
             ]
     end,
     erlang:send_after(600 * ?MILLISECONDS_IN_SECOND, self(), 'crawl_clients'),
