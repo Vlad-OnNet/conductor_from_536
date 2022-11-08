@@ -79,10 +79,28 @@ refresh_token(Domain) ->
     Data3 = cnd_utils:set_value([Domain,<<"token_expires">>],Token_Expires,Data2),
     case Access_Token =/= "" andalso Access_Token =/= undefined  of
         true ->
-            sql:sql(update,<<"clients">>,"access_token = \"" ++ z_convert:to_list(Access_Token)
-                           ++ "\", refresh_token = \""  ++ z_convert:to_list(Refresh_Token_New)
-                           ++ "\", token_expires = \"" ++ z_convert:to_list(Token_Expires)
-                           ++ "\"", "domain = \"" ++ z_convert:to_list(Domain) ++ "\"");
+            case os:getenv("KAZOO_NODE") of
+                'false' ->
+                    sql:sql(update
+                           ,<<"clients">>
+                           ,"access_token = \"" ++ z_convert:to_list(Access_Token)
+                             ++ "\", refresh_token = \""  ++ z_convert:to_list(Refresh_Token_New)
+                             ++ "\", token_expires = \"" ++ z_convert:to_list(Token_Expires) ++ "\""
+                           ,"domain = \"" ++ z_convert:to_list(Domain) ++ "\"");
+                _ ->
+                    zconductor_util:update_clientfield_by_field(<<"domain">>
+                                                               ,Domain
+                                                               ,<<"access_token">>
+                                                               ,z_convert:to_list(Access_Token)),
+                    zconductor_util:update_clientfield_by_field(<<"domain">>
+                                                               ,Domain
+                                                               ,<<"refresh_token">>
+                                                               ,z_convert:to_list(Refresh_Token_New)),
+                    zconductor_util:update_clientfield_by_field(<<"domain">>
+                                                               ,Domain
+                                                               ,<<"refresh_token">>
+                                                               ,z_convert:to_list(Token_Expires))
+            end;
         false -> ok %, lager:info("Access Token: ~p ",[Access_Token])
     end,
     Props = [{#drivers.file, jiffy:encode(Data3)}],
@@ -2160,25 +2178,23 @@ bitrix24_enable(Domain) ->
                                check_custom_user_field(z_convert:to_binary(Domain)),
                                check_call_event(z_convert:to_binary(Domain))
                       end;
-                _ -> erlami_customers:stop_child(Pbx_server),
-                     erlami_customers:start_child(Domain, Pbx_server, z_convert:to_integer(Pbx_port), Pbx_user, Pbx_secret),
-                     case erlami_customers:check_listener(Pbx_server) of
-                         ok -> ok;
-                         _ -> erlami_customers:start_listener(Pbx_server)
-                     end,
-                     timer:sleep(1000),
-                     get_users(z_convert:to_binary(Domain)),
-                     timer:sleep(1000),
-                     case ets:info(z_convert:to_atom(Domain)) of 
-                         undefined -> ok;
-                         _ -> get_offices(z_convert:to_binary(Domain)),
-                              timer:sleep(1000),
-                              get_sources(Domain),
-                              timer:sleep(1000),
-                              get_lines(z_convert:to_binary(Domain)),
-                              check_custom_user_field(z_convert:to_binary(Domain)),
-                              check_call_event(z_convert:to_binary(Domain))
-                     end
+                _ ->
+                    erlami_customers:stop_child(Pbx_server),
+                    erlami_customers:start_child(Domain, Pbx_server, z_convert:to_integer(Pbx_port), Pbx_user, Pbx_secret),
+                    erlami_customers:check_listener(Pbx_server),
+                    timer:sleep(1000),
+                    get_users(z_convert:to_binary(Domain)),
+                    timer:sleep(1000),
+                    case ets:info(z_convert:to_atom(Domain)) of 
+                        undefined -> ok;
+                        _ -> get_offices(z_convert:to_binary(Domain)),
+                             timer:sleep(1000),
+                             get_sources(Domain),
+                             timer:sleep(1000),
+                             get_lines(z_convert:to_binary(Domain)),
+                             check_custom_user_field(z_convert:to_binary(Domain)),
+                             check_call_event(z_convert:to_binary(Domain))
+                    end
             end;
         false -> sql:sql(update,<<"clients">>,"enabled=0,disabled_cause=\"Stop Bitrix\"","domain = \""
                    ++ z_convert:to_list(Domain) ++ "\"")

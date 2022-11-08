@@ -11,8 +11,8 @@
                   ,blackhole
                   ,crossbar
 
-                  ,mysql
-                  ,mysql_poolboy
+%%                  ,mysql
+%%                  ,mysql_poolboy
 
                   ,erlami
 
