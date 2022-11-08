@@ -60,7 +60,7 @@ get_customers_servers() ->
 start_child(Crm_Api_Url, AsteriskServer, Port1, Username, Secret) ->
     Port = case Port1 of
         <<>> -> 5038;
-        P -> P
+        P -> z_convert:to_integer(P)
     end,
     case AsteriskServer =/= <<>>
          andalso

@@ -79,7 +79,7 @@ get_clientfield_by_field(KeyName, KeyValue, FieldName) ->
 update_clientfield_by_field(KeyName, KeyValue, FieldName, FieldValue) ->
     case
         [ClientJObj
-          || ClientJObj <- zconductor_util:enabled_clients_docs()
+          || ClientJObj <- zconductor_util:clients_docs()
          ,kz_json:get_value(KeyName, ClientJObj) == z_convert:to_binary(KeyValue)
         ]
     of

@@ -2103,8 +2103,15 @@ bitrix24_sync_update(Domain) ->
                               check_call_event(z_convert:to_binary(Domain))
                      end
             end;
-        false -> sql:sql(update,<<"clients">>,"enabled=0,disabled_cause=\"Stop Bitrix\"","domain = \""
-                   ++ z_convert:to_list(Domain) ++ "\"")
+        false ->
+            case os:getenv("KAZOO_NODE") of
+                'false' ->
+                    sql:sql(update,<<"clients">>,"enabled=0,disabled_cause=\"Stop Bitrix\"","domain = \""
+                           ++ z_convert:to_list(Domain) ++ "\"");
+                _ ->
+                    zconductor_util:update_clientfield_by_field(<<"domain">>, Domain, <<"pvt_enabled">>, 'false'),
+                    zconductor_util:update_clientfield_by_field(<<"domain">>, Domain, <<"disabled_cause">>, <<"Stop Bitrix">>)
+            end
     end,
     ok.
     
