@@ -17,7 +17,9 @@
 %%------------------------------------------------------------------------------
 -spec start(application:start_type(), any()) -> kz_types:startapp_ret().
 start(_Type, _Args) ->
+    io:setopts([{encoding, unicode}]),
     _ = declare_exchanges(),
+    kzs_util:bind_db_classify(<<"*">>, 'zconductor_util', 'db_classify'),
     cnd_cowboy:setup(),
     cnd_ets:setup(),
     erlami_customers:start_children(),

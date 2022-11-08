@@ -2,7 +2,8 @@
 
 -include("zconductor.hrl").
 
--export([maybe_add_design_doc/2
+-export([db_classify/1
+        ,maybe_add_design_doc/2
         ,clients_docs/0
         ,clients_docs_by_kv/2
         ,enabled_clients_docs/0
@@ -10,6 +11,13 @@
         ,get_clientfield_by_field/3
         ,update_clientfield_by_field/4
         ]).
+
+-spec db_classify(kz_term:ne_binary()) -> 'ok'.
+db_classify(?ZCONDUCTOR_DB) ->
+    lager:info("classifying zbrt db: ~p", [?ZCONDUCTOR_DB]),
+    'aggregate';
+db_classify(_) ->
+    'undefined'.
 
 -spec maybe_add_design_doc(kz_term:ne_binary(), kz_term:ne_binary()) -> 'ok' | {'error', 'not_found'}.
 maybe_add_design_doc(DbName, ViewName) ->
