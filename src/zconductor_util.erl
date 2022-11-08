@@ -14,7 +14,6 @@
 
 -spec db_classify(kz_term:ne_binary()) -> 'ok'.
 db_classify(?ZCONDUCTOR_DB) ->
-    lager:info("classifying zbrt db: ~p", [?ZCONDUCTOR_DB]),
     'aggregate';
 db_classify(_) ->
     'undefined'.
