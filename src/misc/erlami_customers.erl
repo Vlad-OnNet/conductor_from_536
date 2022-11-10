@@ -32,8 +32,8 @@ get_customers_creds() ->
         'false' ->
             sql:sql(get,<<"clients">>,"crm_api_url,pbx_server,pbx_port,pbx_username,pbx_secret","enabled=1 and pbx_server not like '%sip.onnet.su' group by pbx_server");
         _ ->
-            Clients = zconductor_util:enabled_clients_docs(),
-            [creds(Client) || Client <- Clients]
+            Clients = zconductor_util:aster_enabled_clients_docs(),
+            [creds(ClientJObj) || ClientJObj <- Clients]
     end.
 
 creds(ClientJObj) ->
@@ -51,9 +51,7 @@ get_customers_servers() ->
             [Server || [Server] <- ServersList];
         _ ->
             [kz_json:get_value(<<"pbx_server">>, ClientJObj)
-              || ClientJObj <- zconductor_util:enabled_clients_docs()
-             ,binary:match(kz_json:get_value(<<"pbx_server">>, ClientJObj), <<"sip.onnet.su">>) == nomatch
-            ]
+              || ClientJObj <- zconductor_util:aster_enabled_clients_docs()]
     end.
 
 -spec start_child(any(), any(), any(), any(), any()) -> any().

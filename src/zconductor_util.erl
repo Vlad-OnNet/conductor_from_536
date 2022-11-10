@@ -5,11 +5,16 @@
 -export([db_classify/1
         ,maybe_add_design_doc/2
         ,clients_docs/0
+        ,aster_clients_docs/0
+        ,kz_clients_docs/0
         ,clients_docs_by_kv/2
         ,enabled_clients_docs/0
+        ,aster_enabled_clients_docs/0
+        ,kz_enabled_clients_docs/0
         ,get_enabled_client_fields_by_kv/3
         ,get_clientfield_by_field/3
         ,update_clientfield_by_field/4
+        ,add_manager_doc/4
         ]).
 
 -spec db_classify(kz_term:ne_binary()) -> 'ok'.
@@ -46,6 +51,32 @@ clients_docs() ->
             []
     end.
 
+-spec aster_clients_docs() -> any().
+aster_clients_docs() ->
+    case kz_datamgr:get_results(?ZCONDUCTOR_DB, ?CLIENTS, ['include_docs']) of
+        {'ok', []} ->
+            [];
+        {'ok', JObjs} ->
+            [kz_json:get_value(<<"doc">>, JObj) || JObj <- JObjs
+            ,binary:match(kz_json:get_value([<<"doc">>,<<"pbx_server">>], JObj), <<"sip.onnet.su">>) == nomatch
+            ];
+        _ ->
+            []
+    end.
+
+-spec kz_clients_docs() -> any().
+kz_clients_docs() ->
+    case kz_datamgr:get_results(?ZCONDUCTOR_DB, ?CLIENTS, ['include_docs']) of
+        {'ok', []} ->
+            [];
+        {'ok', JObjs} ->
+            [kz_json:get_value(<<"doc">>, JObj) || JObj <- JObjs
+            ,binary:match(kz_json:get_value([<<"doc">>,<<"pbx_server">>], JObj), <<"sip.onnet.su">>) /= nomatch
+            ];
+        _ ->
+            []
+    end.
+
 -spec clients_docs_by_kv(kz_term:ne_binary(), kz_term:ne_binary()) -> any().
 clients_docs_by_kv(K, V) ->
     [JObj || JObj <- clients_docs(), kz_json:get_value(K, JObj) == V].
@@ -57,6 +88,32 @@ enabled_clients_docs() ->
             [];
         {'ok', JObjs} ->
             [kz_json:get_value(<<"doc">>, JObj) || JObj <- JObjs];
+        _ ->
+            []
+    end.
+
+-spec aster_enabled_clients_docs() -> any().
+aster_enabled_clients_docs() ->
+    case kz_datamgr:get_results(?ZCONDUCTOR_DB, ?ENABLED_CLIENTS, ['include_docs']) of
+        {'ok', []} ->
+            [];
+        {'ok', JObjs} ->
+            [kz_json:get_value(<<"doc">>, JObj) || JObj <- JObjs
+            ,binary:match(kz_json:get_value([<<"doc">>,<<"pbx_server">>], JObj), <<"sip.onnet.su">>) == nomatch
+            ];
+        _ ->
+            []
+    end.
+
+-spec kz_enabled_clients_docs() -> any().
+kz_enabled_clients_docs() ->
+    case kz_datamgr:get_results(?ZCONDUCTOR_DB, ?ENABLED_CLIENTS, ['include_docs']) of
+        {'ok', []} ->
+            [];
+        {'ok', JObjs} ->
+            [kz_json:get_value(<<"doc">>, JObj) || JObj <- JObjs
+            ,binary:match(kz_json:get_value([<<"doc">>,<<"pbx_server">>], JObj), <<"sip.onnet.su">>) /= nomatch
+            ];
         _ ->
             []
     end.
@@ -101,4 +158,21 @@ update_clientfield_by_field(KeyName, KeyValue, FieldName, FieldValue) ->
         _ ->
             'not_found'
     end.
+
+-spec add_manager_doc(kz_term:ne_binary(), kz_term:ne_binary(), kz_term:ne_binary(), kz_term:ne_binary()) -> any().
+add_manager_doc(Domain, ManagerId, ManagerPhone, Mobile) ->
+    Creates = [{<<"domain">>, Domain}
+              ,{<<"manager_id">>, ManagerId}
+              ,{<<"manager_phone">>, ManagerPhone}
+              ,{<<"mobile">>, Mobile}
+              ,{<<"pvt_created">>, kz_time:current_tstamp()}
+              ,{<<"pvt_type">>, <<"manager">>}
+              ],
+    UpdateOptions = [{'update', []}
+                    ,{'ensure_saved', 'true'}
+                    ,{'create', Creates}
+                    ],
+    kz_datamgr:update_doc(?ZCONDUCTOR_DB
+                         ,kz_datamgr:get_uuid()
+                         ,UpdateOptions).
 

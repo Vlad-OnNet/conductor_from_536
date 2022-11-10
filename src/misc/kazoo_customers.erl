@@ -12,12 +12,23 @@
 -spec add_kazoo_subscriptions() -> any().
 add_kazoo_subscriptions() ->
     lager:info("running add_kazoo_subscriptions/0"),
-    CustomersRealms = sql:sql(get,<<"clients">>,"pbx_server","enabled=1 and pbx_server like '%sip.onnet.su'"),
+    CustomersRealms =
+        case os:getenv("KAZOO_NODE") of
+            'false' ->
+                sql:sql(get,<<"clients">>,"pbx_server","enabled=1 and pbx_server like '%sip.onnet.su'");
+            _ ->
+                [kz_json:get_value(<<"pbx_server">>, JObj) || JObj <- zconductor_util:kz_enabled_clients_docs()]
+        end,
     [add_kazoo_subscription(Realm) || [Realm] <- CustomersRealms].
 
 -spec get_customers_realms() -> any().
 get_customers_realms() ->
-    sql:sql(get,<<"clients">>,"pbx_server","enabled=1 and pbx_server like '%sip.onnet.su'").
+    case os:getenv("KAZOO_NODE") of
+        'false' ->
+            sql:sql(get,<<"clients">>,"pbx_server","enabled=1 and pbx_server like '%sip.onnet.su'");
+        _ ->
+            [kz_json:get_value(<<"pbx_server">>, JObj) || JObj <- zconductor_util:kz_enabled_clients_docs()]
+    end.
 
 -spec add_kazoo_subscription(any()) -> any().
 add_kazoo_subscription(Realm) ->
@@ -55,7 +66,16 @@ add_kazoo_subscription(Realm) ->
 
 -spec check_ets_kz_token(any()) -> any().
 check_ets_kz_token(PbxServer) ->
-    [[AccountName, Cred]|_] = sql:q(<<"select pbx_username,pbx_secret from clients where enabled = 1 and pbx_server = ?">>, [PbxServer]),
+    {AccountName, Cred} =
+    case os:getenv("KAZOO_NODE") of
+        'false' ->
+            [[AName, Cr]|_] =
+                sql:q(<<"select pbx_username,pbx_secret from clients where enabled = 1 and pbx_server = ?">>, [PbxServer]),
+                {AName, Cr};
+        _ ->
+            {zconductor_util:get_enabled_client_fields_by_kv(<<"pbx_server">>, PbxServer, <<"pbx_username">>)
+            ,zconductor_util:get_enabled_client_fields_by_kv(<<"pbx_server">>, PbxServer, <<"pbx_secret">>)}
+    end,
     case get_ets_kz_token(PbxServer) of
         {'ok', Token} ->
             lager:info("check_ets_kz_token PbxServer: ~p - Token found", [PbxServer]),

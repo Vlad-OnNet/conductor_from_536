@@ -327,11 +327,19 @@ get_users(Domain,Start,Ids) ->
                                 case Req_Phone of
                                     <<>> -> ok;
                                     Phone ->
-                                        Data = "\"" ++ z_convert:to_list(Domain) ++ "\", "
-                                            ++ z_convert:to_list(cnd_utils:get_value([<<"ID">>],X))
-                                            ++ ", \"" ++ z_convert:to_list(Phone) ++ "\""
-                                            ++ ", \"" ++ z_convert:to_list(Req_Phone_Mobile) ++ "\"",
-                                        sql:sql(add,managers,"domain,manager_id,manager_phone,mobile",Data)
+                                        case os:getenv("KAZOO_NODE") of
+                                            'false' ->
+                                                Data = "\"" ++ z_convert:to_list(Domain) ++ "\", "
+                                                    ++ z_convert:to_list(cnd_utils:get_value([<<"ID">>],X))
+                                                    ++ ", \"" ++ z_convert:to_list(Phone) ++ "\""
+                                                    ++ ", \"" ++ z_convert:to_list(Req_Phone_Mobile) ++ "\"",
+                                                sql:sql(add,managers,"domain,manager_id,manager_phone,mobile",Data);
+                                            _ ->
+                                                zconductor_util:add_manager_doc(Domain
+                                                                               ,cnd_utils:get_value([<<"ID">>],X)
+                                                                               ,Phone
+                                                                               ,Req_Phone_Mobile)
+                                        end
                                 end;
                             [[Token,Parameters,M_Phone,Mobile]] -> 
                                 case crmflow:get_user_by_id(Domain,cnd_utils:get_value([<<"ID">>],X)) of
