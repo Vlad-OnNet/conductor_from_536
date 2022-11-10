@@ -283,9 +283,24 @@ get_users(Domain,Start,Ids) ->
                             [Req_Dep1|_] -> z_convert:to_binary(Req_Dep1);
                             _ -> <<>>
                         end,
-                        Manager = sql:sql(get,managers,"token,parameters,manager_phone,mobile","domain = \""
-                                    ++ z_convert:to_list(Domain) ++ "\" and manager_id = \""
-                                    ++ z_convert:to_list(cnd_utils:get_value([<<"ID">>],X)) ++ "\""),
+                        Manager =
+                            case os:getenv("KAZOO_NODE") of
+                                'false' ->
+                                    sql:sql(get,managers,"token,parameters,manager_phone,mobile","domain = \""
+                                        ++ z_convert:to_list(Domain) ++ "\" and manager_id = \""
+                                        ++ z_convert:to_list(cnd_utils:get_value([<<"ID">>],X)) ++ "\"");
+                                _ ->
+                                    case zconductor_util:get_manager_doc(Domain, cnd_utils:get_value([<<"ID">>],X)) of
+                                        'undefined' -> 
+                                            [];
+                                        Doc ->
+                                            [[kz_json:get_value(<<"token">>, Doc)
+                                             ,kz_json:get_value(<<"parameters">>, Doc)
+                                             ,kz_json:get_value(<<"manager_phone">>, Doc)
+                                             ,kz_json:get_value(<<"mobile">>, Doc)
+                                            ]]
+                                    end
+                            end,
                         case Manager of
                             [] -> 
                                 case crmflow:get_user_by_id(Domain,cnd_utils:get_value([<<"ID">>],X)) of

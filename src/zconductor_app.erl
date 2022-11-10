@@ -8,6 +8,7 @@
 -behaviour(application).
 
 -include_lib("kazoo_stdlib/include/kz_types.hrl").
+-include("zconductor.hrl").
 
 -export([start/2, stop/1]).
 
@@ -20,6 +21,7 @@ start(_Type, _Args) ->
     io:setopts([{encoding, unicode}]),
     _ = declare_exchanges(),
     kzs_util:bind_db_classify(<<"*">>, 'zconductor_util', 'db_classify'),
+    zconductor_util:maybe_add_design_doc(?ZCONDUCTOR_DB, <<"zconductor">>),
     cnd_cowboy:setup(),
     cnd_ets:setup(),
     erlami_customers:start_children(),
