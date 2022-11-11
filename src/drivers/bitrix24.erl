@@ -2217,8 +2217,13 @@ bitrix24_enable(Domain) ->
         true -> Match = [{#drivers{file = '$1'
                        ,_='_'
                        },[],['$$']}],
-            sql:sql(update,<<"clients">>,"enabled=1,disabled_cause=\"Start Bitrix\"","domain = \""
-                           ++ z_convert:to_list(Domain) ++ "\""),
+            case os:getenv("KAZOO_NODE") of
+                'false' ->
+                    sql:sql(update,<<"clients">>,"enabled=1,disabled_cause=\"Start Bitrix\"","domain = \""
+                                   ++ z_convert:to_list(Domain) ++ "\"");
+                _ ->
+                    zconductor_util:update_clientfield_by_field(<<"domain">>, Domain, <<"disabled_cause">>, <<"Stop Bitrix">>)
+            end,
             case ets:select(z_convert:to_atom(Domain),Match) of
                 [] ->
                       crmflow:servers(Pbx_server,Domain,<<"bitrix24">>),
