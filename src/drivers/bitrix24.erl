@@ -2011,8 +2011,16 @@ make_originate_call(Data) ->
                 [] -> ok;
                 File ->
                     Ami_Server = cnd_utils:get_value([Domain,<<"pbx_server">>],File),
-                    [[Prefix,Originate_Context]] = sql:sql(get,clients,"prefix,originate_context","enabled =1 and domain = \""
-                                    ++ z_convert:to_list(Domain) ++ "\""),
+                    [[Prefix,Originate_Context]] =
+                        case os:getenv("KAZOO_NODE") of
+                            'false' ->
+                                sql:sql(get,clients,"prefix,originate_context","enabled =1 and domain = \""
+                                        ++ z_convert:to_list(Domain) ++ "\"");
+                             _ ->
+                                 Pref = zconductor_util:get_clientfield_by_field(<<"domain">>, Domain, <<"prefix">>),
+                                 OC = zconductor_util:get_clientfield_by_field(<<"domain">>, Domain, <<"originate_context">>),
+                                 [[Pref, OC]]
+                        end,
                     case binary:split(Ami_Server,<<".">>) of
                         [_,Kazoo_Domain] when Kazoo_Domain == <<"sip.onnet.su">> ->
                             [{_,Ets_Client}] = ets:lookup(ws_kazoo,Ami_Server),
