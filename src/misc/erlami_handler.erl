@@ -6,6 +6,7 @@
 -export([listen_to/1]).
 -export([send_to_driver/3]).
 -export([forward_event/2]).
+-export([event_to_json/1]).
 -export([response_callback/2]).
 -export([event_filter/2]).
 -export([send_custom_command/3]).
@@ -175,7 +176,7 @@ event_filter(Response,_Events) ->
     end.
 
 event_filter({ok,"Newchannel"}, Event, Server) ->
-    %spawn('erlami_handler','forward_event',[Event, Server]),
+    spawn('erlami_handler','forward_event',[Event, Server]),
     LinkedId1 = case erlami_message:get(Event, "linkedid") of
                    notfound -> <<"notfound">>;
                    _ -> {ok,LinkedId2} = erlami_message:get(Event, "linkedid"),
@@ -1031,10 +1032,6 @@ event_filter({ok,"Cdr"}, Event, Server) ->
 event_filter({ok,"Hangup"}, Event, Server) ->
     event_filter({ok,"Hangup"}, Event, Server,0);
 
-event_filter({ok,"PeerStatus"}, _Event, _Server) ->
-    'undefined';
-event_filter({ok,"Registry"}, _Event, _Server) ->
-    'undefined';
 event_filter({ok,"RTCPReceived"}, _Event, _Server) ->
     'undefined';
 event_filter({ok,"RTCPSent"}, _Event, _Server) ->
@@ -1127,38 +1124,13 @@ event_filter({ok,"HangupRequest"}, Event, Server) ->
     end;
 
 event_filter({ok,"QueueMemberStatus"}, Event, Server) ->
-    MatchSpec = [{#servers{ip = z_convert:to_binary(Server)
-                          ,domain = '$1'
-                          ,driver = '$2'
-                          ,_='_'
-                          }
-                          ,[]
-                          ,['$$']
-                }],
-    [[Domain,_Driver]] = ets:select(servers,MatchSpec),
-    Param = crmflow:get_client_parameters(Domain),
-    case cnd_utils:get_value(<<"debug_erlami_unknown">>,Param) of
-        1 -> spawn('erlami_handler','forward_event',[Event, Server]);
-        _ -> ok
-    end,
-    'undefined';
-
+    spawn('erlami_handler','send_to_driver',[Server,'queuememberstatus',event_to_json(Event)]);
 event_filter({ok,"ExtensionStatus"}, Event, Server) ->
-     MatchSpec = [{#servers{ip = z_convert:to_binary(Server)
-                          ,domain = '$1'
-                          ,driver = '$2'
-                          ,_='_'
-                          }
-                          ,[]
-                          ,['$$']
-                }],
-    [[Domain,_Driver]] = ets:select(servers,MatchSpec),
-    Param = crmflow:get_client_parameters(Domain),
-    case cnd_utils:get_value(<<"debug_erlami_unknown">>,Param) of
-        1 -> spawn('erlami_handler','forward_event',[Event, Server]);
-        _ -> ok
-    end,
-    'undefined';
+    spawn('erlami_handler','send_to_driver',[Server,'extensionstatus',event_to_json(Event)]);
+event_filter({ok,"PeerStatus"}, Event, Server) ->
+    spawn('erlami_handler','send_to_driver',[Server,'peerstatus',event_to_json(Event)]);
+event_filter({ok,"Registry"}, Event, Server) ->
+    spawn('erlami_handler','send_to_driver',[Server,'registry',event_to_json(Event)]);
 
 event_filter(_, _Event, _Server) ->
      %   spawn('erlami_handler','forward_event',[_Event, _Server]),
@@ -1713,32 +1685,49 @@ forward_event(Event, Server) ->
         1 ->
             lager:info("forward_event Server: ~p JObj: ~p",[Server,JObj]);
         _ -> ok
-    end.%,
+    end,
+    JObj.%,
     %gproc:send({'p', 'l', list_to_atom(atom_to_list(Server) ++ atom_to_list('_handler'))}, {'text', jiffy:encode(JObj)}).
+
+-spec event_to_json(any()) -> any().
+event_to_json(Event) ->
+    {AttrsList, VarsList} = erlami_message:to_list(Event),
+    {lists:map(fun ({X,Y}) -> {list_to_atom(X), list_to_binary(Y)} end, AttrsList)
+            ++
+                lists:map(fun ({X,Y}) -> {list_to_atom(X), list_to_binary(Y)} end, VarsList)}.
 
 -spec send_to_driver(any(), any(), any()) -> any().
 send_to_driver(Server,Do,Data) ->
-    MatchSpec_D = [{#servers{ip = z_convert:to_binary(Server)
+    case ?SERVER_TYPE_FILE of
+        <<"crmflow">> -> 
+            MatchSpec_D = [{#servers{ip = z_convert:to_binary(Server)
                             ,domain = '$1'
                             ,_='_'
                             }
                             ,[]
                             ,['$$']
                   }],
-    [[Domain]] = ets:select(servers,MatchSpec_D),
-    Param = crmflow:get_client_parameters(Domain),
-    case cnd_utils:get_value(<<"debug">>,Param) of
-        1 -> lager:info("Send to Driver: ~p ~p ~p ~p",[Domain,Server,Do,Data]);
-        _ -> ok
-    end,
-    Match = [{#servers{ip = z_convert:to_binary(Server)
+            [[Domain]] = ets:select(servers,MatchSpec_D),
+            Param = crmflow:get_client_parameters(Domain),
+            case cnd_utils:get_value(<<"debug">>,Param) of
+                1 -> ok;%lager:info("Send to Driver: ~p ~p ~p ~p",[Domain,Server,Do,Data]);
+                _ -> ok
+            end,
+            Match = [{#servers{ip = z_convert:to_binary(Server)
                       ,domain = '$1'
 %                      ,driver = '$2'
                       ,_='_'
                       },[],['$$']}],
-    case ets:select(servers,Match) of
-        [] -> lager:info("No Server Found: ~p",[Match]);
-%        [[Domain,Driver]] -> spawn(z_convert:to_atom(Driver),z_convert:to_atom(Do),[Domain,Data]);
-        [[Domain]] -> spawn(z_convert:to_atom(?SERVER_TYPE_FILE),z_convert:to_atom(Do),[Domain,Data]);
+                      
+                      
+                      
+            %          <<"statflow">>
+            %          <<"crmflow">>
+            case ets:select(servers,Match) of
+                [] -> lager:info("No Server Found: ~p",[Match]);
+                [[Domain]] -> spawn(z_convert:to_atom(?SERVER_TYPE_FILE),z_convert:to_atom(Do),[Domain,Data]);
+                _ -> ok
+            end;
+        <<"statflow">> -> spawn(z_convert:to_atom(?SERVER_TYPE_FILE),z_convert:to_atom(Do),[z_convert:to_binary(Server),Data]);
         _ -> ok
     end.

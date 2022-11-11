@@ -121,4 +121,12 @@ create_customer_table(<<"uon">>,Url) ->
                   ,'named_table'
                   ,{'keypos', #drivers.id}
                   ]);
+create_customer_table(<<"stats">>,Url) ->
+    Name = z_convert:to_atom(Url),
+    lager:info("ustats ets table for ~p created",[Name]),
+    ets:new(Name, ['set'
+                  ,'public'
+                  ,'named_table'
+                  ,{'keypos', #drivers.id}
+                  ]);
 create_customer_table(_, _) -> 'ok'.

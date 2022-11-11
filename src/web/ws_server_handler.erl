@@ -11,6 +11,7 @@
 -export([send_to_driver/3]).
 -export([send_to_ws_ringing/7]).
 -export([send_to_ws_destroy/4]).
+-export([send_to_ws_stat/3]).
 
 -spec init(any(), any()) -> any().
 init(Req, _Opts) ->
@@ -50,7 +51,7 @@ init(Req, _Opts) ->
 -spec websocket_init(any()) -> any().
 websocket_init(State) ->
     case gproc:lookup_pids({'p', 'l', binary_to_atom(<<State/binary, "_handler">>, latin1)}) of
-        [] -> gproc:reg({'p', 'l', binary_to_atom(<<State/binary, "_handler">>, latin1)});
+        [] -> gproc:reg({'p', 'l', binary_to_atom(<<State/binary, "_handler">>, latin1)},State);
         _ -> ok
     end,
     {ok, State, hibernate}.
@@ -165,6 +166,18 @@ send_to_ws_destroy(Domain,Number,Direction,Who_Call) ->
                 end
            end;
         _ -> lager:info("No Server: ~p", [Domain])
+    end.
+
+-spec send_to_ws_stat(any(), any(), any()) -> any().
+send_to_ws_stat(Server,Do,Calls) ->
+    lager:info("Send From Ws_Server To Client: ~p ~p ~p",[Server,Do,Calls]),
+    %Handler = binary_to_atom(<<Server/binary, "_", Number/binary, "_handler">>, latin1),
+    Handler = binary_to_atom(<<(z_convert:to_binary(Server))/binary, "_", "100", "_handler">>, latin1),
+    case gproc:lookup_pids({'p', 'l', Handler}) of
+        [] -> ok;
+        _  -> Create_Frame = {[{<<"action">>,z_convert:to_binary(Do)},
+                                        {<<"calls">>,Calls}]},
+              gproc:send({p, l, Handler}, {text, jiffy:encode(Create_Frame)})
     end.
 
 -spec send_to_driver(any(), any(), any()) -> any().

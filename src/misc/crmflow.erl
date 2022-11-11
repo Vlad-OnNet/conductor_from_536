@@ -40,6 +40,10 @@
         ,get_client_db/1
         ,get_client_parameters/1
         ,get_driver/1
+        ,queuememberstatus/2
+        ,extensionstatus/2
+        ,peerstatus/2
+        ,registry/2
         ]).
 
 -spec init(any(), any()) -> any().
@@ -675,7 +679,7 @@ ringing(Domain,UniqueId,Acc) ->
                             <<>> -> <<>>;
                             _ -> Name_Arr = binary:split(With_Name1,<<":">>),
                                  case length(Name_Arr) of
-                                     1 -> cnd_utils:check_binary_utf(With_Name1);
+                                     1 -> <<>>; %cnd_utils:check_binary_utf(With_Name1);
                                      0 -> <<>>;
                                      _ -> [Name2|_] = Name_Arr,
                                           cnd_utils:check_binary_utf(Name2)
@@ -691,15 +695,27 @@ ringing(Domain,UniqueId,Acc) ->
                                       ,crmcreatetype = '$5'
                                       ,crmasign = '$6'
                                       ,with = '$7'
-                                      ,who_ring = '$8'
+                                      ,with_name = '$8'
+                                      ,who_ring = '$9'
                                       ,_='_'
                                       }
                                ,[]
                                ,['$$']
                                }],
-            [[CrmClientId,CrmClient_Name,CrmClientType,CrmCreateId,CrmCreateType,Asign,With,WhoRing]] = ets:select(calls,MatchSpec_calls_L),
+            [[CrmClientId,
+              CrmClient_Name,
+              CrmClientType,
+              CrmCreateId,
+              CrmCreateType,
+              Asign,
+              With,
+              With_Name_L,
+              WhoRing]] = ets:select(calls,MatchSpec_calls_L),
             case First_Run of
-                <<>> when Direction == <<"Inbound">> -> get_line(Domain,With,With_Name);
+                <<>> when Direction == <<"Inbound">>
+                    andalso With_Name =/= With_Name_L
+                    andalso With_Name =/= <<>>
+                    andalso With_Name =/= With -> get_line(Domain,With,With_Name);
                 _ -> ok
             end,
             case cnd_utils:get_value(<<"debug">>,Param) of
@@ -1642,12 +1658,6 @@ make_same_call(Ami_Server,Action,Data) ->
                               erlami_message:new_action(z_convert:to_list(Action), Data),
                               fun erlami_handler:response_callback/2).
 
--spec get_client_parameters(any()) -> any().
-get_client_parameters(Domain) ->
-    case cnd_utils:get_value([Domain,<<"parameters">>],get_client_js(Domain)) of
-        undefined -> [];
-        P -> P
-    end.
 
 -spec get_client_db(kz_term:ne_binary()) -> any().
 get_client_db(Domain) ->
@@ -1700,6 +1710,13 @@ kz_creds(ClientJObj) ->
     ,kz_json:get_value(<<"parameters">>, ClientJObj)
     ].
 
+-spec get_client_parameters(any()) -> any().
+get_client_parameters(Domain) ->
+    case cnd_utils:get_value([Domain,<<"parameters">>],get_client_js(Domain)) of
+        undefined -> [];
+        P -> P
+    end.
+    
 -spec get_client_sql(any()) -> any().
 get_client_sql(Domain) ->
     Client1 = sql:sql(get,<<"clients">>,"crm_api_url, 
@@ -1839,12 +1856,24 @@ get_driver(Domain) ->
                         Driver
     end.
 
+-spec queuememberstatus(any(), any()) -> any().
+queuememberstatus(_Domain,_Data) -> ok.
+
+-spec extensionstatus(any(), any()) -> any().
+extensionstatus(_Domain,_Data) -> ok.
+
+-spec peerstatus(any(), any()) -> any().
+peerstatus(_Domain,_Data) -> ok.
+
+-spec registry(any(), any()) -> any().
+registry(_Domain,_Data) -> ok.
+
 -spec send_to_driver(any(), any(), any()) -> any().
 send_to_driver(Domain,Do,Data) ->
     Driver = get_driver(Domain),
     Param = crmflow:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
-        1 -> lager:info("Send to Driver CrmFlow: ~p  ~p  ~p  ~p ",[Domain,Do,Data,Driver]);
+        1 -> ok;%lager:info("Send to Driver CrmFlow: ~p  ~p  ~p  ~p ",[Domain,Do,Data,Driver]);
         _ -> ok
     end,
     case Driver of

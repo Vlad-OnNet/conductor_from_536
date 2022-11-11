@@ -1240,7 +1240,8 @@ uon_enable(Domain) ->
             sql:sql(update,<<"clients">>,"enabled=1,disabled_cause=\"Start UON\"","domain = \""
                         ++ z_convert:to_list(Domain) ++ "\""),
             case ets:select(z_convert:to_atom(Domain),Match) of
-                [] -> Client_Js = crmflow:get_client_js(Domain),
+                [] ->
+                    Client_Js = crmflow:get_client_js(Domain),
                     Pbx_server = cnd_utils:get_value([Domain,<<"pbx_server">>],Client_Js),
                     crmflow:servers(Pbx_server,Domain,<<"uon">>),
                     Client_Js_En = cnd_utils:set_value([Domain,<<"enabled">>],<<"1">>,Client_Js),
@@ -1262,12 +1263,10 @@ uon_enable(Domain) ->
                             check_call_event(Domain),
                             check_custom_user_field(Domain)
                     end;
-                _ -> erlami_customers:stop_child(Pbx_server),
-                     erlami_customers:start_child(Domain, Pbx_server, Pbx_port, Pbx_user, Pbx_secret),
-                     case erlami_customers:check_listener(Pbx_server) of
-                         ok -> ok;
-                         _ -> erlami_customers:start_listener(Pbx_server)
-                     end,
+                _ ->
+                    erlami_customers:stop_child(Pbx_server),
+                    erlami_customers:start_child(Domain, Pbx_server, Pbx_port, Pbx_user, Pbx_secret),
+                    erlami_customers:check_listener(Pbx_server),
                     timer:sleep(1000),
                     get_users(z_convert:to_binary(Domain)),
                     timer:sleep(1000),

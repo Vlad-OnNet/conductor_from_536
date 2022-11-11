@@ -2,6 +2,7 @@
 -module(erlami_actions).
 
 -include_lib("crm_conductor.hrl").
+-include_lib("crm_conductor_nogit.hrl").
 
 -export([queuestatus/2
         ,queuesummary/2
@@ -42,11 +43,11 @@ queuestatus(Server,Data) ->
     Jobj = #erlami{id = ActionId
                     ,resp = Status
                     },
-    ets:insert_new(z_convert:to_atom(Domain), Jobj).
-  %  spawn('ws_server_handler','send_to_ws',[Server,queuestatus,_Status]).
+    ets:insert_new(z_convert:to_atom(Domain), Jobj),
+    spawn('ws_server_handler','send_to_ws',[Server,queuestatus,Status]).
 
 -spec queuesummary(any(), any()) -> any().
-queuesummary(_Server,Data) ->
+queuesummary(Server,Data) ->
     Status = lists:foldr(fun(X,Acc) ->
                 Queue = cnd_utils:get_value(<<"queue">>,X),
                 Event = cnd_utils:get_value(<<"event">>,X),
@@ -58,14 +59,14 @@ queuesummary(_Server,Data) ->
                     _ -> Acc
                 end
             end, {[]}, Data),
-    lager:info("Summary: ~p",[Status]),
+    spawn('ws_server_handler','send_to_ws',[Server,queuesummary,Status]),
     Status.
-  %  spawn('ws_server_handler','send_to_ws',[Server,queuestatus,_Status]).
     
 -spec coreshowchannels(any(), any()) -> any().
-coreshowchannels(Server,Data) ->
+coreshowchannels(Server,Status) ->
     lager:info("coreshowchannels: ~p",[Server]),
     lists:map(fun(X) -> 
         lager:info("~p",[X])
-    end, Data).
+    end, Status),
+    spawn('ws_server_handler','send_to_ws',[Server,coreshowchannels,Status]).
 

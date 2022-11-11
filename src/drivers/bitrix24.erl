@@ -467,7 +467,13 @@ add_source(Domain,Line,Name1) ->
     lager:info("IAM add_source Name1: ~p",[Name1]),
     lager:info("IAM add_source Name1 is_list: ~p",[is_list(Name1)]),
     lager:info("IAM add_source Name1 is_binary: ~p",[is_binary(Name1)]),
-    Name = cnd_utils:utb(Name1),
+    Name_Check = cnd_utils:utb(Name1),
+    Name = case Name_Check of
+               <<"null">> -> Line;
+               null -> Line;
+               <<>> -> Line;
+               _ -> Name_Check
+           end,
     Access_Token = get_access_token(Domain),
     Param = crmflow:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
@@ -1111,6 +1117,8 @@ add_lead(Domain,[From,_To,Direction,Line_Name,_Line,Source,Client_Id,Client_Type
                   {<<"OPENED">>,<<"Y">>},
          %         {<<"CONTACT_ID">>,z_convert:to_integer(Client_Id)},
                   {<<"IS_RETURN_CUSTOMER">>,<<"N">>},
+                  {<<"STATUS_ID">>,<<"New">>},
+                  {<<"STATUS_SEMANTIC_ID">>,<<"P">>},
                   {<<"ASSIGNED_BY_ID">>,z_convert:to_integer(Assign)},
                   {<<"SOURCE_ID">>,Source},
                   {<<"SOURCE_DESCRIPTION">>,Line_Name},
