@@ -1917,8 +1917,16 @@ make_originate_call(Data) ->
             _ -> [binary:replace(cnd_utils:get_value([<<"data[PHONE_NUMBER]">>],Data),<<"%2B">>,<<>>),
                   cnd_utils:get_value([<<"data[CALL_ID]">>],Data)]
         end,
-    [[Callfromsite_number,Sip_Type]] = sql:sql(get,<<"clients">>,"callfromsite_number,sip_driver",
-                                                           "domain = \"" ++ z_convert:to_list(Domain) ++ "\""),
+    [[Callfromsite_number,Sip_Type]] =
+        case os:getenv("KAZOO_NODE") of
+            'false' ->
+                sql:sql(get,<<"clients">>,"callfromsite_number,sip_driver",
+                       "domain = \"" ++ z_convert:to_list(Domain) ++ "\"");
+            _ ->
+                CN = zconductor_util:get_clientfield_by_field(<<"domain">>, Domain, <<"callfromsite_number">>),
+                ST = zconductor_util:get_clientfield_by_field(<<"domain">>, Domain, <<"sip_driver">>),
+                [[CN, ST]]
+        end,
     [From_Id,User_Phone,User_Params] = case Event of
                      <<"ONEXTERNALCALLBACKSTART">> ->
                          case get_searchCrmEntities_phone(Domain,To) of
