@@ -398,28 +398,45 @@ get_users(Domain,Start,Ids) ->
                                 case Req_Phone of
                                     <<>> -> ok;
                                     Phone when Req_Phone =/= M_Phone ->
-                                        sql:sql(update,managers,"manager_phone = \""
-                                            ++ z_convert:to_list(Phone) ++ "\"",
-                                            "domain = \"" ++  z_convert:to_list(Domain)
-                                            ++ "\" and manager_id = \""
-                                            ++ z_convert:to_list(cnd_utils:get_value([<<"ID">>],X)) ++ "\"");
+                                        case os:getenv("KAZOO_NODE") of
+                                            'false' ->
+                                                sql:sql(update,managers,"manager_phone = \""
+                                                    ++ z_convert:to_list(Phone) ++ "\"",
+                                                    "domain = \"" ++  z_convert:to_list(Domain)
+                                                    ++ "\" and manager_id = \""
+                                                    ++ z_convert:to_list(cnd_utils:get_value([<<"ID">>],X)) ++ "\"");
+                                            _ ->
+                                                zconductor_util:update_manager_kv(Domain
+                                                                                 ,cnd_utils:get_value([<<"ID">>],X)
+                                                                                 ,<<"manager_phone">>
+                                                                                 ,Phone)
+                                        end;
                                     _ -> ok
                                 end
                         end,
                         lists:delete(cnd_utils:get_value([<<"ID">>],X),Acc);
                     false -> case crmflow:get_user_by_id(Domain,cnd_utils:get_value([<<"ID">>],X)) of
                                 {<<"-1">>,<<"no_user">>} -> ok;
-                                _ -> ets:delete(z_convert:to_atom(Domain), cnd_utils:get_value([<<"ID">>],X)),
+                                _ ->
+                                    ets:delete(z_convert:to_atom(Domain), cnd_utils:get_value([<<"ID">>],X)),
                          %Manager = sql:sql(get,managers,"manager_phone","domain = \""
                          %           ++ z_convert:to_list(Domain) ++ "\" and manager_id = \""
                           %          ++ z_convert:to_list(cnd_utils:get_value([<<"ID">>],X)) ++ "\""),
                          %case Manager of
                          %    [] -> ok;
                          %    _ -> 
-                                    sql:sql(update,managers,"active = 0",
-                                            "domain = \"" ++  z_convert:to_list(Domain)
-                                            ++ "\" and manager_id = \""
-                                            ++ z_convert:to_list(cnd_utils:get_value([<<"ID">>],X)) ++ "\"")
+                                   case os:getenv("KAZOO_NODE") of
+                                       'false' ->
+                                           sql:sql(update,managers,"active = 0",
+                                                   "domain = \"" ++  z_convert:to_list(Domain)
+                                                   ++ "\" and manager_id = \""
+                                                   ++ z_convert:to_list(cnd_utils:get_value([<<"ID">>],X)) ++ "\"");
+                                       _ ->
+                                           zconductor_util:update_manager_kv(Domain
+                                                                            ,cnd_utils:get_value([<<"ID">>],X)
+                                                                            ,<<"active">>
+                                                                            ,0)
+                                   end
                             end,
                             Acc
                 end
