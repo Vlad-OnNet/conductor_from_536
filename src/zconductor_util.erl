@@ -16,6 +16,7 @@
         ,update_clientfield_by_field/4
         ,add_manager_doc/4
         ,get_manager_doc/2
+        ,update_manager_kv/4
         ]).
 
 -spec db_classify(kz_term:ne_binary()) -> 'ok'.
@@ -195,5 +196,23 @@ get_manager_doc(Domain, ManagerId) ->
             end;
         _ ->
             'undefined'
+    end.
+
+-spec update_manager_kv(kz_term:ne_binary(), kz_term:ne_binary(), kz_term:ne_binary(), any()) -> any().
+update_manager_kv(Domain, ManagerId, K, V) ->
+    case get_manager_doc(Domain, ManagerId) of
+        'undefined' ->
+            'not_found';
+        Doc ->
+            Updates =
+                [{K, V}
+                ,{<<"pvt_modified">>, kz_time:current_tstamp()}
+                ],
+            UpdateOptions =
+                [{'update', Updates}
+                ,{'ensure_saved', 'true'}
+                ,{'create', []}
+                ],
+            kz_datamgr:update_doc(?ZCONDUCTOR_DB, kz_doc:id(Doc), UpdateOptions)
     end.
 
