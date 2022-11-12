@@ -195,9 +195,23 @@ get_users(Domain,Ids) ->
                                                                 <<" ">>,<<>>,[global]);
                             false -> <<>>
                         end,
-                        Manager = sql:sql(get,managers,"token,parameters,manager_phone","domain = \""
-                                    ++ z_convert:to_list(Domain) ++ "\" and manager_id = \""
-                                    ++ z_convert:to_list(cnd_utils:get_value([<<"u_id">>],X)) ++ "\""),
+                        Manager =
+                            case os:getenv("KAZOO_NODE") of
+                                'false' ->
+                                    sql:sql(get,managers,"token,parameters,manager_phone","domain = \""
+                                        ++ z_convert:to_list(Domain) ++ "\" and manager_id = \""
+                                        ++ z_convert:to_list(cnd_utils:get_value([<<"u_id">>],X)) ++ "\"");
+                                _ ->
+                                    case zconductor_util:get_manager_doc(Domain, cnd_utils:get_value([<<"u_id">>],X)) of
+                                        'undefined' ->
+                                            [];
+                                        Doc ->
+                                            [[kz_json:get_value(<<"token">>, Doc)
+                                             ,kz_json:get_value(<<"parameters">>, Doc)
+                                             ,kz_json:get_value(<<"manager_phone">>, Doc)
+                                            ]]
+                                    end
+                            end,
                         case Manager of
                             [] ->
                                 case crmflow:get_user_by_id(Domain,cnd_utils:get_value([<<"ID">>],X)) of
@@ -237,10 +251,18 @@ get_users(Domain,Ids) ->
                                 case Req_Phone of
                                     <<>> -> ok;
                                     Phone -> 
-                                        Data = "\"" ++ z_convert:to_list(Domain) ++ "\", "
-                                            ++ z_convert:to_list(cnd_utils:get_value([<<"u_id">>],X))
-                                            ++ ", \"" ++ z_convert:to_list(Phone) ++ "\"",
-                                        sql:sql(add,managers,"domain,manager_id,manager_phone",Data)
+                                        case os:getenv("KAZOO_NODE") of
+                                            'false' ->
+                                                Data = "\"" ++ z_convert:to_list(Domain) ++ "\", "
+                                                    ++ z_convert:to_list(cnd_utils:get_value([<<"u_id">>],X))
+                                                    ++ ", \"" ++ z_convert:to_list(Phone) ++ "\"",
+                                                sql:sql(add,managers,"domain,manager_id,manager_phone",Data);
+                                            _ ->
+                                                zconductor_util:add_manager_doc(Domain
+                                                                               ,cnd_utils:get_value([<<"u_id">>],X)
+                                                                               ,Phone
+                                                                               ,<<"">>)
+                                        end
                                 end;
                             [[Token,Parameters,M_Phone]] ->
                                 case crmflow:get_user_by_id(Domain,cnd_utils:get_value([<<"ID">>],X)) of
@@ -280,30 +302,42 @@ get_users(Domain,Ids) ->
                                 case Req_Phone of
                                     <<>> -> ok;
                                     Phone when Req_Phone =/= M_Phone -> 
-                                        sql:sql(update,managers,"manager_phone = \""
-                                            ++ z_convert:to_list(Phone) ++ "\"",
-                                                "domain = \"" ++  z_convert:to_list(Domain)
-                                            ++ "\" and manager_id = \""
-                                            ++ z_convert:to_list(cnd_utils:get_value([<<"u_id">>],X)) ++ "\"");
+                                        case os:getenv("KAZOO_NODE") of
+                                            'false' ->
+                                                sql:sql(update,managers,"manager_phone = \""
+                                                    ++ z_convert:to_list(Phone) ++ "\"",
+                                                        "domain = \"" ++  z_convert:to_list(Domain)
+                                                    ++ "\" and manager_id = \""
+                                                    ++ z_convert:to_list(cnd_utils:get_value([<<"u_id">>],X)) ++ "\"");
+                                            _ ->
+                                                zconductor_util:update_manager_kv(Domain
+                                                                                 ,cnd_utils:get_value([<<"u_id">>],X)
+                                                                                 ,<<"manager_phone">>
+                                                                                 ,Phone)
+                                        end;
                                     _ -> ok
                                 end
                         end,
                         lists:delete(cnd_utils:get_value([<<"ID">>],X),Acc);
-                    false -> case crmflow:get_user_by_id(Domain,cnd_utils:get_value([<<"ID">>],X)) of
-                                {<<"-1">>,<<"no_user">>} -> ok;
-                                _ -> ets:delete(z_convert:to_atom(Domain), cnd_utils:get_value([<<"u_id">>],X)),
-                         %Manager = sql:sql(get,managers,"manager_phone","domain = \""
-                         %           ++ z_convert:to_list(Domain) ++ "\" and manager_id = \""
-                          %          ++ z_convert:to_list(cnd_utils:get_value([<<"u_id">>],X)) ++ "\""),
-                         %case Manager of
-                         %    [] -> ok;
-                         %    _ -> 
-                                    sql:sql(update,managers,"active = 0",
-                                            "domain = \"" ++  z_convert:to_list(Domain)
-                                            ++ "\" and manager_id = \""
-                                            ++ z_convert:to_list(cnd_utils:get_value([<<"u_id">>],X)) ++ "\"")
-                            end,
-                            Acc
+                    false ->
+                        case crmflow:get_user_by_id(Domain,cnd_utils:get_value([<<"ID">>],X)) of
+                            {<<"-1">>,<<"no_user">>} -> ok;
+                            _ ->
+                                ets:delete(z_convert:to_atom(Domain), cnd_utils:get_value([<<"u_id">>],X)),
+                                case os:getenv("KAZOO_NODE") of
+                                    'false' ->
+                                        sql:sql(update,managers,"active = 0",
+                                                "domain = \"" ++  z_convert:to_list(Domain)
+                                                ++ "\" and manager_id = \""
+                                                ++ z_convert:to_list(cnd_utils:get_value([<<"u_id">>],X)) ++ "\"");
+                                    _ ->
+                                        zconductor_util:update_manager_kv(Domain
+                                                                         ,cnd_utils:get_value([<<"u_id">>],X)
+                                                                         ,<<"active">>
+                                                                         ,0)
+                                end
+                        end,
+                     Acc
                 end
             end, Ids, Answer),
             Get

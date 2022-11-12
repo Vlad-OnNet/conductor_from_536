@@ -2222,6 +2222,7 @@ bitrix24_enable(Domain) ->
                     sql:sql(update,<<"clients">>,"enabled=1,disabled_cause=\"Start Bitrix\"","domain = \""
                                    ++ z_convert:to_list(Domain) ++ "\"");
                 _ ->
+                    zconductor_util:update_clientfield_by_field(<<"domain">>, Domain, <<"pvt_enabled">>, 'true'),
                     zconductor_util:update_clientfield_by_field(<<"domain">>, Domain, <<"disabled_cause">>, <<"Stop Bitrix">>)
             end,
             case ets:select(z_convert:to_atom(Domain),Match) of
@@ -2265,15 +2266,28 @@ bitrix24_enable(Domain) ->
                              check_call_event(z_convert:to_binary(Domain))
                     end
             end;
-        false -> sql:sql(update,<<"clients">>,"enabled=0,disabled_cause=\"Stop Bitrix\"","domain = \""
-                   ++ z_convert:to_list(Domain) ++ "\"")
+        false ->
+            case os:getenv("KAZOO_NODE") of
+                'false' ->
+                    sql:sql(update,<<"clients">>,"enabled=0,disabled_cause=\"Stop Bitrix\"","domain = \""
+                           ++ z_convert:to_list(Domain) ++ "\"");
+                _ ->
+                    zconductor_util:update_clientfield_by_field(<<"domain">>, Domain, <<"pvt_enabled">>, 'false'),
+                    zconductor_util:update_clientfield_by_field(<<"domain">>, Domain, <<"disabled_cause">>, <<"Stop Bitrix">>)
+            end
     end,
     ok.
 
 -spec bitrix24_disable(any()) -> any().
 bitrix24_disable(Domain) ->
-    sql:sql(update,<<"clients">>,"enabled=0,disabled_cause=\"Stop Bitrix\"","domain = \""
-                   ++ z_convert:to_list(Domain) ++ "\""),
+    case os:getenv("KAZOO_NODE") of
+        'false' ->
+            sql:sql(update,<<"clients">>,"enabled=0,disabled_cause=\"Stop Bitrix\"","domain = \""
+                           ++ z_convert:to_list(Domain) ++ "\"");
+        _ ->
+            zconductor_util:update_clientfield_by_field(<<"domain">>, Domain, <<"pvt_enabled">>, 'false'),
+            zconductor_util:update_clientfield_by_field(<<"domain">>, Domain, <<"disabled_cause">>, <<"Stop Bitrix">>)
+    end,
     Match = [{#drivers{file = '$1'
                        ,_='_'
                        },[],['$$']}],
