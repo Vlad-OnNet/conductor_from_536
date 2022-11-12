@@ -1061,8 +1061,15 @@ make_originate_call(Data) ->
         _ -> ok
     end,
     _Access_Token = get_access_token(Domain),
-    [[Sip_Type]] = sql:sql(get,<<"clients">>,"sip_driver",
-                   "domain = \"" ++ z_convert:to_list(Domain) ++ "\""),
+    [[Sip_Type]] =
+        case os:getenv("KAZOO_NODE") of
+            'false' ->
+                sql:sql(get,<<"clients">>,"sip_driver",
+                   "domain = \"" ++ z_convert:to_list(Domain) ++ "\"");
+            _ ->
+                ST = zconductor_util:get_clientfield_by_field(<<"domain">>, Domain, <<"sip_driver">>),
+                [[ST]]
+        end,
     case crmflow:get_user_by_id(Domain,From_Id) of
         {<<"-1">>,_} -> ok;
         {From,User_Params} ->
@@ -1096,8 +1103,16 @@ make_originate_call(Data) ->
                 [] -> ok;
                 File ->
                     Ami_Server = cnd_utils:get_value([Domain,<<"pbx_server">>],File),
-                    [[Prefix,Originate_Context]] = sql:sql(get,clients,"prefix,originate_context","enabled =1 and domain = \""
-                                    ++ z_convert:to_list(Domain) ++ "\""),
+                    [[Prefix,Originate_Context]] =
+                        case os:getenv("KAZOO_NODE") of
+                            'false' ->
+                                sql:sql(get,clients,"prefix,originate_context","enabled =1 and domain = \""
+                                        ++ z_convert:to_list(Domain) ++ "\"");
+                             _ ->
+                                 Pref = zconductor_util:get_clientfield_by_field(<<"domain">>, Domain, <<"prefix">>),
+                                 OC = zconductor_util:get_clientfield_by_field(<<"domain">>, Domain, <<"originate_context">>),
+                                 [[Pref, OC]]
+                        end,
                     case cnd_utils:get_value(<<"debug">>,Param) of
                         1 -> lager:info("Make Call: ~p ~p ~p ~p ~p ~p",
                             [To,From,Domain,From_Id,crmflow:get_user_by_id(Domain,From_Id),
@@ -1245,8 +1260,15 @@ uon_sync_update(Domain) ->
                             check_custom_user_field(Domain)
                     end
             end;
-        false -> sql:sql(update,<<"clients">>,"enabled=0,disabled_cause=\"Stop Uon\"","domain = \""
-                   ++ z_convert:to_list(Domain) ++ "\"")
+        false ->
+            case os:getenv("KAZOO_NODE") of
+                'false' ->
+                    sql:sql(update,<<"clients">>,"enabled=0,disabled_cause=\"Stop Uon\"","domain = \""
+                           ++ z_convert:to_list(Domain) ++ "\"");
+                _ ->
+                    zconductor_util:update_clientfield_by_field(<<"domain">>, Domain, <<"pvt_enabled">>, 'false'),
+                    zconductor_util:update_clientfield_by_field(<<"domain">>, Domain, <<"disabled_cause">>, <<"Stop Uon">>)
+            end
     end,
     ok.
 
@@ -1271,8 +1293,14 @@ uon_enable(Domain) ->
             Match = [{#drivers{file = '$1'
                      ,_='_'
                     },[],['$$']}],
-            sql:sql(update,<<"clients">>,"enabled=1,disabled_cause=\"Start UON\"","domain = \""
-                        ++ z_convert:to_list(Domain) ++ "\""),
+            case os:getenv("KAZOO_NODE") of
+                'false' ->
+                    sql:sql(update,<<"clients">>,"enabled=1,disabled_cause=\"Start UON\"","domain = \""
+                                   ++ z_convert:to_list(Domain) ++ "\"");
+                _ ->
+                    zconductor_util:update_clientfield_by_field(<<"domain">>, Domain, <<"pvt_enabled">>, 'true'),
+                    zconductor_util:update_clientfield_by_field(<<"domain">>, Domain, <<"disabled_cause">>, <<"Start UON">>)
+            end,
             case ets:select(z_convert:to_atom(Domain),Match) of
                 [] ->
                     Client_Js = crmflow:get_client_js(Domain),

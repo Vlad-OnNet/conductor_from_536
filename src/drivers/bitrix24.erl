@@ -2223,7 +2223,7 @@ bitrix24_enable(Domain) ->
                                    ++ z_convert:to_list(Domain) ++ "\"");
                 _ ->
                     zconductor_util:update_clientfield_by_field(<<"domain">>, Domain, <<"pvt_enabled">>, 'true'),
-                    zconductor_util:update_clientfield_by_field(<<"domain">>, Domain, <<"disabled_cause">>, <<"Stop Bitrix">>)
+                    zconductor_util:update_clientfield_by_field(<<"domain">>, Domain, <<"disabled_cause">>, <<"Start Bitrix">>)
             end,
             case ets:select(z_convert:to_atom(Domain),Match) of
                 [] ->
