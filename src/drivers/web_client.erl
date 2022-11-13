@@ -317,8 +317,17 @@ ami_enable(Domain) ->
 
 -spec install(any(), any(), any(), any()) -> any().
 install(Domain,Access_Token,Refresh_Token,Token_Expires) ->
-    Client = sql:sql(get,<<"clients">>,"crm_api_url",
-                         "domain = \"" ++ z_convert:to_list(Domain) ++ "\""),
+    Client =
+        case os:getenv("KAZOO_NODE") of
+            'false' ->
+                sql:sql(get,<<"clients">>,"crm_api_url",
+                         "domain = \"" ++ z_convert:to_list(Domain) ++ "\"");
+            _ ->
+                case zconductor_util:get_clientfield_by_field(<<"domain">>, Domain, <<"crm_api_url">>) of
+                    'not_found' -> [];
+                    CAU -> [[CAU]]
+                end
+        end,
     [_,Driver_Domain|_] = binary:split(Domain,<<".">>,[global]),
     Driver = case Driver_Domain of
                 <<"bitrix24">> -> <<"bitrix24">>;
@@ -336,43 +345,95 @@ install(Domain,Access_Token,Refresh_Token,Token_Expires) ->
                            (z_convert:to_binary(H))/binary, ":",
                            (z_convert:to_binary(Min))/binary, ":",
                            (z_convert:to_binary(S))/binary>>,
-            Add = <<"'", Domain/binary, "',
-                    0, '", Date_Install/binary, "', '",
-                    Driver/binary, "', '0', '5038',
-                    'OnNet', '",
-                    (cnd_utils:rand_hex_binary(16))/binary, "', '",
-                    (cnd_utils:rand_hex_binary(16))/binary, "', 'kazoo_account_id',
-                    '", Domain/binary, "',
-                    '", Access_Token/binary, "',
-                    '", Refresh_Token/binary, "',
-                    '", (z_convert:to_binary(Token_Expires))/binary, "',
-                    0, 'sip', 'from-internal', 'No', 443, 'https', '',
-                    '{\"create_lead\":1,\"create_repeat_lead\":1,\"create_client\":1,\"create_did_in_source\":1,\"update_did_in_source\":1,
-                      \"reminder\":60,\"debug\":0,\"debug_erlami_unknown\":0,\"request_answer_debug\":0,\"c2call_reverse\":0,\"no_inbound\":0,\"no_outbound\":0,\"cid_is_trunk\":0,\"assign_change\":0}'">>,
-            What = <<"crm_api_url,
-                      enabled,
-                      service_expires,
-                      driver,
-                      pbx_server,
-                      pbx_port,
-                      pbx_username,
-                      pbx_secret,
-                      ws_authtoken,
-                      ws_account_id,
-                      domain,
-                      access_token,
-                      refresh_token,
-                      token_expires,
-                      resp_search,
-                      sip_driver,
-                      originate_context,
-                      disabled_cause,
-                      rec_port,
-                      rec_proto,
-                      callfromsite_number,
-                      parameters">>,
-            sql:sql(add,<<"clients">>,What,z_convert:to_list(Add));
-        _ -> lager:info("Already Created ~p",[Client])
+            case os:getenv("KAZOO_NODE") of
+                'false' ->
+                    Add = <<"'", Domain/binary, "',
+                            0, '", Date_Install/binary, "', '",
+                            Driver/binary, "', '0', '5038',
+                            'OnNet', '",
+                            (cnd_utils:rand_hex_binary(16))/binary, "', '",
+                            (cnd_utils:rand_hex_binary(16))/binary, "', 'kazoo_account_id',
+                            '", Domain/binary, "',
+                            '", Access_Token/binary, "',
+                            '", Refresh_Token/binary, "',
+                            '", (z_convert:to_binary(Token_Expires))/binary, "',
+                            0, 'sip', 'from-internal', 'No', 443, 'https', '',
+                            '{\"create_lead\":1,\"create_repeat_lead\":1,\"create_client\":1,\"create_did_in_source\":1,\"update_did_in_source\":1,
+                              \"reminder\":60,\"debug\":0,\"debug_erlami_unknown\":0,\"request_answer_debug\":0,\"c2call_reverse\":0,\"no_inbound\":0,\"no_outbound\":0,\"cid_is_trunk\":0,\"assign_change\":0}'">>,
+                    What = <<"crm_api_url,
+                              enabled,
+                              service_expires,
+                              driver,
+                              pbx_server,
+                              pbx_port,
+                              pbx_username,
+                              pbx_secret,
+                              ws_authtoken,
+                              ws_account_id,
+                              domain,
+                              access_token,
+                              refresh_token,
+                              token_expires,
+                              resp_search,
+                              sip_driver,
+                              originate_context,
+                              disabled_cause,
+                              rec_port,
+                              rec_proto,
+                              callfromsite_number,
+                              parameters">>,
+                    sql:sql(add,<<"clients">>,What,z_convert:to_list(Add));
+                _ ->
+                    Parametres = [{<<"create_lead">>, 1}
+                                 ,{<<"create_repeat_lead">>, 1}
+                                 ,{<<"create_client">>, 1}
+                                 ,{<<"create_did_in_source">>, 1}
+                                 ,{<<"update_did_in_source">>, 1}
+                                 ,{<<"reminder">>, 60}
+                                 ,{<<"debug">>, 0}
+                                 ,{<<"debug_erlami_unknown">>, 0}
+                                 ,{<<"request_answer_debug">>, 0}
+                                 ,{<<"c2call_reverse">>, 0}
+                                 ,{<<"no_inbound">>, 0}
+                                 ,{<<"no_outbound">>, 0}
+                                 ,{<<"cid_is_trunk">>, 0}
+                                 ,{<<"assign_change">>, 0}
+                                 ],
+                    Creates = [{<<"domain">>, Domain}
+                              ,{<<"crm_api_url">>, Domain}
+                              ,{<<"pvt_enabled">>, 'false'}
+                              ,{<<"service_expires">>, Date_Install}
+                              ,{<<"driver">>, Driver}
+                              ,{<<"pbx_server">>, 0}
+                              ,{<<"pbx_port">>, 5038}
+                              ,{<<"pbx_username">>, <<"OnNet">>}
+                              ,{<<"pbx_secret">>, cnd_utils:rand_hex_binary(16)}
+                              ,{<<"ws_authtoken">>, cnd_utils:rand_hex_binary(16)}
+                              ,{<<"ws_account_id">>, <<"kazoo_account_id">>}
+                              ,{<<"access_token">>, Access_Token}
+                              ,{<<"refresh_token">>, Refresh_Token}
+                              ,{<<"token_expires">>, z_convert:to_binary(Token_Expires)}
+                              ,{<<"resp_search">>, 0}
+                              ,{<<"sip_driver">>, <<"sip">>}
+                              ,{<<"originate_context">>, <<"from-internal">>}
+                              ,{<<"disabled_cause">>, <<"No">>}
+                              ,{<<"rec_port">>, 443}
+                              ,{<<"rec_proto">>, <<"https">>}
+                              ,{<<"callfromsite_number">>, <<"">>}
+                              ,{<<"parameters">>, kz_json:from_list(Parametres)}
+                              ,{<<"pvt_created">>, kz_time:current_tstamp()}
+                              ,{<<"pvt_type">>, <<"client">>}
+                              ],
+                    UpdateOptions = [{'update', []}
+                                    ,{'ensure_saved', 'true'}
+                                    ,{'create', Creates}
+                                    ],
+                    kz_datamgr:update_doc(<<"zconductor">>
+                                         ,kz_datamgr:get_uuid()
+                                         ,UpdateOptions)
+            end;
+        _ ->
+            lager:info("Already Created ~p",[Client])
     end,
     (z_convert:to_atom(Driver)):(z_convert:to_atom(<<Driver/binary, "_install">>))(Domain).
 
