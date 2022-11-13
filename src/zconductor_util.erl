@@ -17,6 +17,7 @@
         ,add_client_doc/7
         ,add_manager_doc/4
         ,get_manager_doc/2
+        ,get_manager_docs/1
         ,update_manager_kv/4
         ]).
 
@@ -235,6 +236,17 @@ add_manager_doc(Domain, ManagerId, ManagerPhone, Mobile) ->
     kz_datamgr:update_doc(?ZCONDUCTOR_DB
                          ,kz_datamgr:get_uuid()
                          ,UpdateOptions).
+
+-spec get_manager_docs(kz_term:ne_binary()) -> any().
+get_manager_docs(Domain) ->
+    case kz_datamgr:get_results(?ZCONDUCTOR_DB, ?MANAGERS, ['include_docs']) of
+        {'ok', JObjs} ->
+            [kz_json:get_value(<<"doc">>, JObj) || JObj <- JObjs
+            ,kz_json:get_value([<<"doc">>,<<"domain">>], JObj) == Domain
+            ];
+        _ ->
+            []
+    end.
 
 -spec get_manager_doc(kz_term:ne_binary(), kz_term:ne_binary()) -> any().
 get_manager_doc(Domain, ManagerId) ->

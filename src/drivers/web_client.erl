@@ -479,33 +479,53 @@ install_json(Domain,Driver,Acc_Id,Access_Token) ->
 -spec get(any(), any(), any(), any()) -> any().
 get(Domain,Access_Token,Refresh_Token,Token_Expires) -> 
     case Domain of
-                undefined -> <<>>;
-                _ -> 
-                    Client_Js = crmflow:get_client_js(Domain),
-                     Data1 = cnd_utils:set_value([Domain,<<"access_token">>],Access_Token,Client_Js),
-                     Data2 = cnd_utils:set_value([Domain,<<"refresh_token">>],Refresh_Token,Data1),
-                     Data3 = cnd_utils:set_value([Domain,<<"token_expires">>],Token_Expires,Data2),
+        undefined -> <<>>;
+        _ -> 
+            Client_Js = crmflow:get_client_js(Domain),
+            Data1 = cnd_utils:set_value([Domain,<<"access_token">>],Access_Token,Client_Js),
+            Data2 = cnd_utils:set_value([Domain,<<"refresh_token">>],Refresh_Token,Data1),
+            Data3 = cnd_utils:set_value([Domain,<<"token_expires">>],Token_Expires,Data2),
+            case os:getenv("KAZOO_NODE") of
+               'false' ->
                      sql:sql(update,<<"clients">>,"access_token = \"" ++ z_convert:to_list(Access_Token)
                                     ++ "\", refresh_token = \""  ++ z_convert:to_list(Refresh_Token)
                                     ++ "\", token_expires = \"" ++ z_convert:to_list(Token_Expires)
-                                    ++ "\"", "domain = \"" ++ z_convert:to_list(Domain) ++ "\""),
-                     Props = [{#drivers.file, jiffy:encode(Data3)}],
-                     case ets:info(z_convert:to_atom(Domain)) of
-                         undefined -> ok;
-                         _ -> ets:update_element(z_convert:to_atom(Domain), <<"file">>, Props)
-                     end,
-                     Enabled = case cnd_utils:get_value([Domain,<<"enabled">>],Client_Js) == 1 of
-                                    true -> <<"checked">>;
-                                    false -> <<"">>
-                                end,
+                                    ++ "\"", "domain = \"" ++ z_convert:to_list(Domain) ++ "\"");
+               _ ->
+                     zconductor_util:update_clientfield_by_field(<<"domain">>, Domain, <<"access_token">>, Access_Token),
+                     zconductor_util:update_clientfield_by_field(<<"domain">>, Domain, <<"refresh_token">>, Refresh_Token),
+                     zconductor_util:update_clientfield_by_field(<<"domain">>, Domain, <<"token_expires">>, Token_Expires)
+            end,
+            Props = [{#drivers.file, jiffy:encode(Data3)}],
+            case ets:info(z_convert:to_atom(Domain)) of
+                undefined -> ok;
+                _ -> ets:update_element(z_convert:to_atom(Domain), <<"file">>, Props)
+            end,
+            Enabled = case cnd_utils:get_value([Domain,<<"enabled">>],Client_Js) == 1 of
+                           true -> <<"checked">>;
+                           false -> <<"">>
+                       end,
         %             bitrix24:check_call_event(Domain),
-                     Managers = sql:sql(get,<<"managers">>,"manager_id,
+            Managers =
+                case os:getenv("KAZOO_NODE") of
+                    'false' ->
+                        sql:sql(get,<<"managers">>,"manager_id,
                                                         manager_phone,
                                                         mobile,
                                                         token,
                                                         parameters",
-                                                       "active = 1 and domain = \"" ++ z_convert:to_list(Domain) ++ "\""),
-                     New_Managers = lists:map(fun(X) ->
+                                                       "active = 1 and domain = \"" ++ z_convert:to_list(Domain) ++ "\"");
+                     _ ->
+                        [[kz_json:get_value(<<"manager_id">>, MDoc)
+                         ,kz_json:get_value(<<"manager_phone">>, MDoc)
+                         ,kz_json:get_value(<<"mobile">>, MDoc)
+                         ,kz_json:get_value(<<"token">>, MDoc)
+                         ,kz_json:get_value(<<"parameters">>, MDoc)]
+                         || MDoc <- zconductor_util:get_manager_docs(Domain)
+                           ,kz_json:get_value(<<"active">>, MDoc) == 1
+                        ] 
+                end,
+            New_Managers = lists:map(fun(X) ->
                                         [Manager_id,
                                          Manager_phone1,
                                          Manager_mobile1,
