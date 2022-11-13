@@ -384,53 +384,7 @@ install(Domain,Access_Token,Refresh_Token,Token_Expires) ->
                               parameters">>,
                     sql:sql(add,<<"clients">>,What,z_convert:to_list(Add));
                 _ ->
-                    Parametres = [{<<"create_lead">>, 1}
-                                 ,{<<"create_repeat_lead">>, 1}
-                                 ,{<<"create_client">>, 1}
-                                 ,{<<"create_did_in_source">>, 1}
-                                 ,{<<"update_did_in_source">>, 1}
-                                 ,{<<"reminder">>, 60}
-                                 ,{<<"debug">>, 0}
-                                 ,{<<"debug_erlami_unknown">>, 0}
-                                 ,{<<"request_answer_debug">>, 0}
-                                 ,{<<"c2call_reverse">>, 0}
-                                 ,{<<"no_inbound">>, 0}
-                                 ,{<<"no_outbound">>, 0}
-                                 ,{<<"cid_is_trunk">>, 0}
-                                 ,{<<"assign_change">>, 0}
-                                 ],
-                    Creates = [{<<"domain">>, Domain}
-                              ,{<<"crm_api_url">>, Domain}
-                              ,{<<"pvt_enabled">>, 'false'}
-                              ,{<<"service_expires">>, Date_Install}
-                              ,{<<"driver">>, Driver}
-                              ,{<<"pbx_server">>, 0}
-                              ,{<<"pbx_port">>, 5038}
-                              ,{<<"pbx_username">>, <<"OnNet">>}
-                              ,{<<"pbx_secret">>, cnd_utils:rand_hex_binary(16)}
-                              ,{<<"ws_authtoken">>, cnd_utils:rand_hex_binary(16)}
-                              ,{<<"ws_account_id">>, <<"kazoo_account_id">>}
-                              ,{<<"access_token">>, Access_Token}
-                              ,{<<"refresh_token">>, Refresh_Token}
-                              ,{<<"token_expires">>, z_convert:to_binary(Token_Expires)}
-                              ,{<<"resp_search">>, 0}
-                              ,{<<"sip_driver">>, <<"sip">>}
-                              ,{<<"originate_context">>, <<"from-internal">>}
-                              ,{<<"disabled_cause">>, <<"No">>}
-                              ,{<<"rec_port">>, 443}
-                              ,{<<"rec_proto">>, <<"https">>}
-                              ,{<<"callfromsite_number">>, <<"">>}
-                              ,{<<"parameters">>, kz_json:from_list(Parametres)}
-                              ,{<<"pvt_created">>, kz_time:current_tstamp()}
-                              ,{<<"pvt_type">>, <<"client">>}
-                              ],
-                    UpdateOptions = [{'update', []}
-                                    ,{'ensure_saved', 'true'}
-                                    ,{'create', Creates}
-                                    ],
-                    kz_datamgr:update_doc(<<"zconductor">>
-                                         ,kz_datamgr:get_uuid()
-                                         ,UpdateOptions)
+                    zconductor_util:add_client_doc(Domain, Date_Install, Driver, <<"kazoo_account_id">>, Access_Token, Refresh_Token, Token_Expires)
             end;
         _ ->
             lager:info("Already Created ~p",[Client])
@@ -439,9 +393,23 @@ install(Domain,Access_Token,Refresh_Token,Token_Expires) ->
 
 -spec install_json(any(), any(), any(), any()) -> any().
 install_json(Domain,Driver,Acc_Id,Access_Token) ->
-    Client = sql:sql(get,<<"clients">>,"domain,ws_account_id",
+    Client =
+        case os:getenv("KAZOO_NODE") of
+            'false' ->
+                sql:sql(get,<<"clients">>,"domain,ws_account_id",
                          "ws_account_id = \"" ++ z_convert:to_list(Acc_Id) ++ "\" or domain = \""
-                         ++ z_convert:to_list(Domain) ++ "\""),
+                         ++ z_convert:to_list(Domain) ++ "\"");
+            _ ->
+                case zconductor_util:get_clientfield_by_field(<<"domain">>, Domain, <<"ws_account_id">>) of
+                    'not_found' ->
+                        case zconductor_util:get_clientfield_by_field(<<"ws_account_id">>, Acc_Id, <<"domain">>) of
+                            'not_found' -> [];
+                            Dom -> [[Dom, Acc_Id]]
+                        end;
+                    WsAccId ->
+                        [[Domain, WsAccId]]
+                end
+        end,
     case Client of
         [] -> 
             {{Y,M,D},{H,Min,S}} =
@@ -453,48 +421,58 @@ install_json(Domain,Driver,Acc_Id,Access_Token) ->
                            (z_convert:to_binary(H))/binary, ":",
                            (z_convert:to_binary(Min))/binary, ":",
                            (z_convert:to_binary(S))/binary>>,
-            Add = <<"'", Domain/binary, "',
-                    0, '", Date_Install/binary, "', '",
-                    Driver/binary, "', '', '5038',
-                    'OnNet', '",
-                    (cnd_utils:rand_hex_binary(16))/binary, "', '",
-                    (cnd_utils:rand_hex_binary(16))/binary, "', '",
-                    Acc_Id/binary, "',
-                    '", Domain/binary, "',
-                    '", Access_Token/binary, "',
-                    '2099-12-59 23:59:59',
-                    0, 'sip', 'from-internal', 'No', 443, 'https', '',
-                    '{\"create_lead\":1,\"create_repeat_lead\":1,\"create_client\":1,\"create_did_in_source\":1,
-                      \"update_did_in_source\":1,\"reminder\":60,\"debug\":0,\"debug_erlami_unknown\":0,\"request_answer_debug\":0,\"c2call_reverse\":0,\"no_inbound\":0,\"no_outbound\":0,\"cid_is_trunk\":0,\"assign_change\":0}'">>,
-            What = <<"crm_api_url,
-                      enabled,
-                      service_expires,
-                      driver,
-                      pbx_server,
-                      pbx_port,
-                      pbx_username,
-                      pbx_secret,
-                      ws_authtoken,
-                      ws_account_id,
-                      domain,
-                      access_token,
-                      token_expires,
-                      resp_search,
-                      sip_driver,
-                      originate_context,
-                      disabled_cause,
-                      rec_port,
-                      rec_proto,
-                      callfromsite_number,
-                      parameters">>,
-            sql:sql(add,<<"clients">>,What,z_convert:to_list(Add)),
+            case os:getenv("KAZOO_NODE") of
+                'false' ->
+                    Add = <<"'", Domain/binary, "',
+                            0, '", Date_Install/binary, "', '",
+                            Driver/binary, "', '', '5038',
+                            'OnNet', '",
+                            (cnd_utils:rand_hex_binary(16))/binary, "', '",
+                            (cnd_utils:rand_hex_binary(16))/binary, "', '",
+                            Acc_Id/binary, "',
+                            '", Domain/binary, "',
+                            '", Access_Token/binary, "',
+                            '2099-12-59 23:59:59',
+                            0, 'sip', 'from-internal', 'No', 443, 'https', '',
+                            '{\"create_lead\":1,\"create_repeat_lead\":1,\"create_client\":1,\"create_did_in_source\":1,
+                              \"update_did_in_source\":1,\"reminder\":60,\"debug\":0,\"debug_erlami_unknown\":0,\"request_answer_debug\":0,\"c2call_reverse\":0,\"no_inbound\":0,\"no_outbound\":0,\"cid_is_trunk\":0,\"assign_change\":0}'">>,
+                    What = <<"crm_api_url,
+                              enabled,
+                              service_expires,
+                              driver,
+                              pbx_server,
+                              pbx_port,
+                              pbx_username,
+                              pbx_secret,
+                              ws_authtoken,
+                              ws_account_id,
+                              domain,
+                              access_token,
+                              token_expires,
+                              resp_search,
+                              sip_driver,
+                              originate_context,
+                              disabled_cause,
+                              rec_port,
+                              rec_proto,
+                              callfromsite_number,
+                              parameters">>,
+                    sql:sql(add,<<"clients">>,What,z_convert:to_list(Add));
+                _ ->
+                    zconductor_util:add_client_doc(Domain, Date_Install, Driver, Acc_Id, Access_Token, <<>>, <<"2099-12-59 23:59:59">>)
+            end,
             (z_convert:to_atom(Driver)):(z_convert:to_atom(<<Driver/binary, "_install">>))(Domain);
         Sql_Data -> lager:info("Install: ~p ~p ~p ~p ~p",[Domain,Driver,Acc_Id,Access_Token,Sql_Data]),
             case Sql_Data of
                 [[Domain,Acc_Id]] -> lager:info("Already Created ~p",[Client]);
                 [[Domain,Def_Kazoo_Account]] when Def_Kazoo_Account == <<"some_ws_id">> orelse Def_Kazoo_Account == <<"kazoo_account_id">> ->
-                    Req = "ws_account_id = \"" ++ z_convert:to_list(Acc_Id) ++ "\"",
-                    sql:sql(update,<<"clients">>,Req, "domain = \"" ++ z_convert:to_list(Domain) ++ "\"")
+                    case os:getenv("KAZOO_NODE") of
+                        'false' ->
+                            Req = "ws_account_id = \"" ++ z_convert:to_list(Acc_Id) ++ "\"",
+                            sql:sql(update,<<"clients">>,Req, "domain = \"" ++ z_convert:to_list(Domain) ++ "\"");
+                        _ ->
+                            zconductor_util:update_clientfield_by_field(<<"domain">>, Domain, <<"ws_account_id">>, Acc_Id)
+                    end
             end
     end.
 

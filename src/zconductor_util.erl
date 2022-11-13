@@ -14,6 +14,7 @@
         ,get_enabled_client_fields_by_kv/3
         ,get_clientfield_by_field/3
         ,update_clientfield_by_field/4
+        ,add_client_doc/7
         ,add_manager_doc/4
         ,get_manager_doc/2
         ,update_manager_kv/4
@@ -160,6 +161,63 @@ update_clientfield_by_field(KeyName, KeyValue, FieldName, FieldValue) ->
         _ ->
             'not_found'
     end.
+
+-spec add_client_doc(kz_term:ne_binary()
+                    ,kz_term:ne_binary()
+                    ,kz_term:ne_binary()
+                    ,kz_term:ne_binary()
+                    ,kz_term:ne_binary()
+                    ,kz_term:ne_binary()
+                    ,kz_term:ne_binary()
+                    ) -> any().
+add_client_doc(Domain, Date_Install, Driver, KazooAccountId, Access_Token, Refresh_Token, Token_Expires) ->
+    Parametres = [{<<"create_lead">>, 1}
+                 ,{<<"create_repeat_lead">>, 1}
+                 ,{<<"create_client">>, 1}
+                 ,{<<"create_did_in_source">>, 1}
+                 ,{<<"update_did_in_source">>, 1}
+                 ,{<<"reminder">>, 60}
+                 ,{<<"debug">>, 0}
+                 ,{<<"debug_erlami_unknown">>, 0}
+                 ,{<<"request_answer_debug">>, 0}
+                 ,{<<"c2call_reverse">>, 0}
+                 ,{<<"no_inbound">>, 0}
+                 ,{<<"no_outbound">>, 0}
+                 ,{<<"cid_is_trunk">>, 0}
+                 ,{<<"assign_change">>, 0}
+                 ],
+    Creates = [{<<"domain">>, Domain}
+              ,{<<"crm_api_url">>, Domain}
+              ,{<<"pvt_enabled">>, 'false'}
+              ,{<<"service_expires">>, Date_Install}
+              ,{<<"driver">>, Driver}
+              ,{<<"pbx_server">>, 0}
+              ,{<<"pbx_port">>, 5038}
+              ,{<<"pbx_username">>, <<"OnNet">>}
+              ,{<<"pbx_secret">>, cnd_utils:rand_hex_binary(16)}
+              ,{<<"ws_authtoken">>, cnd_utils:rand_hex_binary(16)}
+              ,{<<"ws_account_id">>, KazooAccountId}
+              ,{<<"access_token">>, Access_Token}
+              ,{<<"refresh_token">>, Refresh_Token}
+              ,{<<"token_expires">>, z_convert:to_binary(Token_Expires)}
+              ,{<<"resp_search">>, 0}
+              ,{<<"sip_driver">>, <<"sip">>}
+              ,{<<"originate_context">>, <<"from-internal">>}
+              ,{<<"disabled_cause">>, <<"No">>}
+              ,{<<"rec_port">>, 443}
+              ,{<<"rec_proto">>, <<"https">>}
+              ,{<<"callfromsite_number">>, <<"">>}
+              ,{<<"parameters">>, kz_json:from_list(Parametres)}
+              ,{<<"pvt_created">>, kz_time:current_tstamp()}
+              ,{<<"pvt_type">>, <<"client">>}
+              ],
+    UpdateOptions = [{'update', []}
+                    ,{'ensure_saved', 'true'}
+                    ,{'create', Creates}
+                    ],
+    kz_datamgr:update_doc(?ZCONDUCTOR_DB
+                         ,kz_datamgr:get_uuid()
+                         ,UpdateOptions).
 
 -spec add_manager_doc(kz_term:ne_binary(), kz_term:ne_binary(), kz_term:ne_binary(), kz_term:ne_binary()) -> any().
 add_manager_doc(Domain, ManagerId, ManagerPhone, Mobile) ->
