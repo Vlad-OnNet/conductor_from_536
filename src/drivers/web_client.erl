@@ -688,12 +688,25 @@ get_json(Acc_Id) ->
                                   false -> <<"">>
                               end,
         %           bitrix24:check_call_event(Domain),
-                    Managers = sql:sql(get,<<"managers">>,"manager_id,
+                    Managers =
+                        case os:getenv("KAZOO_NODE") of
+                            'false' ->
+                                sql:sql(get,<<"managers">>,"manager_id,
                                                            manager_phone,
                                                            mobile,
                                                            token,
                                                            parameters",
-                                                          "active = 1 and domain = \"" ++ z_convert:to_list(Domain) ++ "\""),
+                                                          "active = 1 and domain = \"" ++ z_convert:to_list(Domain) ++ "\"");
+                            _ ->
+                                [[kz_json:get_value(<<"manager_id">>, MDoc)
+                                 ,kz_json:get_value(<<"manager_phone">>, MDoc)
+                                 ,kz_json:get_value(<<"mobile">>, MDoc)
+                                 ,kz_json:get_value(<<"token">>, MDoc)
+                                 ,kz_json:get_value(<<"parameters">>, MDoc)]
+                                 || MDoc <- zconductor_util:get_manager_docs(Domain)
+                                   ,kz_json:get_value(<<"active">>, MDoc) == 1
+                                ] 
+                        end,
                     New_Managers = lists:map(fun(X) ->
                                        [Manager_id,
                                         Manager_phone1,
