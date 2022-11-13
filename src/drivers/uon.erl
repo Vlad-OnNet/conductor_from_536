@@ -1342,15 +1342,28 @@ uon_enable(Domain) ->
                             check_custom_user_field(Domain)
                     end
             end;
-        false -> sql:sql(update,<<"clients">>,"enabled=0,disabled_cause=\"Stop Uon\"","domain = \""
-                   ++ z_convert:to_list(Domain) ++ "\"")
+        false ->
+            case os:getenv("KAZOO_NODE") of
+                'false' ->
+                    sql:sql(update,<<"clients">>,"enabled=0,disabled_cause=\"Stop Uon\"","domain = \""
+                            ++ z_convert:to_list(Domain) ++ "\"");
+                _ ->
+                    zconductor_util:update_clientfield_by_field(<<"domain">>, Domain, <<"pvt_enabled">>, 'false'),
+                    zconductor_util:update_clientfield_by_field(<<"domain">>, Domain, <<"disabled_cause">>, <<"Stop UON">>)
+            end
     end,
     ok.
 
 -spec uon_disable(any()) -> any().
 uon_disable(Domain) ->
-    sql:sql(update,<<"clients">>,"enabled=0,disabled_cause=\"Stop Uon\"","domain = \""
-                   ++ z_convert:to_list(Domain) ++ "\""),
+    case os:getenv("KAZOO_NODE") of
+        'false' ->
+            sql:sql(update,<<"clients">>,"enabled=0,disabled_cause=\"Stop Uon\"","domain = \""
+                           ++ z_convert:to_list(Domain) ++ "\"");
+        _ ->
+            zconductor_util:update_clientfield_by_field(<<"domain">>, Domain, <<"pvt_enabled">>, 'false'),
+            zconductor_util:update_clientfield_by_field(<<"domain">>, Domain, <<"disabled_cause">>, <<"Stop UON">>)
+        end,
     case crmflow:get_client_js(Domain) of
         [] -> ok;
         Data -> Pbx_Server = cnd_utils:get_value([Domain,<<"pbx_server">>],Data),

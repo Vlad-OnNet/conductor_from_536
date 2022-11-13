@@ -175,10 +175,26 @@ init(Req, _Opts) ->
         undefined when Event == <<"ONEXTERNALCALLSTART">> orelse
                        Event == <<"ONEXTERNALCALLBACKSTART">> orelse
                        Event == <<"ONEXTERNALCALLSTARTAUTO">> ->
-                           Client = sql:sql(get,<<"clients">>,"ws_authtoken","enabled=1 and (domain = \""
+            Client =
+                case os:getenv("KAZOO_NODE") of
+                    'false' ->
+                           sql:sql(get,<<"clients">>,"ws_authtoken","enabled=1 and (domain = \""
                                ++ binary:bin_to_list(Domain)
                                ++ "\" or domain = \""
-                               ++ binary:bin_to_list(Origin) ++ "\")"),
+                               ++ binary:bin_to_list(Origin) ++ "\")");
+                    _ ->
+                        case zconductor_util:get_clientfield_by_field(<<"domain">>, Domain, <<"ws_authtoken">>) of
+                            'not_found' ->
+                                case zconductor_util:get_clientfield_by_field(<<"domain">>, Origin, <<"ws_authtoken">>) of
+                                    'not_found' ->
+                                        'not_found';
+                                    OrigWSAT ->
+                                        [[OrigWSAT]]
+                                end;
+                            DomWSAT ->
+                                [[DomWSAT]]
+                        end
+                end,
                            Driver = crmflow:get_driver(Domain),
                            Answer = case Client of
                                       [[AuthTokenFile]] ->
@@ -275,12 +291,28 @@ init(Req, _Opts) ->
 
 -spec ami_enable(any()) -> any().
 ami_enable(Domain) ->
-    Client = sql:sql(get,<<"clients">>,"pbx_server","crm_api_url = \"" ++ z_convert:to_list(Domain) ++ "\""),
-    [[Ami_Server]] = Client,
-    sql:sql(update,<<"clients">>,"enabled=1, disabled_cause=\"AMI Connected Request\"","crm_api_url = \""
-                               ++ z_convert:to_list(Domain) ++ "\""),
-    erlami_app:start(Ami_Server), %проверка на запуск
-    erlami_handler:listen_to(binary_to_atom(Ami_Server, utf8)),
+    [[Ami_Server]] =
+        case os:getenv("KAZOO_NODE") of
+            'false' ->
+                sql:sql(get,<<"clients">>,"pbx_server","crm_api_url = \"" ++ z_convert:to_list(Domain) ++ "\"");
+            _ ->
+                [[zconductor_util:get_clientfield_by_field(<<"domain">>, Domain, <<"pbx_server">>)]]
+        end,
+    case os:getenv("KAZOO_NODE") of
+        'false' ->
+            sql:sql(update,<<"clients">>,"enabled=1, disabled_cause=\"AMI Connected Request\"","crm_api_url = \""
+                               ++ z_convert:to_list(Domain) ++ "\"");
+        _ ->
+            zconductor_util:update_clientfield_by_field(<<"domain">>, Domain, <<"pvt_enabled">>, 'true'),
+            zconductor_util:update_clientfield_by_field(<<"domain">>, Domain, <<"disabled_cause">>, <<"AMI Connected Request">>)
+    end,
+    case Ami_Server of
+        'not_found' ->
+            'not_found';
+        _ ->
+            erlami_app:start(Ami_Server), %проверка на запуск
+            erlami_handler:listen_to(binary_to_atom(Ami_Server, utf8))
+    end,
     ok.
 
 -spec install(any(), any(), any(), any()) -> any().
