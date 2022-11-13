@@ -666,12 +666,20 @@ get_json(Acc_Id) ->
     case Acc_Id of
         undefined -> <<>>;
         _ -> 
-            Domain1 = sql:sql(get,<<"clients">>,"domain",
-                        "ws_account_id = \"" ++ z_convert:to_list(Acc_Id) ++ "\""),
+            Domain1 =
+                case os:getenv("KAZOO_NODE") of
+                    'false' ->
+                        sql:sql(get,<<"clients">>,"domain",
+                        "ws_account_id = \"" ++ z_convert:to_list(Acc_Id) ++ "\"");
+                    _ ->
+                        case zconductor_util:get_clientfield_by_field(<<"ws_account_id">>, Acc_Id, <<"domain">>) of
+                            'not_found' -> [];
+                            Dm -> [[Dm]]
+                        end
+                end,
             case Domain1 of
                 [] -> [];
-                [Domain2] ->
-                    [Domain] = Domain2,
+                [[Domain]] ->
                     Client_Js = crmflow:get_client_db(Domain),
                     lager:info("Client_Js: ~p ~p",[Client_Js, cnd_utils:get_value([Domain,<<"enabled">>],Client_Js)]),
                     Enabled = case cnd_utils:get_value([Domain,<<"enabled">>],Client_Js) == <<"1">> 
