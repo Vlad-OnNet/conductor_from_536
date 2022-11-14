@@ -1061,12 +1061,19 @@ change_data(Domain,Data_QS,Access_Token) ->
                                                    _ -> 0
                                                end,
                                       X_Param = {[{<<"show_notice">>,X_Show},{<<"c2call_reverse">>,X_C2call_reverse}]},
-                                      X_Req = "manager_phone = \"" ++ z_convert:to_list(X_Phone)
-                                                ++ "\", parameters = \'"  ++ z_convert:to_list(jiffy:encode(X_Param))
-                                                ++ "\', mobile = \""  ++ z_convert:to_list(X_Mobile)
-                                                ++ "\"",
-                                      sql:sql(update,<<"managers">>,X_Req, "domain = \"" ++ z_convert:to_list(Domain) ++ "\" and manager_id ="
-                                                      ++ z_convert:to_list(X_Id)),
+                                      case os:getenv("KAZOO_NODE") of
+                                          'false' ->
+                                                        X_Req = "manager_phone = \"" ++ z_convert:to_list(X_Phone)
+                                                                  ++ "\", parameters = \'"  ++ z_convert:to_list(jiffy:encode(X_Param))
+                                                                  ++ "\', mobile = \""  ++ z_convert:to_list(X_Mobile)
+                                                                  ++ "\"",
+                                                        sql:sql(update,<<"managers">>,X_Req, "domain = \"" ++ z_convert:to_list(Domain) ++ "\" and manager_id ="
+                                                                        ++ z_convert:to_list(X_Id));
+                                          _ ->
+                                                             zconductor_util:update_manager_kv(Domain, z_convert:to_list(X_Id), <<"manager_phone">>, X_Phone),
+                                                             zconductor_util:update_manager_kv(Domain, z_convert:to_list(X_Id), <<"parameters">>, X_Param),
+                                                             zconductor_util:update_manager_kv(Domain, z_convert:to_list(X_Id), <<"mobile">>, X_Mobile)
+                                      end,
                                       crmflow:user_update_phone(Domain,X_Id,X_Phone,X_Mobile)
                             end, Managers),
                         Client_Js = {[{Crm_api_url,
@@ -1120,21 +1127,34 @@ change_data_json(Acc_Id,Data_QS,Access_Token) ->
         true ->
             install_json(Domain, Driver, Acc_Id, Auth_Token),
             case Acc_Id_Data of
-                <<>> -> get_json(Acc_Id);
-                _ -> Client = sql:sql(get,<<"clients">>,"enabled,
-                                                        domain,
-                                                        driver,
-                                                        ws_authtoken,
-                                                        access_token,
-                                                        refresh_token",
-                                                        "ws_account_id = \"" ++ z_convert:to_list(Acc_Id) ++ "\""),
+                <<>> ->
+                    get_json(Acc_Id);
+                _ ->
                     [[Enabled_Sql,
                       _Domain_Sql,
                       Driver,
                       Ws_authtoken,
                       Access_token,
                       Refresh_token
-                    ]] = Client,
+                    ]] =
+                    case os:getenv("KAZOO_NODE") of
+                        'false' ->
+                            sql:sql(get,<<"clients">>,"enabled,
+                                                        domain,
+                                                        driver,
+                                                        ws_authtoken,
+                                                        access_token,
+                                                        refresh_token",
+                                                        "ws_account_id = \"" ++ z_convert:to_list(Acc_Id) ++ "\"");
+                        _ ->
+                            [[zconductor_util:get_clientfield_by_field(<<"ws_account_id">>, Acc_Id, <<"pvt_enabled">>)
+                             ,zconductor_util:get_clientfield_by_field(<<"ws_account_id">>, Acc_Id, <<"domain">>)
+                             ,zconductor_util:get_clientfield_by_field(<<"ws_account_id">>, Acc_Id, <<"driver">>)
+                             ,zconductor_util:get_clientfield_by_field(<<"ws_account_id">>, Acc_Id, <<"ws_authtoken">>)
+                             ,zconductor_util:get_clientfield_by_field(<<"ws_account_id">>, Acc_Id, <<"access_token">>)
+                             ,zconductor_util:get_clientfield_by_field(<<"ws_account_id">>, Acc_Id, <<"refresh_token">>)
+                            ]]
+                    end,
                     Pbx_server = cnd_utils:get_value([<<"pbx_server">>],Data_QS),
                     Pbx_port = cnd_utils:get_value([<<"pbx_port">>],Data_QS),
                     Pbx_username = cnd_utils:get_value([<<"pbx_username">>],Data_QS),
