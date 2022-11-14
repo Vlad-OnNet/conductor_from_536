@@ -1707,26 +1707,30 @@ send_to_driver(Server,Do,Data) ->
                             ,[]
                             ,['$$']
                   }],
-            [[Domain]] = ets:select(servers,MatchSpec_D),
-            Param = crmflow:get_client_parameters(Domain),
-            case cnd_utils:get_value(<<"debug">>,Param) of
-                1 -> ok;%lager:info("Send to Driver: ~p ~p ~p ~p",[Domain,Server,Do,Data]);
-                _ -> ok
-            end,
-            Match = [{#servers{ip = z_convert:to_binary(Server)
-                      ,domain = '$1'
-%                      ,driver = '$2'
-                      ,_='_'
-                      },[],['$$']}],
+            case ets:select(servers,MatchSpec_D) of
+                [[Domain]] ->
+                    Param = crmflow:get_client_parameters(Domain),
+                    case cnd_utils:get_value(<<"debug">>,Param) of
+                        1 -> ok;%lager:info("Send to Driver: ~p ~p ~p ~p",[Domain,Server,Do,Data]);
+                        _ -> ok
+                    end,
+                    Match = [{#servers{ip = z_convert:to_binary(Server)
+                              ,domain = '$1'
+        %                      ,driver = '$2'
+                              ,_='_'
+                              },[],['$$']}],
                       
                       
                       
-            %          <<"statflow">>
-            %          <<"crmflow">>
-            case ets:select(servers,Match) of
-                [] -> lager:info("No Server Found: ~p",[Match]);
-                [[Domain]] -> spawn(z_convert:to_atom(?SERVER_TYPE_FILE),z_convert:to_atom(Do),[Domain,Data]);
-                _ -> ok
+                    %          <<"statflow">>
+                    %          <<"crmflow">>
+                    case ets:select(servers,Match) of
+                        [] -> lager:info("No Server Found: ~p",[Match]);
+                        [[Domain]] -> spawn(z_convert:to_atom(?SERVER_TYPE_FILE),z_convert:to_atom(Do),[Domain,Data]);
+                        _ -> ok
+                    end;
+                _E ->
+                    lager:info("No Domain found for Server: ~p (Do: ~p, Data: ~p)", [Server, Do, Data])
             end;
         <<"statflow">> -> spawn(z_convert:to_atom(?SERVER_TYPE_FILE),z_convert:to_atom(Do),[z_convert:to_binary(Server),Data]);
         _ -> ok

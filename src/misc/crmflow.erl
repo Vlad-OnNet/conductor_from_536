@@ -37,6 +37,7 @@
         ,send_to_driver/3
         ,get_client_js/1
         ,get_client_sql/1
+        ,get_client_kz/1
         ,get_client_db/1
         ,get_client_parameters/1
         ,get_driver/1
@@ -546,7 +547,33 @@ create_call(Domain,UniqueId) ->
             case cnd_utils:get_value(<<"debug">>,Param) of
                         1 -> lager:info("Create Call Outbound: ~p  ~p  ~p ~p", [Client_Id,Id_Type,Client_Name,Asign]);
                         _ -> ok
-            end;
+            end,
+            Object_Deal = get_object_by_client_id(Domain,[Client_Id,<<"DEAL">>,<<>>]),
+            [Object,Object_Type] = case Object_Deal of
+                        <<>> -> Object_Lead = get_object_by_client_id(Domain,[Client_Id,<<"LEAD">>,<<>>]),
+                                case Object_Lead of
+                                    <<>> -> [<<>>,<<"LEAD">>];
+                                    _ -> [Object_Lead,<<"LEAD">>]
+                                end;
+                        _ -> [Object_Deal,<<"DEAL">>]
+                    end,
+            Props_Calls_Out = [{#calls.crmcreate, Object},
+                               {#calls.crmcreatetype, Object_Type},
+                               {#calls.crmcreate_name, From},
+                               {#calls.crmasign, Asign},
+                               {#calls.crmclientid, Client_Id},
+                               {#calls.crmclienttype, Id_Type},
+                               {#calls.crmclient_name, Client_Name},
+                               {#calls.with_name, cnd_utils:check_binary_utf(Line_Name)},
+                               {#calls.source_id, Source_Id},
+                               {#calls.source, Source},
+                               {#calls.newclient,<<"0">>}],
+                    case cnd_utils:get_value(<<"debug">>,Param) of
+                        1 -> lager:info("Create Call Has Lead: ~p  ~p  ~p ", [Object,Type,Props_Calls_Out]);
+                        _ -> ok
+                    end,
+                    ets:update_element(calls, UniqueId, Props_Calls_Out),
+                    ets:update_element(calls, LinkedId, Props_Calls_Out);
         _ -> case cnd_utils:get_value(<<"debug">>,Param) of
                 1 -> lager:info("Create Call Clent Error: ~p ",[Client]);
                 _ -> ok
@@ -719,7 +746,7 @@ ringing(Domain,UniqueId,Acc) ->
                 _ -> ok
             end,
             case cnd_utils:get_value(<<"debug">>,Param) of
-                1 -> lager:info("~p  ~p  ~p  ~p  ~p  ~p  ~p ~p ~p", 
+                1 -> lager:info("Client Data: ~p  ~p  ~p  ~p  ~p  ~p  ~p ~p ~p", 
                         [<<"ringing">>,CrmClientId,CrmClient_Name,CrmClientType,CrmCreateId,CrmCreateType,Asign,With,WhoRing]);
                 _ -> ok
             end,
