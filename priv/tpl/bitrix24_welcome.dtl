@@ -1,0 +1,164 @@
+<html>
+<head><meta charset="utf-8">
+<style>
+    td, th {
+        text-align: center;
+        padding: 5px;
+    }
+    input, select {
+        padding: 2px 5px;
+        margin: 2px 2px;
+        border: 1px solid gray;
+    }
+</style>
+
+</head>
+<body>
+<div style="margin: 10px; display: block; width: 100%; float: left"><form id="data" action="https://kz535.onnet.su:7443/bitrix24">
+Ваш домен Битрикс24: <input type="text" value="{{domain}}" disabled><br />
+Включено: <input name="enabled" type="checkbox" {{enabled}} disabled> 
+Включен до: <input name="service_expires" type="text" value="{{service_expires}}" disabled><br />
+Server Asterisk IP: <input name="pbx_server" type="text" value="{{pbx_server}}" disabled><br />
+Server Asterisk Port: <input name="pbx_port" type="text" value="{{pbx_port}}" disabled><br />
+Server Asterisk Username: <input name="pbx_username" type="text" value="{{pbx_username}}" disabled><br />
+Server Asterisk Secret: <input name="pbx_secret" type="text" value="{{pbx_secret}}" disabled><br />
+Server Asterisk Records Protocol <select name="rec_proto" disabled>
+                     <option value="http" {% if rec_proto == "http" %} selected {% endif %} >http</option>
+                     <option value="https" {% if rec_proto == "https" %} selected {% endif %} >https</option>
+                  </select><br />
+Server Asterisk Records Port: <input name="rec_port" type="text" value="{{rec_port}}" disabled><br />
+Драйвер Внутренних номеров SIP/PJSIP для исходящих вызовов: <select name="sip_driver" disabled>
+                     <option value="sip" {% if sip_driver == "sip" %} selected {% endif %} >sip</option>
+                     <option value="pjsip" {% if sip_driver == "pjsip" %} selected {% endif %} >pjsip</option>
+                     <option value="local" {% if conductor_vars.sip_driver == "local" %} selected {% endif %} >local</option>
+                  </select><br />
+Звонить сначала клиенту: <input name="c2call_reverse" type="checkbox" {{conductor_vars.c2call_reverse}}><br />
+Контекст для исходящих Click2Call: <input name="originate_context" type="text" value="{{originate_context}}" disabled><br />
+Использовать CID как название транка при Click2Call: <input name="cid_is_trunk" type="checkbox" {{conductor_vars.cid_is_trunk}}><br /><br />
+
+Префикс для исходящих: <input name="prefix" type="text" value="{{prefix}}" disabled><br />
+Внутренний номер для неотвеченных звонков: <input name="def_number" type="text" value="{{def_number}}" disabled><br />
+Внутренний номер для Click2Call через форму с сайта: <input name="callfromsite_number" type="text" value="{{callfromsite_number}}" disabled><br />
+Url для внешних запросов: <input name="request_url" type="text" value="{{request_url}}" disabled><br />
+Не обрабатывать входящие вызовы: <input name="no_inbound" type="checkbox" {{conductor_vars.no_inbound}}><br />
+Не обрабатывать прямые исходящие вызовы (оставить только вызовы из CRM Click2Call): <input name="no_outbound" type="checkbox" {{conductor_vars.no_outbound}}><br />
+Создавать Лид (Обращение) / Сделку для новых клиентов: <input name="create_lead" type="checkbox" {{create_lead}} disabled><br />
+Менять ответственного при создании повторного Лида (Обращение) / Сделки для клиентов с закрытыми Лидами / Сделками: <input name="assign_change" type="checkbox" {{conductor_vars.assign_change}}><br />
+Создавать повторный Лид (Обращение) / Сделку при ниличии закрытых Лидов / Сделок: <input name="create_repeat_lead" type="checkbox" {{create_lead}} disabled><br />
+Создавать Клиента при звонке с нового номера: <input name="create_client" type="checkbox" {{create_client}} disabled><br />
+Записывать DID (номер на который звонили) в источники (настройка описания DID на АТС): <input name="create_did_in_source" type="checkbox" {{create_did_in_source}} disabled><br />
+Обновлять DID (номер на который звонили) в источниках при обновлении описания на АТС (не работает для U-ON): <input name="update_did_in_source" type="checkbox" {{update_did_in_source}} disabled><br />
+Напоминание о пропущенном звонке через (0 для отключения): <input name="reminder" type="text" value="{{reminder}}" disabled> минут.<br /><br />
+<div style="display: none">Debug: <input name="debug" type="checkbox" {{debug}} disabled><br />
+Request_answer_debug: <input name="request_answer_debug" type="checkbox" {{request_answer_debug}} disabled><br />
+Debug_erlami_unknown: <input name="debug_erlami_unknown" type="checkbox" {{debug_erlami_unknown}} disabled>
+</div><br /><br />
+<table>
+    <tr>
+        <td>Менеджер</td>
+        <td>Внутренний номер</td>
+        <td>Мобильный номер</td>
+        <td>Показывать стандартное уведомление</td>
+    </tr>
+{% for manager in managers %}
+    <tr>
+            <td>{{manager.name}}</td>
+            <td><input name="manager_phone_{{manager.id}}" type="text" value="{{manager.phone}}" disabled></td>
+            <td><input name="manager_mobile_{{manager.id}}" type="text" value="{{manager.mobile}}" disabled></td>
+            <td><input name="manager_show_{{manager.id}}" type="checkbox" {{manager.show}} disabled></td>
+    </tr>
+{% endfor %}
+</table>
+
+
+<input type="text" name="TYPE" value="change_data" style="display:none" disabled>
+<input type="text" name="AUTH_ID" value="{{auth_id}}" style="display:none" disabled>
+<input type="text" name="DOMAIN" value="{{domain}}" style="display:none" disabled><br />
+<!-- <button type="submit" form="data">Отправить форму</button></div> -->
+<div style"color: red; font-weight: bold">{{error}}</div>
+<!-- <div style="margin: 10px; display: block; width: 100%; float: left">Добавьте внутренние телефонные номера сотрудников в разделе Телефония -> Настойки Телефонии -> Пользователи телефонии.</div> -->
+<div style="margin: 10px; display: block; width: 100%; float: left">
+
+<a href="https://conductor.onnet.su:7443/OnNet_Chrome_Module.zip" target="_blank">
+Скачать модуль для Браузера (Chrome, Firefox, Opera)</a><br />
+Для установки модуля, распакуйте архив в папку и установите его через раздел "Расширения" в браузере.<br />
+Обратитесь в поддержку «ОнНет комьюникейшнс» при возникновении вопросов.<br /><br />
+
+На АТС: <br />
+1) Настройте доступ для AMI</div>
+<div style="margin: 10px; display: block; width: 100%; float: left">
+2) Создайте файл /etc/httpd/conf.d/monitor.conf (или /etc/apache2/conf-enabled/monitor.conf для Ubuntu) со следующим содержимым (этот файл нужен для безопасного доступа к записям, без него записи будут недоступны):<br /><br />
+# --------------------------------#<br /><br />
+Alias /monitor /var/spool/asterisk/monitor<br />
+<br />
+&lt;Directory "/var/spool/asterisk/monitor/"&gt;<br />
+&nbsp;&nbsp;  &lt;IfModule mod_authz_core.c&gt;<br />
+&nbsp;&nbsp;     # Apache 2.4<br />
+&nbsp;&nbsp;&nbsp;&nbsp;     &lt;RequireAny&gt;<br />
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;    Require ip 94.125.5.44<br />
+&nbsp;&nbsp;&nbsp;&nbsp;     &lt;/RequireAny&gt;<br />
+&nbsp;&nbsp;   &lt;/IfModule&gt;<br />
+&nbsp;&nbsp;   &lt;IfModule !mod_authz_core.c&gt;<br />
+&nbsp;&nbsp;     # Apache 2.2<br />
+&nbsp;&nbsp;&nbsp;&nbsp;     Order Deny,Allow<br />
+&nbsp;&nbsp;&nbsp;&nbsp;     Deny from All<br />
+&nbsp;&nbsp;&nbsp;&nbsp;     Allow from 94.125.5.44<br />
+&nbsp;&nbsp;   &lt;/IfModule&gt;<br />
+&lt;/Directory&gt;<br /><br />
+# --------------------------------#<br />
+Перезапустите Apache: service httpd restart или service apache2 restart
+</div>
+<div style="margin: 10px; display: block; width: 100%; float: left">
+4) Создайте файл /etc/asterisk/cdr_manager.conf со следующим содержимым:<br />
+; --------------------------------#<br /><br />
+[general]<br />
+enabled = yes<br />
+<br />
+[mappings]<br />
+recordingfile =&gt; recordingfile<br />
+linkedid =&gt; linkedid<br /><br />
+; --------------------------------#<br />
+Перезагрузите конфигурацию Asterisk: asterisk -rx "module load cdr_manager.so" и asterisk -rx "core reload"
+</div>
+
+<p>
+4) Настройка CID LookUp:<br />
+Source type: HTTPS<br />
+Host: conductor.onnet.su<br />
+Port: 7443<br />
+Path: api<br />
+Query: auth_id={{creds}}&domain={{domain}}&phone=[NUMBER]&type=namebp<br />
+</p>
+</div>
+<div style="margin: 10px; display: block; width: 100%; float: left">
+<p>
+5) Настройка Умной переадресации:<br />
+а) Создаем Custom Destinations:<br />
+Target: onnetassignedmanager,s,1<br />
+Return: Yes<br />
+Destination: Выбираем куда пойдет звонок при отсутствии клиента в CRM или недоступности Ответственного менеджера<br />
+<br />
+б) Открываем для редактирования файл extensions_custom.conf (в FreePBX возможно через Web).<br />
+Создаем контекст:<br />
+[onnetassignedmanager]<br />
+exten => s,1,Set(Auth_Id={{creds}}) ; Auth_Id - ключ, уникальный код который можно получить в ЛК ОнНет<br />
+exten => s,n,Set(Domain={{domain}}) ; Доменное имя CRM системы<br />
+exten => s,n,Set(RingTime=15) ; Время вызова на ответственного менеджера<br />
+exten => s,n,ExecIf($["${CALLERID(num):0:1}" = "+"]?Set(CALLERID(num)=${CALLERID(num):1}))<br />
+exten => s,n,ExecIf($[("${MOHCLASS}"!="default") & ("${MOHCLASS}"!="")]?Set(CHANNEL(musicclass)=${MOHCLASS}))<br />
+exten => s,n,Set(D_OPTIONS=m(${CHANNEL(musicclass)})Tt)<br />
+exten => s,n,NoOp(FROM_DID=${FROM_DID}) ; FROM_DID - транк, на который поступил звонок<br />
+exten => s,n,NoOp(CALLERID(num)=${CALLERID(num)})<br />
+exten => s,n,Set(TOEXT=${CURL(https://conductor.onnet.su:7443/api?phone=${CALLERID(num)}&domain=${Domain}&type=num_by_phone&auth_id=${Auth_Id})})<br />
+exten => s,n,GotoIf($["${TOEXT}"!="" & "${TOEXT}"!="no_manager"]?dst:nodst)<br />
+exten => s,n(dst),GotoIf($[${TOEXT} : "([1-9][0-9].+)"]?dialtoext:nodst)<br />
+exten => s,n(dialtoext),Dial(Local/${TOEXT}@from-internal,${RingTime},${D_OPTIONS})<br />
+exten => s,n,Return()<br />
+exten => s,n(nodst),Return()<br />
+<br />
+в) В нужном Вам месте конфигурации направляем звонок на созданный Custom Destinations<br />
+</p>
+</div>
+</div>
+</body>
+</html>

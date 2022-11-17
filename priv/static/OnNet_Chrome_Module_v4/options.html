@@ -1,0 +1,23 @@
+<html>
+    <head>
+        <title>OnNet WS and JsSIP Options</title>
+        <meta charset="UTF-8">
+    </head>
+    <body>
+        Creds: <input type="password" id="onnet_creds" value="" placeholder="Creds"><br />
+        CRM Domain: <input type="text" id="onnet_domain" value="" placeholder="Domain"><br />
+        Internal Phone Number: <input type="text" id="onnet_number" value="" placeholder="Number"><br />
+        PBX Server: <input type="text" id="pbx_server" value="" placeholder="Pbx Server"><br />
+        PBX User (Phone login): <input type="text" id="pbx_user" value="" placeholder="Pbx user"><br />
+        PBX Secret: <input type="password" id="pbx_secret" value="" placeholder="Pbx Secret"><br />
+        JsSIP Enabled: <input type="checkbox" id="onnet_jssip_enable" value="0" placeholder="JsSIP Enabled"><br />
+        WS Enabled: <input type="checkbox" id="onnet_ws_enable" value="0" placeholder="WS Enabled"><br /><br />
+        Enable Anvanced Nat Parameters: <input type="checkbox" id="onnet_advanced_nat" value="0" placeholder="Advanced_Nat"><br />
+        Autostart Work Page: <input type="checkbox" id="onnet_autostart" value="0" placeholder="AutoStart"><br />
+<!--        ClickToCall from Module: <input type="checkbox" id="onnet_c2call_js" value="0" placeholder="ClickToCall from Module"><br /> -->
+        <div id="status"></div>
+        <button id="save">Save</button><br /><br /><br />
+        <button id="jssip">Open JsSip phone Page</button><br /><br />
+    </body>
+    <script src="js/options.js"></script>
+</html>

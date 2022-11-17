@@ -1,0 +1,125 @@
+#onnet_popup {
+    position: fixed;
+    top: 10px;
+    right: 10px;
+    z-index: 9999;
+}
+
+.onnet_popup {
+    width: 300px;
+    border: solid 2px;
+    color: #000;
+    font-size:16;
+    background-color: #fff;
+//    border-color: #4cae4c;
+    border-color: green;
+    border-radius: 10px;
+    padding: 10px;
+    display:none;
+    margin-bottom: 10px;
+    z-index: 9999;
+    font-size: 16px;
+    text-align: left;
+}
+
+#onnet_popup_close {
+    color: red;
+    float: right;
+    width: 8px;
+}
+
+.onnet_btnphone:hover, .onnet_btnphone_cancel:hover, #onnet_popup_close:hover {
+    cursor: pointer;
+}
+
+.onnet_btnphone {
+    font-family: Arial;
+    font-size: 20px;
+    padding:18px 10px;
+    width: 66px;
+    background: #334e61;
+    border: 2px white solid;
+    color: white;
+    text-align: center;
+    float:left;
+    display: block
+}
+
+.onnet_btnphone_c_r {}
+
+.onnet_btnphone_l {
+    margin-left:2px;
+}
+
+#onnet_call_button {
+    width: 45px;
+    height:45px;
+    background-image: url(phone.png);
+    background-position: center center;
+    background-size: contain;
+    background-repeat: no-repeat;
+    position: fixed;
+    bottom: 30px;
+    right: 10px;
+    display: block;
+    z-index: 9999;
+}
+
+.onnet_btnphone_cancel {
+    text-align: center;
+    vertical-align:middle;
+    background-image: url(cancel_white.png);
+    background-position: top right;
+    background-size: 16px;
+    background-repeat: no-repeat;
+    width: 16px;
+    height: 16px;
+    float: right;
+}
+
+.onnet_phone_number {
+    margin-bottom:5px;
+    padding: 0;
+    width:186px;
+    text-align: center;
+    vertical-align:middle;
+    float:left;
+}
+
+#onnet_phone_number {
+    width: 100%;
+    font-size: 20px;
+    border-radius: 5px;
+    padding: 5px;
+}
+
+#onnet_phone_block {
+    opacity: 0.7;
+    box-shadow: 0 0 5px rgb(0 0 0 / 90%);
+    width:212px;
+    align:center;
+    padding:5px;
+    background-color:#424952;
+    float:right;
+    position:fixed;
+    bottom: 30px;
+    right:10px;
+    display: none;
+    z-index: 9999;
+}
+
+#onnet_btncall {
+    background-image: url(call.png);
+    background-position: center center;
+    background-size: 40px;
+    background-repeat: no-repeat;
+}
+
+.onnet_little_phone_button {
+    background-image: url(call.png);
+    background-position: center center;
+    background-size: 20px;
+    background-repeat: no-repeat;
+    width:20px;
+    height:20px;
+}
