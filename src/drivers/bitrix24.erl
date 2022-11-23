@@ -71,9 +71,9 @@ refresh_token(Domain) ->
     Answer2 = httpc:request(post, {Link1, [], "application/json", []}, [{ssl,[{verify,0}]}], []),
     Answer1 = cnd_utils:check_answer(Answer2),
     Answer = jiffy:decode(Answer1),
-    Access_Token = cnd_utils:get_value([<<"access_token">>],Answer),
-    Refresh_Token_New = cnd_utils:get_value([<<"refresh_token">>],Answer),
-    Token_Expires = cnd_utils:get_value([<<"expires">>],Answer),
+    Access_Token = cnd_utils:get_value([<<"access_token">>],Answer, <<"">>),
+    Refresh_Token_New = cnd_utils:get_value([<<"refresh_token">>],Answer, <<"">>),
+    Token_Expires = cnd_utils:get_value([<<"expires">>],Answer, <<"">>),
     Data1 = cnd_utils:set_value([Domain,<<"access_token">>],Access_Token,Data),
     Data2 = cnd_utils:set_value([Domain,<<"refresh_token">>],Refresh_Token_New,Data1),
     Data3 = cnd_utils:set_value([Domain,<<"token_expires">>],Token_Expires,Data2),
@@ -589,12 +589,12 @@ get_sources(Domain) ->
     Answer = cnd_utils:get_value([<<"result">>],jiffy:decode(Answer1)),
     case Answer of
         undefined -> case cnd_utils:get_value(<<"debug">>,Param) of
-                        1 -> lager:info("Source Error: ~p ",[]);
+                        1 -> lager:info("Source Error: ~p ",[Answer1]);
                         _ -> ok
                      end,
                      [Answer1];
         [] -> case cnd_utils:get_value(<<"debug">>,Param) of
-                1 -> lager:info("Source Blank: ~p ",[]);
+                1 -> lager:info("Source Blank: ~p ",[Answer1]);
                 _ -> ok
              end,
              [Answer1];
@@ -1118,10 +1118,12 @@ add_lead(Domain,[From,_To,Direction,Line_Name,_Line,Source,Client_Id,Client_Type
          %         {<<"CONTACT_ID">>,z_convert:to_integer(Client_Id)},
                   {<<"IS_RETURN_CUSTOMER">>,<<"N">>},
                   {<<"STATUS_ID">>,<<"New">>},
+         %         {<<"COMMENTS">>,<<" ">>},
                   {<<"STATUS_SEMANTIC_ID">>,<<"P">>},
                   {<<"ASSIGNED_BY_ID">>,z_convert:to_integer(Assign)},
                   {<<"SOURCE_ID">>,Source},
                   {<<"SOURCE_DESCRIPTION">>,Line_Name},
+         %         {<<"UF_CRM_1650629862825">>,83},
                   {<<"PHONE">>,[{[{<<"VALUE">>, From}, {<<"VALUE_TYPE">>, <<"WORK">>}]}]}]}
               },
               {<<"params">>, {[{<<"REGISTER_SONET_EVENT">>, <<"N">>}]}}]},
@@ -1224,10 +1226,14 @@ ringing(Domain,[Internal,External,CrmCreate,Type,Line,Line_Num,CrmClient,CrmClie
                         <<"no line">> -> Link2;
                         _ -> Link2 ++ "&LINE_NUMBER=" ++ z_convert:to_list(Line_Num)
                     end,
+             case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
+                1 -> lager:info("Ringing Request: ~p",[Link]);
+                _ -> ok
+             end,
              Answer2 = httpc:request(post, {Link, [], "application/json", []}, [{ssl,[{verify,0}]}], []),
              Answer = cnd_utils:check_answer(Answer2),
              Result = cnd_utils:get_value([<<"result">>],jiffy:decode(Answer)),
-             case cnd_utils:get_value(<<"debug">>,Param) of
+             case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
                 1 -> lager:info("Ringing Answer: ~p  ~p ",[Answer,Link]);
                 _ -> ok
              end,
@@ -1734,7 +1740,7 @@ get_access_token(Domain) ->
         true -> refresh_token(z_convert:to_binary(Domain)),
                 timer:sleep(1000),
                 get_access_token(Domain);
-        false -> cnd_utils:get_value([Domain,<<"access_token">>],Data)
+        false -> cnd_utils:get_value([Domain,<<"access_token">>],Data, <<"">>)
     end.
 
 -spec check_custom_user_field(any()) -> any().

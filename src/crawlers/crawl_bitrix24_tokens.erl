@@ -84,6 +84,7 @@ check_token(Domain, Data) when is_tuple(Data)->
                                                 %   case Now >= Token_Expires + 86400
             of
                 undefined -> os:system_time(second) - 10;
+                <<>> -> os:system_time(second) - 10;
                 Time -> Time
         end,
     lager:info("check_token Token_Expires: ~p ~p ~p",[Domain, Token_Expires, os:system_time(second)]),

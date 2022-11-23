@@ -93,7 +93,7 @@ init(Req, _Opts) ->
                                                                                            <<"&">>,[global]))}
               end,
     Access_Token = case A = cnd_utils:get_value([<<"AUTH_ID">>],Data_Body2) of
-                        undefined -> cnd_utils:get_value([<<"AUTH_ID">>],Data_QS);
+                        undefined -> cnd_utils:get_value([<<"AUTH_ID">>],Data_QS, <<"">>);
                         _ -> A
                     end,
     Acc_Id = case cnd_utils:get_value([<<"ACC_ID">>],Data_Body2) of
@@ -102,11 +102,11 @@ init(Req, _Opts) ->
                         AId when AId =/= <<>> -> AId
                     end,
     Refresh_Token = case R = cnd_utils:get_value([<<"REFRESH_ID">>],Data_Body2) of
-                        undefined -> cnd_utils:get_value([<<"REFRESH_ID">>],Data_QS);
+                        undefined -> cnd_utils:get_value([<<"REFRESH_ID">>],Data_QS, <<"">>);
                         _ -> R
                     end,
     Token_Expires = case TE = cnd_utils:get_value([<<"AUTH_EXPIRES">>],Data_Body2) of
-                        undefined -> cnd_utils:get_value([<<"AUTH_EXPIRES">>],Data_QS);
+                        undefined -> cnd_utils:get_value([<<"AUTH_EXPIRES">>],Data_QS, <<"">>);
                         _ -> TE
                     end,
     Domain = case cnd_utils:get_value([<<"DOMAIN">>],Data_Body2) of
