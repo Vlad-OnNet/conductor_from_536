@@ -29,7 +29,7 @@ start_link() ->
 
 -spec init(any()) -> any().
 init([]) ->
-    erlang:send_after(5 * ?MILLISECONDS_IN_SECOND, self(), 'crawl_clients'),
+    erlang:send_after(600 * ?MILLISECONDS_IN_SECOND, self(), 'crawl_clients'),
                                                 %    self() ! 'crawl_clients',
     {'ok', #state{}}.
 

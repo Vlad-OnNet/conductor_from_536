@@ -29,7 +29,7 @@ start_link() ->
 
 -spec init(any()) -> any().
 init([]) ->
-    erlang:send_after(5 * ?MILLISECONDS_IN_SECOND, self(), 'crawl_clients'),
+    erlang:send_after(60 * ?MILLISECONDS_IN_SECOND, self(), 'crawl_clients'),
                                                 %    self() ! 'crawl_clients',
     {'ok', #state{}}.
 
@@ -53,16 +53,16 @@ handle_info('crawl_clients', State) ->
                         D -> D
                       end,
             lists:map(fun([Domain]) ->
-                              stats:stats_sync_update(Domain)
+                              stats:stats_status_requests(Domain)
                       end
                      ,Clients
                      );
         _ ->
-            [stats:stats_sync_update(Domain)
+            [stats:stats_status_requests(Domain)
               || Domain <- zconductor_util:get_enabled_client_fields_by_kv(<<"driver">>, <<"stats">>, <<"domain">>)
             ]
     end,
-    erlang:send_after(5 * ?MILLISECONDS_IN_SECOND, self(), 'crawl_clients'),
+    erlang:send_after(60 * ?MILLISECONDS_IN_SECOND, self(), 'crawl_clients'),
     {'noreply', State};
 handle_info(_Info, State) ->
     lager:debug("unhandled msg: ~p", [_Info]),

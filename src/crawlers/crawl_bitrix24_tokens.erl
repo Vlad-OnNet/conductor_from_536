@@ -47,12 +47,12 @@ handle_info('crawl_tokens', State) ->
         'false' ->
             Clients = sql:sql(get,<<"clients">>,"domain","enabled=1 and driver = \"bitrix24\""),
             lists:map(fun([Domain]) ->
-                              check_token(Domain, crmflow:get_client_js(Domain))
+                              check_token(Domain, cnd_utils:get_client_js(Domain))
                       end
                      ,Clients
                      );
         _ ->
-            [check_token(Domain, crmflow:get_client_js(Domain))
+            [check_token(Domain, cnd_utils:get_client_js(Domain))
               || Domain <- zconductor_util:get_enabled_client_fields_by_kv(<<"driver">>, <<"bitrix24">>, <<"domain">>)
             ]
     end,

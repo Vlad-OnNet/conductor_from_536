@@ -7,6 +7,7 @@
 -export([queuestatus/2
         ,queuesummary/2
         ,coreshowchannels/2
+        ,extensionstatelist/2
         ]).
 
 -spec queuestatus(any(), any()) -> any().
@@ -31,23 +32,33 @@ queuestatus(Server,Data) ->
                     _ -> Acc
                 end
             end, {[]}, Data),
-    {[Stat|_]} = Status,
-    {Queue1,_} = Stat,
-    ActionId = cnd_utils:get_value([Queue1,<<"QueueParams">>,<<"actionid">>],{[Stat]}),
-  %  lager:info("Summary: ~p",[Status]),
-    Match = [{#servers{ip = z_convert:to_binary(Server)
-                      ,domain = '$1'
-                      ,_='_'
-                      },[],['$$']}],
-    [[Domain]] = ets:select(servers,Match),
-    Jobj = #erlami{id = ActionId
-                    ,resp = Status
-                    },
-    ets:insert_new(z_convert:to_atom(Domain), Jobj),
-    spawn('ws_server_handler','send_to_ws',[Server,queuestatus,Status]).
+    case Status of
+        {[Stat|_]} ->
+            {Queue1,_} = Stat,
+            ActionId = cnd_utils:get_value([Queue1,<<"QueueParams">>,<<"actionid">>],{[Stat]}),
+         %   lager:info("QueueStatus: ~p",[ActionId]),
+            spawn('ws_server_handler','send_to_ws_stat',[Server,queuestatus,Status]),
+            case ActionId of
+                undefined -> ok;
+                <<>> -> ok;
+                _ -> Match = [{#servers{ip = z_convert:to_binary(Server)
+                                ,domain = '$1'
+                                ,_='_'
+                                },[],['$$']}],
+                    [[Domain]] = ets:select(servers,Match),
+                    Jobj = #erlami{id = ActionId
+                                    ,resp = Status
+                                   },
+                    ets:insert_new(z_convert:to_atom(Domain), Jobj),
+                    timer:sleep(5000),
+                    ets:delete(z_convert:to_atom(Domain),ActionId)
+            end;
+        _ -> lager:info("QueueStatus Error: ~p ~p",[Server,Data])
+    end.
 
 -spec queuesummary(any(), any()) -> any().
 queuesummary(Server,Data) ->
+%    lager:info("QueueSummary: ~p",[Data]),
     Status = lists:foldr(fun(X,Acc) ->
                 Queue = cnd_utils:get_value(<<"queue">>,X),
                 Event = cnd_utils:get_value(<<"event">>,X),
@@ -59,14 +70,22 @@ queuesummary(Server,Data) ->
                     _ -> Acc
                 end
             end, {[]}, Data),
-    spawn('ws_server_handler','send_to_ws',[Server,queuesummary,Status]),
+    spawn('ws_server_handler','send_to_ws_stat',[Server,queuesummary,Status]),
     Status.
     
 -spec coreshowchannels(any(), any()) -> any().
 coreshowchannels(Server,Status) ->
-    lager:info("coreshowchannels: ~p",[Server]),
-    lists:map(fun(X) -> 
-        lager:info("~p",[X])
-    end, Status),
-    spawn('ws_server_handler','send_to_ws',[Server,coreshowchannels,Status]).
+  %  lager:info("coreshowchannels: ~p",[Server]),
+  %  lists:map(fun(X) -> 
+  %      lager:info("~p",[X])
+  %  end, Status),
+    spawn('ws_server_handler','send_to_ws_stat',[Server,coreshowchannels,Status]).
+
+-spec extensionstatelist(any(), any()) -> any().
+extensionstatelist(Server,Status) ->
+%    lager:info("extensionstatelist: ~p",[Server]),
+%    lists:map(fun(X) -> 
+%        lager:info("~p",[X])
+%    end, Status),
+    spawn('ws_server_handler','send_to_ws_stat',[Server,extensionstatelist,Status]).
 

@@ -58,14 +58,18 @@ Debug_erlami_unknown: <input name="debug_erlami_unknown" type="checkbox" {{debug
         <td>Менеджер</td>
         <td>Внутренний номер</td>
         <td>Мобильный номер</td>
+        <td>Транспорт</td>
         <td>Показывать стандартное уведомление</td>
+        <td>Звонить сначала клиенту</td>
     </tr>
 {% for manager in managers %}
     <tr>
             <td>{{manager.name}}</td>
             <td><input name="manager_phone_{{manager.id}}" type="text" value="{{manager.phone}}" disabled></td>
             <td><input name="manager_mobile_{{manager.id}}" type="text" value="{{manager.mobile}}" disabled></td>
+            <td><input name="manager_transport_{{manager.id}}" type="text" value="{{manager.transport}}" disabled></td>
             <td><input name="manager_show_{{manager.id}}" type="checkbox" {{manager.show}} disabled></td>
+            <td><input name="manager_c2callreverse_{{manager.id}}" type="checkbox" {{manager.c2callreverse}} disabled></td>
     </tr>
 {% endfor %}
 </table>

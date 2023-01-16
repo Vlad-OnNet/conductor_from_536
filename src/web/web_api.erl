@@ -43,7 +43,7 @@ init(Req, _Opts) ->
            end,
 %    Header = maps:get(headers, Req),
 %    [_,Origin] = binary:split(maps:get(<<"origin">>, Header),<<"//">>),
-    Param = crmflow:get_client_parameters(Domain),
+    Param = cnd_utils:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
         1 -> lager:info("Post QS: ~p ~p",[<<"init">>,QS]),
              lager:info("Post Body: ~p ~p",[<<"init">>,Body]),
@@ -122,7 +122,7 @@ wait_answer(Domain,ActionId,Count) ->
     end.
 
 type(<<"num_by_phone">>,Domain,Qs,_Body,Driver) ->
-    Param = crmflow:get_client_parameters(Domain),
+    Param = cnd_utils:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
         1 -> lager:info("Num_By_Phone: ~p ~p ~p ~p",[<<"type_num_by_phone">>,Domain,Qs,Driver]);
         _ -> ok
@@ -134,7 +134,7 @@ type(<<"num_by_phone">>,Domain,Qs,_Body,Driver) ->
         User_Phone -> User_Phone
     end;
 type(<<"num_reverse_by_phone">>,Domain,Qs,_Body,Driver) ->
-    Param = crmflow:get_client_parameters(Domain),
+    Param = cnd_utils:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
         1 -> lager:info("Num_By_Phone: ~p ~p ~p ~p",[<<"type_num_reverse_by_phone">>,Domain,Qs,Driver]);
         _ -> ok
@@ -146,7 +146,7 @@ type(<<"num_reverse_by_phone">>,Domain,Qs,_Body,Driver) ->
                 undefined -> [];
                 Q -> [{"queue",z_convert:to_list(Q)}]
             end,
-    Client_Js = crmflow:get_client_js(Domain),
+    Client_Js = cnd_utils:get_client_js(Domain),
     Pbx_server = cnd_utils:get_value([Domain,<<"pbx_server">>],Client_Js),
     %lager:info("Web_Api: ~p ~p",[Pbx_server,Queue]),
     ActionId = erlami_handler:send_custom_command(Pbx_server,<<"queuestatus">>,Queue),
@@ -250,7 +250,23 @@ type(<<"get_managers">>,Domain,_Qs,_Body,_Driver) ->
     case Managers of
         [] -> <<>>;
         _ -> New = lists:map(fun(X) -> [X1] = X,
-                                       [A1,A2,_A3,A4,A5|_] = X1,
+                                       [A11,A21,_A3,A41,A51|_] = X1,
+                                       A1 = case is_binary(A11) of
+                                                false -> <<>>;
+                                                true -> A11
+                                            end,
+                                       A2 = case is_binary(A21) of
+                                                false -> <<>>;
+                                                true -> A21
+                                            end,
+                                       A4 = case is_binary(A41) of
+                                                false -> <<>>;
+                                                true -> A41
+                                            end,
+                                       A5 = case is_binary(A51) of
+                                                false -> <<>>;
+                                                true -> A51
+                                            end,
                                        [<<A1/binary, " "/utf8, A2/binary>>,A4,A5]
                              end, Managers),
              jiffy:encode(lists:filter(fun(X) -> [_,_,X1] = X,

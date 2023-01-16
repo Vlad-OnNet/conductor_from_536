@@ -15,7 +15,7 @@
         ,get_clientfield_by_field/3
         ,update_clientfield_by_field/4
         ,add_client_doc/7
-        ,add_manager_doc/4
+        ,add_manager_doc/8
         ,get_manager_doc/2
         ,get_manager_docs/1
         ,update_manager_kv/4
@@ -133,7 +133,8 @@ get_enabled_client_fields_by_kv(KeyName, KeyValue, FieldName) ->
 get_clientfield_by_field(KeyName, KeyValue, FieldName) ->
     case
         [kz_json:get_value(FieldName, ClientJObj)
-          || ClientJObj <- zconductor_util:enabled_clients_docs()
+      %    || ClientJObj <- zconductor_util:enabled_clients_docs()
+          || ClientJObj <- zconductor_util:clients_docs()
          ,kz_json:get_value(KeyName, ClientJObj) == z_convert:to_binary(KeyValue)
         ]
     of
@@ -206,6 +207,9 @@ add_client_doc(Domain, Date_Install, Driver, KazooAccountId, Access_Token, Refre
               ,{<<"originate_context">>, <<"from-internal">>}
               ,{<<"disabled_cause">>, <<"No">>}
               ,{<<"rec_port">>, 443}
+              ,{<<"def_number">>, <<"">>}
+              ,{<<"request_url">>, <<"">>}
+              ,{<<"prefix">>, <<"">>}
               ,{<<"rec_proto">>, <<"https">>}
               ,{<<"callfromsite_number">>, <<"">>}
               ,{<<"parameters">>, kz_json:from_list(Parametres)}
@@ -220,12 +224,28 @@ add_client_doc(Domain, Date_Install, Driver, KazooAccountId, Access_Token, Refre
                          ,kz_datamgr:get_uuid()
                          ,UpdateOptions).
 
--spec add_manager_doc(kz_term:ne_binary(), kz_term:ne_binary(), kz_term:ne_binary(), kz_term:ne_binary()) -> any().
-add_manager_doc(Domain, ManagerId, ManagerPhone, Mobile) ->
+-spec add_manager_doc(kz_term:ne_binary(), kz_term:ne_binary(), kz_term:ne_binary(), kz_term:ne_binary(),
+                      kz_term:ne_binary(), kz_term:ne_binary(), kz_term:ne_binary(), kz_term:ne_binary()) -> any().
+add_manager_doc(Domain, ManagerId, ManagerPhone, Mobile,Name,Last_Name,Email,Office) ->
     Creates = [{<<"domain">>, Domain}
               ,{<<"manager_id">>, ManagerId}
+              ,{<<"active">>, 1}
               ,{<<"manager_phone">>, ManagerPhone}
               ,{<<"mobile">>, Mobile}
+              ,{<<"username">>, <<>>}
+              ,{<<"token">>, <<>>}
+              ,{<<"expire">>, kz_time:current_tstamp()}
+              ,{<<"name">>, Name}
+              ,{<<"last_name">>, Last_Name}
+              ,{<<"email">>, Email}
+              ,{<<"office_name">>, Office}
+              ,{<<"parameters">>, {[{show_notice,1},
+                                    {c2call_reverse,0},
+                                    {transport,<<"sip">>},
+                                    {numbers,<<>>},
+                                    {queues,<<>>}
+                                   ]}
+               }
               ,{<<"pvt_created">>, kz_time:current_tstamp()}
               ,{<<"pvt_type">>, <<"manager">>}
               ],
@@ -258,6 +278,8 @@ get_manager_doc(Domain, ManagerId) ->
                 [kz_json:get_value(<<"doc">>, JObj) || JObj <- JObjs
                 ,kz_json:get_value([<<"doc">>,<<"domain">>], JObj) == Domain
                 ,kz_json:get_value([<<"doc">>,<<"manager_id">>], JObj) == ManagerId
+                orelse
+                kz_json:get_value([<<"doc">>,<<"username">>], JObj) == ManagerId
                 ]
             of
                 [Manager] -> Manager;

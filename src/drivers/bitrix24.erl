@@ -58,12 +58,12 @@ init(Req, _Opts) ->
 
 -spec refresh_token(any()) -> any().
 refresh_token(Domain) ->
-    Param = crmflow:get_client_parameters(Domain),
+    Param = cnd_utils:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
         1 -> lager:info("refresh_token: ~p ",[Domain]);
         _ -> ok
     end,
-    Data = crmflow:get_client_js(Domain),
+    Data = cnd_utils:get_client_js(Domain),
     Refresh_Token = cnd_utils:get_value([Domain,<<"refresh_token">>],Data),
     Link1 = "https://oauth.bitrix.info/oauth/token/?client_id=" ++ ?APP_ID
             ++ "&grant_type=refresh_token&client_secret=" ++ ?APP_SECRET_CODE
@@ -77,6 +77,7 @@ refresh_token(Domain) ->
     Data1 = cnd_utils:set_value([Domain,<<"access_token">>],Access_Token,Data),
     Data2 = cnd_utils:set_value([Domain,<<"refresh_token">>],Refresh_Token_New,Data1),
     Data3 = cnd_utils:set_value([Domain,<<"token_expires">>],Token_Expires,Data2),
+    lager:info("Access Token Data: ~p ~p ~p",[Access_Token,Refresh_Token_New,Token_Expires]),
     case Access_Token =/= "" andalso Access_Token =/= undefined  of
         true ->
             case os:getenv("KAZOO_NODE") of
@@ -91,15 +92,15 @@ refresh_token(Domain) ->
                     zconductor_util:update_clientfield_by_field(<<"domain">>
                                                                ,Domain
                                                                ,<<"access_token">>
-                                                               ,z_convert:to_list(Access_Token)),
+                                                               ,Access_Token),
                     zconductor_util:update_clientfield_by_field(<<"domain">>
                                                                ,Domain
                                                                ,<<"refresh_token">>
-                                                               ,z_convert:to_list(Refresh_Token_New)),
+                                                               ,Refresh_Token_New),
                     zconductor_util:update_clientfield_by_field(<<"domain">>
                                                                ,Domain
-                                                               ,<<"refresh_token">>
-                                                               ,z_convert:to_list(Token_Expires))
+                                                               ,<<"token_expires">>
+                                                               ,Token_Expires)
             end;
         false -> ok %, lager:info("Access Token: ~p ",[Access_Token])
     end,
@@ -114,7 +115,7 @@ check_token(Domain,[]) ->
 check_token(undefined) ->
    ok;
 check_token(Domain) ->
-    Data = crmflow:get_client_js(Domain),
+    Data = cnd_utils:get_client_js(Domain),
     Token_Expires = cnd_utils:get_value([Domain,<<"token_expires">>],Data),
     Now = os:system_time(second),
     case Now >= Token_Expires of
@@ -125,7 +126,7 @@ check_token(Domain) ->
 -spec get_offices(any()) -> any().
 get_offices(Domain) ->
     Access_Token = get_access_token(Domain),
-    Param = crmflow:get_client_parameters(Domain),
+    Param = cnd_utils:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
         1 -> lager:info("~p ",[<<"get_offices">>]);
         _ -> ok
@@ -174,7 +175,7 @@ get_offices(Domain) ->
 
 -spec user_update_phone(any(), any()) -> any().
 user_update_phone(Domain,[Id,Phone,Mobile]) ->
-    Param = crmflow:get_client_parameters(Domain),
+    Param = cnd_utils:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
         1 -> lager:info("~p  ~p ",[<<"user_update_phone">>,[Id,Phone,Mobile]]);
         _ -> ok
@@ -198,6 +199,10 @@ user_update_phone(Domain,[Id,Phone,Mobile]) ->
                     false -> <<>>
                  end,
             Full_Link = <<Phone_Link/binary, Mobile_Link/binary>>,
+            case cnd_utils:get_value(<<"debug">>,Param) of
+                        1 -> lager:info("Full_Link User Change: ~p ~p",[Full_Link, Old_Phone]);
+                        _ -> ok
+                    end,
             case Full_Link of
                 <<>> -> number_no_change;
                 _ -> Access_Token = get_access_token(Domain),
@@ -218,7 +223,7 @@ user_update_phone(Domain,[Id,Phone,Mobile]) ->
     
 -spec get_users(any()) -> any().
 get_users(Domain) ->
-    Param = crmflow:get_client_parameters(Domain),
+    Param = cnd_utils:get_client_parameters(Domain),
     Match = [{#drivers{type = <<"user">>
                        ,id = '$1'
                        ,_='_'
@@ -240,7 +245,7 @@ get_users(Domain) ->
 -spec get_users(any(), any(), any()) -> any().
 get_users(Domain,Start,Ids) ->
     Access_Token = get_access_token(Domain),
-    Param = crmflow:get_client_parameters(Domain),
+    Param = cnd_utils:get_client_parameters(Domain),
     Link = "https://" ++ z_convert:to_list(Domain)
          ++ "/rest/user.get.json?access_token=" ++ z_convert:to_list(Access_Token)
          ++ "&start=" ++ z_convert:to_list(Start),
@@ -269,6 +274,14 @@ get_users(Domain,Start,Ids) ->
                 case Active of
                     true -> 
                         Req_Phone = cnd_utils:get_value([<<"UF_PHONE_INNER">>],X),
+                        Email = cnd_utils:get_value([<<"EMAIL">>],X),
+                        Req_Dep = case cnd_utils:get_value([<<"UF_DEPARTMENT">>],X) of
+                            [Req_Dep1|_] -> z_convert:to_binary(Req_Dep1);
+                            _ -> <<>>
+                        end,
+                        Office_Name = crmflow:get_office(Domain,Req_Dep),
+                        Name = cnd_utils:get_value([<<"NAME">>],X),
+                        Last_Name = cnd_utils:get_value([<<"LAST_NAME">>],X),
                         Req_Phone_Mobile = case is_binary(cnd_utils:get_value([<<"PERSONAL_MOBILE">>],X)) of
                             true -> binary:replace(binary:replace(binary:replace(binary:replace(binary:replace(cnd_utils:get_value([<<"PERSONAL_MOBILE">>],X),
                                                                 <<"+">>,<<>>),
@@ -279,38 +292,30 @@ get_users(Domain,Start,Ids) ->
                             false -> <<>>
                         end,
                         Req_Phone_Local = cnd_utils:get_value([<<"PERSONAL_PHONE">>],X),
-                        Req_Dep = case cnd_utils:get_value([<<"UF_DEPARTMENT">>],X) of
-                            [Req_Dep1|_] -> z_convert:to_binary(Req_Dep1);
-                            _ -> <<>>
-                        end,
-                        Manager =
-                            case os:getenv("KAZOO_NODE") of
-                                'false' ->
-                                    sql:sql(get,managers,"token,parameters,manager_phone,mobile","domain = \""
-                                        ++ z_convert:to_list(Domain) ++ "\" and manager_id = \""
-                                        ++ z_convert:to_list(cnd_utils:get_value([<<"ID">>],X)) ++ "\"");
-                                _ ->
-                                    case zconductor_util:get_manager_doc(Domain, cnd_utils:get_value([<<"ID">>],X)) of
-                                        'undefined' -> 
-                                            [];
-                                        Doc ->
-                                            [[kz_json:get_value(<<"token">>, Doc)
-                                             ,kz_json:get_value(<<"parameters">>, Doc)
-                                             ,kz_json:get_value(<<"manager_phone">>, Doc)
-                                             ,kz_json:get_value(<<"mobile">>, Doc)
-                                            ]]
-                                    end
-                            end,
+                        Manager = case cnd_utils:get_manager_js(Domain,cnd_utils:get_value([<<"ID">>],X))of
+                                    [] -> [];
+                                    Js -> [[cnd_utils:get_value([<<"token">>],Js)
+                                           ,cnd_utils:get_value([<<"expire">>],Js)
+                                           ,cnd_utils:get_value([<<"manager_phone">>],Js)
+                                           ,cnd_utils:get_value([<<"mobile">>],Js)
+                                           ,cnd_utils:get_value([<<"username">>],Js)
+                                           ,cnd_utils:get_value([<<"name">>],Js)
+                                           ,cnd_utils:get_value([<<"last_name">>],Js)
+                                           ,cnd_utils:get_value([<<"email">>],Js)
+                                           ,cnd_utils:get_value([<<"office_name">>],Js)
+                                           ,cnd_utils:get_value([<<"parameters">>],Js)
+                                          ]]
+                                  end,
                         case Manager of
                             [] -> 
                                 case crmflow:get_user_by_id(Domain,cnd_utils:get_value([<<"ID">>],X)) of
                                     {<<"-1">>,<<"no_user">>} ->
                                         Jobj = #drivers{id = cnd_utils:get_value([<<"ID">>],X)
                                                 ,type = <<"user">>
-                                                ,active = cnd_utils:get_value([<<"ACTIVE">>],X)
-                                                ,email = cnd_utils:get_value([<<"EMAIL">>],X)
-                                                ,name = cnd_utils:get_value([<<"NAME">>],X)
-                                                ,last_name = cnd_utils:get_value([<<"LAST_NAME">>],X)
+                                                ,active = Active
+                                                ,email = Email
+                                                ,name = Name
+                                                ,last_name = Last_Name
                                                 ,work_company = cnd_utils:get_value([<<"WORK_COMPANY">>],X)
                                                 ,work_position = cnd_utils:get_value([<<"WORK_POSITION">>],X)
                                                 ,work_phone = cnd_utils:get_value([<<"WORK_PHONE">>],X)
@@ -320,22 +325,40 @@ get_users(Domain,Start,Ids) ->
                                                 ,phone_mobile = Req_Phone_Mobile
                                                 ,phone = Req_Phone_Local
                                                 ,token = <<>>
-                                                ,parameters = jiffy:encode({[{show_notice,1},{c2cal_revers,0}]})
+                                                ,expire = <<>>
+                                                ,username = <<>>
+                                                ,parameters = jiffy:encode({[
+                                                    {<<"show_notice">>, 1},
+                                                    {<<"c2call_reverse">>, 0},
+                                                    {<<"transport">>,<<"sip">>},
+                                                    {<<"numbers">>,<<"">>},
+                                                    {<<"queues">>,<<"">>}
+                                                    ]})
                                         },
                                         ets:insert_new(z_convert:to_atom(Domain), Jobj);
-                                    _ -> Props = [{#drivers.active, cnd_utils:get_value([<<"ACTIVE">>],X)}
+                                    _ -> Props = [{#drivers.active, Active}
                                                 ,{#drivers.type, <<"user">>}
-                                                ,{#drivers.email, cnd_utils:get_value([<<"EMAIL">>],X)}
-                                                ,{#drivers.name, cnd_utils:get_value([<<"NAME">>],X)}
-                                                ,{#drivers.last_name, cnd_utils:get_value([<<"LAST_NAME">>],X)}
+                                                ,{#drivers.email, Email}
+                                                ,{#drivers.name, Name}
+                                                ,{#drivers.username, <<>>}
+                                                ,{#drivers.last_name, Last_Name}
                                                 ,{#drivers.work_company, cnd_utils:get_value([<<"WORK_COMPANY">>],X)}
                                                 ,{#drivers.work_position, cnd_utils:get_value([<<"WORK_POSITION">>],X)}
                                                 ,{#drivers.work_phone, cnd_utils:get_value([<<"WORK_PHONE">>],X)}
                                                 ,{#drivers.office_id, Req_Dep}
-                                                ,{#drivers.office_name, crmflow:get_office(Domain,Req_Dep)}
+                                                ,{#drivers.office_name, Office_Name}
                                                 ,{#drivers.ip_internal_number, Req_Phone}
                                                 ,{#drivers.phone_mobile, Req_Phone_Mobile}
                                                 ,{#drivers.phone, Req_Phone_Local}
+                                                ,{#drivers.parameters, jiffy:encode({[
+                                                    {<<"show_notice">>, 1},
+                                                    {<<"c2call_reverse">>, 0},
+                                                    {<<"transport">>,<<"sip">>},
+                                                    {<<"numbers">>,<<"">>},
+                                                    {<<"queues">>,<<"">>}
+                                                    ]})}
+                                                ,{#drivers.token, <<>>}
+                                                ,{#drivers.expire, <<>>}
                                                 ],
                                         ets:update_element(z_convert:to_atom(Domain), cnd_utils:get_value([<<"ID">>],X), Props)
                                 end,
@@ -347,69 +370,153 @@ get_users(Domain,Start,Ids) ->
                                                 Data = "\"" ++ z_convert:to_list(Domain) ++ "\", "
                                                     ++ z_convert:to_list(cnd_utils:get_value([<<"ID">>],X))
                                                     ++ ", \"" ++ z_convert:to_list(Phone) ++ "\""
+                                                    ++ ", \"" ++ z_convert:to_list(Name) ++ "\""
+                                                    ++ ", \"" ++ z_convert:to_list(Last_Name) ++ "\""
+                                                    ++ ", \"" ++ z_convert:to_list(Email) ++ "\""
+                                                    ++ ", \"" ++ z_convert:to_list(Office_Name) ++ "\""
                                                     ++ ", \"" ++ z_convert:to_list(Req_Phone_Mobile) ++ "\"",
-                                                sql:sql(add,managers,"domain,manager_id,manager_phone,mobile",Data);
+                                                sql:sql(add,managers,"domain,
+                                                                      manager_id,
+                                                                      manager_phone,
+                                                                      name,
+                                                                      last_name,
+                                                                      email,
+                                                                      office_name,
+                                                                      mobile",Data);
                                             _ ->
                                                 zconductor_util:add_manager_doc(Domain
                                                                                ,cnd_utils:get_value([<<"ID">>],X)
                                                                                ,Phone
-                                                                               ,Req_Phone_Mobile)
+                                                                               ,Req_Phone_Mobile
+                                                                               ,Name
+                                                                               ,Last_Name
+                                                                               ,Email
+                                                                               ,Office_Name)
                                         end
                                 end;
-                            [[Token,Parameters,M_Phone,Mobile]] -> 
+                            [[Token,Expire,M_Phone,Mobile,Username,NameM,Last_NameM,EmailM,Office_NameM,Parameters]] ->
+                                Name1 = case Name of
+                                            <<>> -> NameM;
+                                            _ -> Name
+                                        end,
+                                Last_Name1 = case Last_Name of
+                                            <<>> -> Last_NameM;
+                                            _ -> Last_Name
+                                        end,
+                                Email1 = case Email of
+                                            <<>> -> EmailM;
+                                            _ -> Email
+                                        end,
+                                Office_Name1 = case Office_Name of
+                                            <<>> -> Office_NameM;
+                                            _ -> Office_Name
+                                        end,
                                 case crmflow:get_user_by_id(Domain,cnd_utils:get_value([<<"ID">>],X)) of
                                     {<<"-1">>,<<"no_user">>} ->
                                         Record = #drivers{id = cnd_utils:get_value([<<"ID">>],X)
                                                 ,type = <<"user">>
-                                                ,active = cnd_utils:get_value([<<"ACTIVE">>],X)
-                                                ,email = cnd_utils:get_value([<<"EMAIL">>],X)
-                                                ,name = cnd_utils:get_value([<<"NAME">>],X)
-                                                ,last_name = cnd_utils:get_value([<<"LAST_NAME">>],X)
+                                                ,active = Active
+                                                ,email = Email1
+                                                ,name = Name1
+                                                ,last_name = Last_Name1
                                                 ,work_company = cnd_utils:get_value([<<"WORK_COMPANY">>],X)
                                                 ,work_position = cnd_utils:get_value([<<"WORK_POSITION">>],X)
                                                 ,work_phone = cnd_utils:get_value([<<"WORK_PHONE">>],X)
                                                 ,office_id = Req_Dep
-                                                ,office_name = crmflow:get_office(Domain,Req_Dep)
+                                                ,office_name = Office_Name1
                                                 ,ip_internal_number = Req_Phone
                                                 ,phone_mobile = Req_Phone_Mobile
                                                 ,phone = Req_Phone_Local
                                                 ,token = Token
+                                                ,expire = Expire
+                                                ,username = Username
                                                 ,parameters = Parameters
                                         },
                                         ets:insert_new(z_convert:to_atom(Domain), Record);
-                                    _ -> Props = [{#drivers.active, cnd_utils:get_value([<<"ACTIVE">>],X)}
+                                    _ -> Props = [{#drivers.active, Active}
                                                 ,{#drivers.type, <<"user">>}
-                                                ,{#drivers.email, cnd_utils:get_value([<<"EMAIL">>],X)}
-                                                ,{#drivers.name, cnd_utils:get_value([<<"NAME">>],X)}
-                                                ,{#drivers.last_name, cnd_utils:get_value([<<"LAST_NAME">>],X)}
+                                                ,{#drivers.email, Email1}
+                                                ,{#drivers.name, Name1}
+                                                ,{#drivers.last_name, Last_Name1}
                                                 ,{#drivers.work_company, cnd_utils:get_value([<<"WORK_COMPANY">>],X)}
                                                 ,{#drivers.work_position, cnd_utils:get_value([<<"WORK_POSITION">>],X)}
                                                 ,{#drivers.work_phone, cnd_utils:get_value([<<"WORK_PHONE">>],X)}
                                                 ,{#drivers.office_id, Req_Dep}
-                                                ,{#drivers.office_name, crmflow:get_office(Domain,Req_Dep)}
+                                                ,{#drivers.office_name, Office_Name1}
                                                 ,{#drivers.ip_internal_number, Req_Phone}
                                             %    ,{#drivers.phone_mobile, Req_Phone_Mobile}
                                                 ,{#drivers.phone_mobile, Mobile}
                                                 ,{#drivers.phone, Req_Phone_Local}
+                                                ,{#drivers.token, Token}
+                                                ,{#drivers.expire, Expire}
                                                 ,{#drivers.parameters, Parameters}
                                                 ],
                                         ets:update_element(z_convert:to_atom(Domain), cnd_utils:get_value([<<"ID">>],X), Props)
                                 end,
                                 case Req_Phone of
-                                    <<>> -> ok;
-                                    Phone when Req_Phone =/= M_Phone ->
+                                    Phone when (Req_Phone =/= <<>> andalso Req_Phone =/= M_Phone)
+                                        orelse (Req_Phone_Mobile =/= <<>> andalso Req_Phone_Mobile =/= Mobile)
+                                        orelse (Name =/= <<>> andalso Name =/= NameM)
+                                        orelse (Last_Name =/= <<>> andalso Last_Name =/= Last_NameM)
+                                        orelse (Email =/= <<>> andalso Email =/= EmailM)
+                                        orelse (Office_Name =/= <<>> andalso Office_Name =/= Office_NameM)
+                                        ->
                                         case os:getenv("KAZOO_NODE") of
                                             'false' ->
-                                                sql:sql(update,managers,"manager_phone = \""
-                                                    ++ z_convert:to_list(Phone) ++ "\"",
+                                                sql:sql(update,managers,
+                                                    "manager_phone = \"" ++ z_convert:to_list(Phone) 
+                                                    ++ "\", mobile = \""  ++ z_convert:to_list(Req_Phone_Mobile)
+                                                    ++ "\", name = \""  ++ z_convert:to_list(Name)
+                                                    ++ "\", last_name = \""  ++ z_convert:to_list(Last_Name)
+                                                    ++ "\", email = \""  ++ z_convert:to_list(Email)
+                                                    ++ "\", office_name = \""  ++ z_convert:to_list(Office_Name)
+                                                    ++ "\"",
                                                     "domain = \"" ++  z_convert:to_list(Domain)
                                                     ++ "\" and manager_id = \""
                                                     ++ z_convert:to_list(cnd_utils:get_value([<<"ID">>],X)) ++ "\"");
                                             _ ->
-                                                zconductor_util:update_manager_kv(Domain
-                                                                                 ,cnd_utils:get_value([<<"ID">>],X)
-                                                                                 ,<<"manager_phone">>
-                                                                                 ,Phone)
+                                                case Req_Phone =/= <<>> andalso Req_Phone =/= M_Phone of
+                                                    true -> zconductor_util:update_manager_kv(Domain
+                                                                ,cnd_utils:get_value([<<"ID">>],X)
+                                                                ,<<"manager_phone">>
+                                                                ,Phone);
+                                                    false -> ok
+                                                end,
+                                                case Req_Phone_Mobile =/= <<>> andalso Req_Phone_Mobile =/= Mobile of
+                                                    true -> zconductor_util:update_manager_kv(Domain
+                                                                ,cnd_utils:get_value([<<"ID">>],X)
+                                                                ,<<"mobile">>
+                                                                ,Req_Phone_Mobile);
+                                                    false -> ok
+                                                end,
+                                                case Name =/= <<>> andalso Name =/= NameM of
+                                                    true -> zconductor_util:update_manager_kv(Domain
+                                                                ,cnd_utils:get_value([<<"ID">>],X)
+                                                                ,<<"name">>
+                                                                ,Name);
+                                                    false -> ok
+                                                end,
+                                                case Last_Name =/= <<>> andalso Last_Name =/= Last_NameM of
+                                                    true -> zconductor_util:update_manager_kv(Domain
+                                                                ,cnd_utils:get_value([<<"ID">>],X)
+                                                                ,<<"last_name">>
+                                                                ,Last_Name);
+                                                    false -> ok
+                                                end,
+                                                case Email =/= <<>> andalso Email =/= EmailM of
+                                                    true -> zconductor_util:update_manager_kv(Domain
+                                                                ,cnd_utils:get_value([<<"ID">>],X)
+                                                                ,<<"email">>
+                                                                ,Email);
+                                                    false -> ok
+                                                end,
+                                                case Office_Name =/= <<>> andalso Office_Name =/= Office_NameM of
+                                                    true -> zconductor_util:update_manager_kv(Domain
+                                                                ,cnd_utils:get_value([<<"ID">>],X)
+                                                                ,<<"office_name">>
+                                                                ,Office_Name);
+                                                    false -> ok
+                                                end
                                         end;
                                     _ -> ok
                                 end
@@ -419,24 +526,18 @@ get_users(Domain,Start,Ids) ->
                                 {<<"-1">>,<<"no_user">>} -> ok;
                                 _ ->
                                     ets:delete(z_convert:to_atom(Domain), cnd_utils:get_value([<<"ID">>],X)),
-                         %Manager = sql:sql(get,managers,"manager_phone","domain = \""
-                         %           ++ z_convert:to_list(Domain) ++ "\" and manager_id = \""
-                          %          ++ z_convert:to_list(cnd_utils:get_value([<<"ID">>],X)) ++ "\""),
-                         %case Manager of
-                         %    [] -> ok;
-                         %    _ -> 
-                                   case os:getenv("KAZOO_NODE") of
-                                       'false' ->
-                                           sql:sql(update,managers,"active = 0",
+                                    case os:getenv("KAZOO_NODE") of
+                                        'false' ->
+                                            sql:sql(update,managers,"active = 0",
                                                    "domain = \"" ++  z_convert:to_list(Domain)
                                                    ++ "\" and manager_id = \""
                                                    ++ z_convert:to_list(cnd_utils:get_value([<<"ID">>],X)) ++ "\"");
-                                       _ ->
-                                           zconductor_util:update_manager_kv(Domain
-                                                                            ,cnd_utils:get_value([<<"ID">>],X)
-                                                                            ,<<"active">>
-                                                                            ,0)
-                                   end
+                                        _ ->
+                                            zconductor_util:update_manager_kv(Domain
+                                                                             ,cnd_utils:get_value([<<"ID">>],X)
+                                                                             ,<<"active">>
+                                                                             ,0)
+                                    end
                             end,
                             Acc
                 end
@@ -447,7 +548,7 @@ get_users(Domain,Start,Ids) ->
 -spec get_crm_mode(any()) -> any().
 get_crm_mode(Domain) ->
     Access_Token = get_access_token(Domain),
-    Param = crmflow:get_client_parameters(Domain),
+    Param = cnd_utils:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
         1 -> lager:info("~p ",[<<"get_crm_mode">>]);
         _ -> ok
@@ -475,7 +576,7 @@ add_source(Domain,Line,Name1) ->
                _ -> Name_Check
            end,
     Access_Token = get_access_token(Domain),
-    Param = crmflow:get_client_parameters(Domain),
+    Param = cnd_utils:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
         1 -> lager:info("~p  ~p ",[<<"add_source">>,[Line,Name]]);
         _ -> ok
@@ -502,7 +603,7 @@ add_source(Domain,Line,Name1) ->
                        }]},
             Link = "https://" ++ z_convert:to_list(Domain) ++ "/rest/crm.status.add.json?access_token="
                     ++ z_convert:to_list(Access_Token),
-            case cnd_utils:get_value(<<"create_did_in_source">>,crmflow:get_client_parameters(Domain)) of
+            case cnd_utils:get_value(<<"create_did_in_source">>,cnd_utils:get_client_parameters(Domain)) of
                 1 -> Answer2 = httpc:request(post, {Link, [], "application/json", jiffy:encode(DataBag)},
                                                        [{ssl,[{verify,0}]}], []),
                     Answer1 = cnd_utils:check_answer(Answer2),
@@ -537,7 +638,7 @@ add_source(Domain,Line,Name1) ->
                        }]},
             Link = "https://" ++ z_convert:to_list(Domain) ++ "/rest/crm.status.update.json?access_token="
                     ++ z_convert:to_list(Access_Token),
-            case cnd_utils:get_value(<<"update_did_in_source">>,crmflow:get_client_parameters(Domain)) of
+            case cnd_utils:get_value(<<"update_did_in_source">>,cnd_utils:get_client_parameters(Domain)) of
                 1 when Name =/= NAME -> Answer2 = httpc:request(post, {Link, [], "application/json", jiffy:encode(DataBag)},
                                                             [{ssl,[{verify,0}]}], []),
                                         Answer1 = cnd_utils:check_answer(Answer2),
@@ -564,7 +665,7 @@ add_source(Domain,Line,Name1) ->
 
 -spec get_sources(any()) -> any().
 get_sources(Domain) ->
-    Param = crmflow:get_client_parameters(Domain),
+    Param = cnd_utils:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
         1 -> lager:info("~p ",[<<"get_sources">>]);
         _ -> ok
@@ -653,7 +754,7 @@ get_sources(Domain,local) ->
     get_sources(Domain,local,0).
 
 get_sources(Domain,local,Count) ->
-    Param = crmflow:get_client_parameters(Domain),
+    Param = cnd_utils:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
         1 -> lager:info("~p  ~p ",[<<"get_sources">>,[local,Count]]);
         _ -> ok
@@ -687,7 +788,7 @@ get_sources(Domain,local,Count) ->
 
 -spec get_source_id_by_domain(any(), any()) -> any().
 get_source_id_by_domain(Domain,[Line,Name]) ->
-    Param = crmflow:get_client_parameters(Domain),
+    Param = cnd_utils:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
         1 ->
             lager:info("get_source_id_by_domain Domain: ~p",[Domain]),
@@ -761,7 +862,7 @@ check_tmp(Data) ->
 
 -spec get_lines(any()) -> any().
 get_lines(Domain) ->
-    Param = crmflow:get_client_parameters(Domain),
+    Param = cnd_utils:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
         1 -> lager:info("~p ",[<<"get_lines">>]);
         _ -> ok
@@ -887,7 +988,7 @@ get_lines(Domain) ->
 
 -spec get_line(any(), any()) -> any().
 get_line(Domain,[Line,Name]) ->
-    Param = crmflow:get_client_parameters(Domain),
+    Param = cnd_utils:get_client_parameters(Domain),
     Match = [{#drivers{line = Line
                        ,type = <<"line">>
                        ,name = '$1'
@@ -940,7 +1041,7 @@ get_line(Domain,[Line,Name]) ->
 
 add_line(Domain,Line,Name) ->
     Access_Token = get_access_token(Domain),
-    Param = crmflow:get_client_parameters(Domain),
+    Param = cnd_utils:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
         1 -> lager:info("~p  ~p ",[<<"add_line">>,[Line,Name]]);
         _ -> ok
@@ -972,7 +1073,7 @@ add_line(Domain,Line,Name) ->
     end.
 
 update_line(Domain,[Line,Name,OldName,Source_Id]) ->
-    Param = crmflow:get_client_parameters(Domain),
+    Param = cnd_utils:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
         1 -> lager:info("~p  ~p ",[<<"update_line">>,[Line,Name,OldName,Source_Id]]);
         _ -> ok
@@ -1011,7 +1112,7 @@ update_line(Domain,[Line,Name,OldName,Source_Id]) ->
 -spec add_client(any(), any()) -> any().
 add_client(Domain,[From,To,Direction,Line_Name,Source]) ->
     Access_Token = get_access_token(Domain),
-    Param = crmflow:get_client_parameters(Domain),
+    Param = cnd_utils:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
         1 -> lager:info("~p  ~p ",[<<"add_client">>,[From,To,Direction,Line_Name,Source]]);
         _ -> ok
@@ -1090,12 +1191,13 @@ add_client(Domain,[From,To,Direction,Line_Name,Source]) ->
 -spec add_lead(any(), any()) -> any().
 add_lead(Domain,[From,_To,Direction,Line_Name,_Line,Source,Client_Id,Client_Type]) ->
     Access_Token = get_access_token(Domain),
-    Param = crmflow:get_client_parameters(Domain),
+    Param = cnd_utils:get_client_parameters(Domain),
 %    [_,Source,_] = get_source_id_by_domain(Domain,[Line,Line_Name]),
     [_,_,User_Title,Assign1] = get_searchCrmClientId(Domain,From),
     Title = case User_Title of
                 <<>> -> From;
-                _ -> User_Title
+                _ when is_binary(User_Title) -> User_Title;
+                _ -> <<>>
             end,
     Assign = case Assign1 of
         <<>> -> {User,_} = crmflow:get_user_by_phone(Domain,cnd_utils:get_value(<<"def_number">>,Param)),
@@ -1117,13 +1219,14 @@ add_lead(Domain,[From,_To,Direction,Line_Name,_Line,Source,Client_Id,Client_Type
                   {<<"OPENED">>,<<"Y">>},
          %         {<<"CONTACT_ID">>,z_convert:to_integer(Client_Id)},
                   {<<"IS_RETURN_CUSTOMER">>,<<"N">>},
-                  {<<"STATUS_ID">>,<<"New">>},
-         %         {<<"COMMENTS">>,<<" ">>},
+         %???         {<<"STATUS_ID">>,<<"New">>},
+         %         {<<"COMMENTS">>,<<"Оставьте комментарий">>},
                   {<<"STATUS_SEMANTIC_ID">>,<<"P">>},
                   {<<"ASSIGNED_BY_ID">>,z_convert:to_integer(Assign)},
                   {<<"SOURCE_ID">>,Source},
                   {<<"SOURCE_DESCRIPTION">>,Line_Name},
-         %         {<<"UF_CRM_1650629862825">>,83},
+         %         {<<"UF_CRM_1650629862825">>,86},
+         %         {<<"UF_CRM_1650629976629">>,<<"Оставьте комментарий">>},
                   {<<"PHONE">>,[{[{<<"VALUE">>, From}, {<<"VALUE_TYPE">>, <<"WORK">>}]}]}]}
               },
               {<<"params">>, {[{<<"REGISTER_SONET_EVENT">>, <<"N">>}]}}]},
@@ -1193,7 +1296,7 @@ add_lead(Domain,[From,_To,Direction,Line_Name,_Line,Source,Client_Id,Client_Type
 -spec ringing(any(), any()) -> any().
 ringing(Domain,[Internal,External,CrmCreate,Type,Line,Line_Num,CrmClient,CrmClient_Type,CrmClientId,_CrmCreateId,Show,User,_Text]) ->
     Access_Token = get_access_token(Domain),
-    Param = crmflow:get_client_parameters(Domain),
+    Param = cnd_utils:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
         1 -> lager:info("~p  ~p ",
             [<<"ringing">>,
@@ -1246,7 +1349,7 @@ ringing(Domain,[Internal,External,CrmCreate,Type,Line,Line_Num,CrmClient,CrmClie
 -spec destroy(any(), any()) -> any().
 destroy(Domain,[User,CrmCallId]) -> % Окончание звонка на одном канале
     Access_Token = get_access_token(Domain),
-    Param = crmflow:get_client_parameters(Domain),
+    Param = cnd_utils:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
         1 -> lager:info("~p  ~p ",[<<"destroy">>,[User,CrmCallId]]);
         _ -> ok
@@ -1272,7 +1375,7 @@ destroy(Domain,[User,CrmCallId]) -> % Окончание звонка на од�
 -spec call_destroy(any(), any()) -> any().
 call_destroy(Domain,[User_Id,CrmCallId,_CrmClient_Name,Duration,Cause,Cause_Txt,_Url,_Direction,_Start,_From,_To,_With_Full,_Manager,AddToChat]) -> % Окончание звонка
     Access_Token = get_access_token(Domain),
-    Param = crmflow:get_client_parameters(Domain),
+    Param = cnd_utils:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
         1 -> lager:info("~p ~p",
         [<<"call_destroy">>,
@@ -1308,7 +1411,7 @@ call_destroy(Domain,[User_Id,CrmCallId,_CrmClient_Name,Duration,Cause,Cause_Txt,
 -spec get_object_by_client_id(any(), any()) -> any().
 get_object_by_client_id(Domain,[Client_Id,Type,Type_Id]) -> %Type_Id == Id, == Phone
     Access_Token = get_access_token(Domain),
-    Param = crmflow:get_client_parameters(Domain),
+    Param = cnd_utils:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
         1 -> lager:info("~p ~p ",[<<"get_object_by_client_id">>,[Client_Id,Type,Type_Id]]);
         _ -> ok
@@ -1374,7 +1477,7 @@ get_object_by_client_id(Domain,[Client_Id,Type,Type_Id]) -> %Type_Id == Id, == P
 -spec update_client_lead(any(), any()) -> any().
 update_client_lead(Domain,[Crmclientid,Crmclienttype,Crmcreate,Crmcreatetype,UserId,Line,Line_Name]) ->
     Access_Token = get_access_token(Domain),
-    Param = crmflow:get_client_parameters(Domain),
+    Param = cnd_utils:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
         1 -> lager:info("~p  ~p ",[<<"update_client_lead">>,[Crmclientid,Crmclienttype,Crmcreate,Crmcreatetype,UserId,Line,Line_Name]]);
         _ -> ok
@@ -1448,7 +1551,7 @@ update_client_lead(Domain,[Crmclientid,Crmclienttype,Crmcreate,Crmcreatetype,Use
 -spec reminder_add(any(), any()) -> any().
 reminder_add(Domain,[CrmUser_Id,Own_Type,Own_Id,Who_Call,CrmClient,Client_Type,Subject,Text,Date_Start,Date_End,Direct]) -> 
     Access_Token = get_access_token(Domain),
-    Param = crmflow:get_client_parameters(Domain),
+    Param = cnd_utils:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
         1 -> lager:info("~p  ~p ",
             [<<"reminder_add">>,
@@ -1517,7 +1620,7 @@ record_add(_, [_, <<>>, _]) ->
     [error, <<"Record var is emty binary">>];
 record_add(Domain,[CrmCallId,Record,Url]) when is_binary(Record) ->
     Access_Token = get_access_token(Domain),
-    Param = crmflow:get_client_parameters(Domain),
+    Param = cnd_utils:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
         1 -> lager:info("~p  ~p ",[<<"record_add">>,[CrmCallId,Record,Url]]);
         _ -> ok
@@ -1545,7 +1648,7 @@ record_add(_,[ _, _, _]) ->
 get_searchCrmEntities_phone(Domain,Phone1) ->
     Access_Token = get_access_token(Domain),
     Phone = binary:replace(binary:replace(Phone1,<<"%2B">>,<<>>),<<"+">>,<<>>),
-    Param = crmflow:get_client_parameters(Domain),
+    Param = cnd_utils:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
         1 -> lager:info("~p  ~p ",[<<"get_searchCrmEntities_phone">>,Phone]);
         _ -> ok
@@ -1570,7 +1673,7 @@ get_searchCrmEntities_phone(Domain,Phone1) ->
 get_searchCrmEntities_id(Domain,Phone1) ->
     Access_Token = get_access_token(Domain),
     Phone = binary:replace(binary:replace(Phone1,<<"%2B">>,<<>>),<<"+">>,<<>>),
-    Param = crmflow:get_client_parameters(Domain),
+    Param = cnd_utils:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
         1 -> lager:info("~p  ~p ",[<<"get_searchCrmEntities_id">>,[Phone]]);
         _ -> ok
@@ -1593,7 +1696,7 @@ get_searchCrmEntities_id(Domain,Phone1) ->
 get_searchCrmClientId(Domain,Phone1) ->
     Access_Token = get_access_token(Domain),
     Phone = binary:replace(binary:replace(Phone1,<<"%2B">>,<<>>),<<"+">>,<<>>),
-    Param = crmflow:get_client_parameters(Domain),
+    Param = cnd_utils:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
         1 -> lager:info("~p  ~p ",[<<"get_searchCrmClientId">>,[Phone]]);
         _ -> ok
@@ -1648,7 +1751,7 @@ get_searchCrmClientId(Domain,Phone1) ->
 -spec get_client_custom_field_by_phone(any(), any()) -> any().
 get_client_custom_field_by_phone(Domain,Phone1) ->
     Phone = binary:replace(binary:replace(Phone1,<<"%2B">>,<<>>),<<"+">>,<<>>),
-    Param = crmflow:get_client_parameters(Domain),
+    Param = cnd_utils:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
         1 -> lager:info("~p  ~p ",[<<"get_client_custom_field_by_phone">>,[Phone]]);
         _ -> ok
@@ -1662,7 +1765,7 @@ get_client_custom_field_by_phone(Domain,Phone1) ->
 -spec get_client_custom_field_by_type_id(any(), any()) -> any().
 get_client_custom_field_by_type_id(Domain,[Type,Id]) ->
     Access_Token = get_access_token(Domain),
-    Param = crmflow:get_client_parameters(Domain),
+    Param = cnd_utils:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
         1 -> lager:info("~p  ~p ",[<<"get_client_custom_field_by_type_id">>,[Type,Id]]);
         _ -> ok
@@ -1685,7 +1788,7 @@ get_client_custom_field_by_type_id(Domain,[Type,Id]) ->
 -spec set_client_custom_field_by_phone(any(), any()) -> any().
 set_client_custom_field_by_phone(Domain,[Phone,Data]) ->
     Access_Token = get_access_token(Domain),
-    Param = crmflow:get_client_parameters(Domain),
+    Param = cnd_utils:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
         1 -> lager:info("~p  ~p ",[<<"set_client_custom_field_by_phone">>,[Phone,Data]]);
         _ -> ok
@@ -1733,9 +1836,10 @@ set_client_custom_field_by_phone(Domain,[Phone,Data]) ->
     end.
 
 get_access_token(Domain) ->
-    Data = crmflow:get_client_js(Domain),
+    Data = cnd_utils:get_client_js(Domain),
     Token_Expires = cnd_utils:get_value([Domain,<<"token_expires">>],Data),
     Now = os:system_time(second),
+    lager:info("Get Access Token Times: ~p ~p ~p",[Now, z_convert:to_integer(Token_Expires), Now >= z_convert:to_integer(Token_Expires)]),
     case Now >= z_convert:to_integer(Token_Expires) of
         true -> refresh_token(z_convert:to_binary(Domain)),
                 timer:sleep(1000),
@@ -1746,7 +1850,7 @@ get_access_token(Domain) ->
 -spec check_custom_user_field(any()) -> any().
 check_custom_user_field(Domain) ->
     Access_Token = get_access_token(Domain),
-    Param = crmflow:get_client_parameters(Domain),
+    Param = cnd_utils:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
         1 -> lager:info("~p ",[<<"check_custom_user_field">>]);
         _ -> ok
@@ -1828,12 +1932,12 @@ check_custom_user_field(Domain) ->
 -spec check_call_event(any()) -> any().
 check_call_event(Domain) ->
     Access_Token = get_access_token(Domain),
-    Param = crmflow:get_client_parameters(Domain),
+    Param = cnd_utils:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
         1 -> lager:info("~p ",[<<"check_call_event">>]);
         _ -> ok
     end,
-    Auth_Id = case crmflow:get_client_js(Domain) of
+    Auth_Id = case cnd_utils:get_client_js(Domain) of
         [] -> <<>>;
         File -> cnd_utils:get_value([Domain,<<"ws_authtoken">>],File)
     end,
@@ -1921,11 +2025,16 @@ make_originate_call(Data) ->
                 <<"ONEXTERNALCALLSTARTAUTO">> -> cnd_utils:get_value(<<"DOMAIN">>,Data);
                 _ -> cnd_utils:get_value([<<"auth[domain]">>],Data)
             end,
-    Param = crmflow:get_client_parameters(Domain),
+    Param = cnd_utils:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
-        1 -> lager:info("~p ~p",[<<"make_originate_call">>,Data]);
+        1 -> lager:info("~p ~p ~p",[<<"make_originate_call">>,self(),Data]);
         _ -> ok
     end,
+ %   New = ets:lookup(ws_kazoo,Routing_Key),
+ %           case Work of
+ %               [] -> ets:insert(ws_kazoo,{Routing_Key});
+ %               _ -> ok
+ %           end,
     [To,Call_Id] = case Event of
             <<"ONEXTERNALCALLSTARTAUTO">> -> [binary:replace(cnd_utils:get_value([<<"PHONE_NUMBER">>],Data),<<"%2B">>,<<>>),<<>>];
             _ -> [binary:replace(cnd_utils:get_value([<<"data[PHONE_NUMBER]">>],Data),<<"%2B">>,<<>>),
@@ -1998,7 +2107,7 @@ make_originate_call(Data) ->
                     _ -> [<<>>,<<>>]
                 end,
             MatchSpec_C2calls = [{#c2calls{id = <<Domain/binary, "_", User_Phone/binary, "_", To/binary>>
-                                          ,from = '$1'
+                                          ,self = '$1'
                                           ,_='_'
                                           }
                                  ,[]
@@ -2015,15 +2124,29 @@ make_originate_call(Data) ->
                             ,owner_type = Owner_Type
                             ,contact_id = Contact_Id
                             ,contact_type = Contact_Type
+                            ,self = self()
                             },
             case ets:select(c2calls,MatchSpec_C2calls) of
                 [] -> ok;
                 _ -> ets:delete(c2calls, <<Domain/binary, "_", User_Phone/binary, "_", To/binary>>)
             end,
             ets:insert_new(c2calls, JObj_L),
-            case crmflow:get_client_js(Domain) of
+            timer:sleep(500),
+            Work = case ets:select(c2calls,MatchSpec_C2calls) of
+                        [] -> 0;
+                        [[Self]] when Self == self() -> 1;
+                        _ -> 0
+                   end,
+            case cnd_utils:get_value(<<"debug">>,Param) of
+                1 -> lager:info("~p ~p ~p ~p ~p",[<<"make_originate_call After Wait">>,ets:select(c2calls,MatchSpec_C2calls),
+                                                    self(),
+                                                    ets:select(c2calls,MatchSpec_C2calls) == [[self()]],
+                                                    Work]);
+                _ -> ok
+            end,
+            case cnd_utils:get_client_js(Domain) of
                 [] -> ok;
-                File ->
+                File when Work == 1 ->
                     Ami_Server = cnd_utils:get_value([Domain,<<"pbx_server">>],File),
                     [[Prefix,Originate_Context]] =
                         case os:getenv("KAZOO_NODE") of
@@ -2061,16 +2184,17 @@ make_originate_call(Data) ->
                             ets:insert(processes,{Ami_Server,{From,To,User_Phone}});
                         _ -> 
                             case cnd_utils:get_value(<<"debug">>,Param) of
-                                1 -> lager:info("C2Call Data ~p  ~p  ~p  ~p  ~p  ~p  ~p  ~p  ~p ~p",
-                                    [Sip_Type,From_Id,From,Ami_Server,To,User_Phone,Call_Id,Domain,
-                                     <<(z_convert:to_binary(Prefix))/binary, To/binary>>,JObj_L]);
+                                1 -> lager:info("C2Call Data Revers?: ~p~n~p  ~p  ~p  ~p  ~p  ~p  ~p  ~p  ~p ~p ~p",
+                                    [C2call_reverse == 1 orelse C2Call_Reverse_User == 1,Sip_Type,From_Id,From,Ami_Server,To,User_Phone,Call_Id,Domain,
+                                     <<(z_convert:to_binary(Prefix))/binary, To/binary>>,Originate_Context,JObj_L]);
                                 _ -> ok
                             end,
                             Passthrough = cnd_utils:rand_hex_binary(8),
                             case C2call_reverse == 1 orelse C2Call_Reverse_User == 1 of
                                 true -> erlami_client:send_action(z_convert:to_atom(Ami_Server),
                                          erlami_message:new_action("originate",
-                                                                [{"channel", z_convert:to_list(<<Sip_Type/binary, "/",
+                                                            %    [{"channel", z_convert:to_list(<<Sip_Type/binary, "/",
+                                                                [{"channel", z_convert:to_list(<<"local/",
                                                                              (z_convert:to_binary(Prefix))/binary,
                                                                         %%     To/binary, "@", 
                                                                         %%     Originate_Context/binary>>)},
@@ -2101,7 +2225,8 @@ make_originate_call(Data) ->
                                                                              " <", From/binary,">">>)},
                                                                  {"async","true"}]), fun erlami_handler:response_callback/2)
                             end
-                    end
+                    end;
+                _ -> ok
             end
     end.
 
@@ -2120,7 +2245,7 @@ bitrix24_install(Domain) ->
                        ,_='_'
                        },[],['$$']}],
     case ets:select(z_convert:to_atom(Domain),Match) of
-        [] -> Client_Js = crmflow:get_client_js(Domain),
+        [] -> Client_Js = cnd_utils:get_client_js(Domain),
               case cnd_utils:get_value([Domain,<<"pbx_server">>],Client_Js) of
                   <<"0">> -> ok;
                   <<>> -> ok;
@@ -2145,7 +2270,7 @@ bitrix24_sync_update(Domain) ->
                                    ]);
         _ -> ok
     end,
-    Client_Js = crmflow:get_client_js(Domain),
+    Client_Js = cnd_utils:get_client_js(Domain),
     Pbx_server = cnd_utils:get_value([Domain,<<"pbx_server">>],Client_Js),
     Pbx_user = cnd_utils:get_value([Domain,<<"pbx_username">>],Client_Js),
     Pbx_port = cnd_utils:get_value([Domain,<<"pbx_port">>],Client_Js),
@@ -2214,7 +2339,7 @@ bitrix24_enable(Domain) ->
                                    ]);
         _ -> ok
     end,
-    Client_Js = crmflow:get_client_js(Domain),
+    Client_Js = cnd_utils:get_client_js(Domain),
     Pbx_server = cnd_utils:get_value([Domain,<<"pbx_server">>],Client_Js),
     Pbx_user = cnd_utils:get_value([Domain,<<"pbx_username">>],Client_Js),
     Pbx_port = cnd_utils:get_value([Domain,<<"pbx_port">>],Client_Js),

@@ -57,59 +57,90 @@ check_token(_Domain) ->
     ok.
 
 -spec extensionstatus(any(), any()) -> any().
-extensionstatus(Domain,Data) ->
+extensionstatus(Server,Data) ->
     lager:info("~p  ~p",[<<"extensionstatus">>,Data]),
-    Param = statflow:get_client_parameters(Domain),
-    case cnd_utils:get_value(<<"debug">>,Param) of
-        1 -> lager:info("~p  ~p ",[<<"extensionstatus">>,Data]);
-        _ -> ok
-    end,
-    spawn('statflow','send_to_driver',[Domain,Domain,'extensionstatus',Data]).
-
--spec queuememberstatus(any(), any()) -> any().
-queuememberstatus(Domain,Data) ->
-    Param = statflow:get_client_parameters(Domain),
-    case cnd_utils:get_value(<<"debug">>,Param) of
-        1 -> lager:info("~p  ~p ",[<<"queuememberstatus">>,Data]);
-        _ -> ok
-    end.%,
-    %spawn('statflow','send_to_driver',[Domain,Domain,'queuememberstatus',Data]).
-    
--spec peerstatus(any(), any()) -> any().
-peerstatus(Domain,Data) ->
-    lager:info("~p  ~p",[<<"peerstatus">>,Data]),
-    Param = statflow:get_client_parameters(Domain),
-    case cnd_utils:get_value(<<"debug">>,Param) of
-        1 -> lager:info("~p  ~p ",[<<"peerstatus">>,Data]);
-        _ -> ok
-    end,
-    spawn('statflow','send_to_driver',[Domain,Domain,'peerstatus',Data]).
-    
--spec registry(any(), any()) -> any().
-registry(Domain,Data) ->
-    lager:info("~p  ~p",[<<"registry">>,Data]),
-    Param = statflow:get_client_parameters(Domain),
-    case cnd_utils:get_value(<<"debug">>,Param) of
-        1 -> lager:info("~p  ~p ",[<<"registry">>,Data]);
-        _ -> ok
-    end,
-    spawn('statflow','send_to_driver',[Domain,Domain,'registry',Data]).
-    
--spec create_call(any(), any()) -> any().
-create_call(Domain,UniqueId) ->
-    Param = statflow:get_client_parameters(Domain),
-    case cnd_utils:get_value(<<"debug">>,Param) of
-        1 -> lager:info("~p  ~p ",[<<"create_call">>,UniqueId]);
-        _ -> ok
-    end,
-    MatchSpec_D = [{#servers{domain = Domain
-                            ,ip = '$1'
+    MatchSpec_D = [{#servers{ip = Server
+                            ,domain = '$1'
                             ,_='_'
                             }
                             ,[]
                             ,['$$']
                   }],
-    [[Server]] = ets:select(servers,MatchSpec_D),
+    [[Domain]] = ets:select(servers,MatchSpec_D),
+    Param = statflow:get_client_parameters(Domain),
+    case cnd_utils:get_value(<<"debug">>,Param) of
+        1 -> lager:info("~p  ~p ",[<<"extensionstatus">>,Data]);
+        _ -> ok
+    end,
+    spawn('statflow','send_to_driver',[Domain,Server,'extensionstatus',Data]).
+
+-spec queuememberstatus(any(), any()) -> any().
+queuememberstatus(Server,Data) ->
+    MatchSpec_D = [{#servers{ip = Server
+                            ,domain = '$1'
+                            ,_='_'
+                            }
+                            ,[]
+                            ,['$$']
+                  }],
+    [[Domain]] = ets:select(servers,MatchSpec_D),
+    Param = statflow:get_client_parameters(Domain),
+    case cnd_utils:get_value(<<"debug">>,Param) of
+        1 -> lager:info("~p  ~p ",[<<"queuememberstatus">>,Data]);
+        _ -> ok
+    end.%,
+    %spawn('statflow','send_to_driver',[Domain,Server,'queuememberstatus',Data]).
+    
+-spec peerstatus(any(), any()) -> any().
+peerstatus(Server,Data) ->
+    lager:info("~p  ~p",[<<"peerstatus">>,Data]),
+    MatchSpec_D = [{#servers{ip = Server
+                            ,domain = '$1'
+                            ,_='_'
+                            }
+                            ,[]
+                            ,['$$']
+                  }],
+    [[Domain]] = ets:select(servers,MatchSpec_D),
+    Param = statflow:get_client_parameters(Domain),
+    case cnd_utils:get_value(<<"debug">>,Param) of
+        1 -> lager:info("~p  ~p ",[<<"peerstatus">>,Data]);
+        _ -> ok
+    end,
+    spawn('statflow','send_to_driver',[Domain,Server,'peerstatus',Data]).
+    
+-spec registry(any(), any()) -> any().
+registry(Server,Data) ->
+    MatchSpec_D = [{#servers{ip = Server
+                            ,domain = '$1'
+                            ,_='_'
+                            }
+                            ,[]
+                            ,['$$']
+                  }],
+    [[Domain]] = ets:select(servers,MatchSpec_D),
+    Param = statflow:get_client_parameters(Domain),
+    case cnd_utils:get_value(<<"debug">>,Param) of
+        1 -> lager:info("~p  ~p ",[<<"registry">>,Data]);
+        _ -> ok
+    end,
+    spawn('statflow','send_to_driver',[Domain,Server,'registry',Data]).
+    
+-spec create_call(any(), any()) -> any().
+create_call(Server,UniqueId) ->
+    MatchSpec_D = [{#servers{ip = Server
+                            ,domain = '$1'
+                            ,_='_'
+                            }
+                            ,[]
+                            ,['$$']
+                  }],
+    [[Domain]] = ets:select(servers,MatchSpec_D),
+    Param = statflow:get_client_parameters(Domain),
+    case cnd_utils:get_value(<<"debug">>,Param) of
+        1 -> lager:info("~p  ~p ",[<<"create_call">>,UniqueId]);
+        _ -> ok
+    end,
     MatchSpec_calls = [{#calls{id = UniqueId
                               ,from = '$1'
                               ,to = '$2'
@@ -172,25 +203,25 @@ create_call(Domain,UniqueId) ->
                                   {with_name,<<>>}
                                 ]}
                             ]),
-                            ringing(Domain,UniqueId); %???
+                            ringing(Server,UniqueId); %???
         _ -> ok
     end.
 
 -spec ringing_redirect(any(), any()) -> any().
-ringing_redirect(Domain,UniqueId) ->
-    Param = statflow:get_client_parameters(Domain),
-    case cnd_utils:get_value(<<"debug">>,Param) of
-        1 -> lager:info("~p  ~p ",[<<"ringing_redirect">>,UniqueId]);
-        _ -> ok
-    end,
-    MatchSpec_D = [{#servers{domain = Domain
-                            ,ip = '$1'
+ringing_redirect(Server,UniqueId) ->
+    MatchSpec_D = [{#servers{ip = Server
+                            ,domain = '$1'
                             ,_='_'
                             }
                             ,[]
                             ,['$$']
                   }],
-    [[Server]] = ets:select(servers,MatchSpec_D),
+    [[Domain]] = ets:select(servers,MatchSpec_D),
+    Param = statflow:get_client_parameters(Domain),
+    case cnd_utils:get_value(<<"debug">>,Param) of
+        1 -> lager:info("~p  ~p ",[<<"ringing_redirect">>,UniqueId]);
+        _ -> ok
+    end,
     MatchSpec_calls_U = [{#calls{id = UniqueId
                               ,from = '$1'
                               ,to = '$2'
@@ -237,20 +268,20 @@ ringing_redirect(Domain,UniqueId) ->
     ringing(Domain,UniqueId).
 
 -spec ringing(any(), any()) -> any().
-ringing(Domain,UniqueId) ->
-    ringing(Domain,UniqueId,0).
+ringing(Server,UniqueId) ->
+    ringing(Server,UniqueId,0).
 
-ringing(Domain,UniqueId,Acc) ->
+ringing(Server,UniqueId,Acc) ->
     timer:sleep(1000),
-    Param = statflow:get_client_parameters(Domain),
-    MatchSpec_D = [{#servers{domain = Domain
-                            ,ip = '$1'
+    MatchSpec_D = [{#servers{ip = Server
+                            ,domain = '$1'
                             ,_='_'
                             }
                             ,[]
                             ,['$$']
                   }],
-    [[Server]] = ets:select(servers,MatchSpec_D),
+    [[Domain]] = ets:select(servers,MatchSpec_D),
+    Param = statflow:get_client_parameters(Domain),
     MatchSpec_calls_U = [{#calls{id = UniqueId
                               ,from = '$1'
                               ,to = '$2'
@@ -295,7 +326,7 @@ ringing(Domain,UniqueId,Acc) ->
     %            _ -> ok
     %        end,
             case cnd_utils:get_value(<<"debug">>,Param) of
-                1 -> lager:info("~p  ~p", 
+                1 -> lager:info("~p ~p ~p", 
                         [<<"ringing">>,With,WhoRing]);
                 _ -> ok
             end,
@@ -375,20 +406,20 @@ ringing(Domain,UniqueId,Acc) ->
     end.
 
 -spec c2call_answer(any(), any()) -> any().
-c2call_answer(Domain,UniqueId) ->
+c2call_answer(Server,UniqueId) ->
+    MatchSpec_D = [{#servers{ip = Server
+                            ,domain = '$1'
+                            ,_='_'
+                            }
+                            ,[]
+                            ,['$$']
+                  }],
+    [[Domain]] = ets:select(servers,MatchSpec_D),
     Param = statflow:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
         1 -> lager:info("~p  ~p ",[<<"c2call_answer">>,UniqueId]);
         _ -> ok
     end,
-  %  MatchSpec_D = [{#servers{domain = Domain
-  %                          ,ip = '$1'
-  %                          ,_='_'
-  %                          }
-  %                          ,[]
-  %                          ,['$$']
-  %                }],
-  %  [[Server]] = ets:select(servers,MatchSpec_D),
     MatchSpec_calls = [{#calls{id = UniqueId
                               ,from = '$1'
                               ,to = '$2'
@@ -424,16 +455,16 @@ c2call_answer(Domain,UniqueId) ->
     answer(Domain,UniqueId).
 
 -spec answer_redirect(any(), any()) -> any().
-answer_redirect(Domain,UniqueId) ->
+answer_redirect(Server,UniqueId) ->
+    MatchSpec_D = [{#servers{ip = Server
+                            ,domain = '$1'
+                            ,_='_'
+                            }
+                            ,[]
+                            ,['$$']
+                  }],
+    [[Domain]] = ets:select(servers,MatchSpec_D),
     Param = statflow:get_client_parameters(Domain),
-  %  MatchSpec_D = [{#servers{domain = Domain
-  %                          ,ip = '$1'
-  %                          ,_='_'
-  %                          }
-  %                          ,[]
-  %                          ,['$$']
-  %                }],
-  %  [[Server]] = ets:select(servers,MatchSpec_D),
     MatchSpec_U = [{#calls{id = UniqueId
                           ,crmcallid = '$1'
                           ,linkedid = '$2'
@@ -451,22 +482,22 @@ answer_redirect(Domain,UniqueId) ->
     answer(Domain,UniqueId,0).
 
 -spec answer(any(), any()) -> any().
-answer(Domain,UniqueId) ->
-    answer(Domain,UniqueId,0).
-answer(Domain,UniqueId,Count) ->
-    Param = statflow:get_client_parameters(Domain),
-    case cnd_utils:get_value(<<"debug">>,Param) of
-        1 -> lager:info("~p  ~p ",[<<"answer">>,[UniqueId,Count]]);
-        _ -> ok
-    end,
-    MatchSpec_D = [{#servers{domain = Domain
-                            ,ip = '$1'
+answer(Server,UniqueId) ->
+    answer(Server,UniqueId,0).
+answer(Server,UniqueId,Count) ->
+    MatchSpec_D = [{#servers{ip = Server
+                            ,domain = '$1'
                             ,_='_'
                             }
                             ,[]
                             ,['$$']
                   }],
-    [[Server]] = ets:select(servers,MatchSpec_D),
+    [[Domain]] = ets:select(servers,MatchSpec_D),
+    Param = statflow:get_client_parameters(Domain),
+    case cnd_utils:get_value(<<"debug">>,Param) of
+        1 -> lager:info("~p  ~p ",[<<"answer">>,[UniqueId,Count]]);
+        _ -> ok
+    end,
     MatchSpec_U = [{#calls{id = UniqueId
                           ,linkedid = '$1'
                           ,_='_'
@@ -552,16 +583,16 @@ answer(Domain,UniqueId,Count) ->
     end.
 
 -spec destroy(any(), any()) -> any().
-destroy(Domain,UniqueId) ->
-    Param = statflow:get_client_parameters(Domain),
-    MatchSpec_D = [{#servers{domain = Domain
-                            ,ip = '$1'
+destroy(Server,UniqueId) ->
+    MatchSpec_D = [{#servers{ip = Server
+                            ,domain = '$1'
                             ,_='_'
                             }
                             ,[]
                             ,['$$']
                   }],
-    [[Server]] = ets:select(servers,MatchSpec_D),
+    [[Domain]] = ets:select(servers,MatchSpec_D),
+    Param = statflow:get_client_parameters(Domain),
     MatchSpec_U = [{#calls{id = UniqueId
                           ,direction = '$1'
                           ,from = '$2'
@@ -602,20 +633,20 @@ destroy(Domain,UniqueId) ->
     end.
 
 -spec call_destroy_no_answer(any(), any()) -> any().
-call_destroy_no_answer(Domain,UniqueId) ->
-    call_destroy_no_answer(Domain,UniqueId,0).
+call_destroy_no_answer(Server,UniqueId) ->
+    call_destroy_no_answer(Server,UniqueId,0).
 
 -spec call_destroy_no_answer(any(), any(), any()) -> any().
-call_destroy_no_answer(Domain,UniqueId,Count) ->
-    Param = statflow:get_client_parameters(Domain),
-    MatchSpec_D = [{#servers{domain = Domain
-                            ,ip = '$1'
+call_destroy_no_answer(Server,UniqueId,Count) ->
+    MatchSpec_D = [{#servers{ip = Server
+                            ,domain = '$1'
                             ,_='_'
                             }
                             ,[]
                             ,['$$']
                   }],
-    [[Server]] = ets:select(servers,MatchSpec_D),
+    [[Domain]] = ets:select(servers,MatchSpec_D),
+    Param = statflow:get_client_parameters(Domain),
     CallsSpec_U = [{#calls{id = UniqueId
                           ,cause = '$1'
                           ,cause_txt = '$2'
@@ -635,7 +666,7 @@ call_destroy_no_answer(Domain,UniqueId,Count) ->
                    ,['$$']
                    }],
     LinkedId = UniqueId,
-    [[Cause1,_Cause_Txt,_Duration,Cause_Last,
+    [[_Cause1,_Cause_Txt,_Duration,_Cause_Last,
       _HUSource,_Start,From,To,Direction,With_Name1,With,_WhoRing]]
          = ets:select(calls,CallsSpec_U),
     With_Name = case With_Name1 of
@@ -652,14 +683,14 @@ call_destroy_no_answer(Domain,UniqueId,Count) ->
         1 -> lager:info("~p  ~p ~p",[<<"call_destroy_no_answer">>,ets:select(calls,CallsSpec_U),Count]);
         _ -> ok
     end,
-    Cause2 = case Cause1 of
-                <<"notfound">> -> Cause_Last;
-                <<"no_cause_found">> -> Cause_Last;
-                <<>> -> Cause_Last;
-                <<"0">> -> Cause_Last;
-                _ -> Cause1
-    end,
-    _Cause = statflow:cause_sip_codes(Cause2),
+    %Cause2 = case Cause1 of
+    %            <<"notfound">> -> Cause_Last;
+    %            <<"no_cause_found">> -> Cause_Last;
+    %            <<>> -> Cause_Last;
+    %            <<"0">> -> Cause_Last;
+    %            _ -> Cause1
+    %end,
+    %_Cause = statflow:cause_sip_codes(Cause2),
     [User_Phone,Who_Call] = case Direction of
                      <<"Inbound">> -> [To,From];
                      _ -> [From,To]
@@ -681,24 +712,24 @@ call_destroy_no_answer(Domain,UniqueId,Count) ->
         ]).
 
 -spec call_destroy(any(), any()) -> any().
-call_destroy(Domain,UniqueId) ->
-    call_destroy(Domain,UniqueId,0).
+call_destroy(Server,UniqueId) ->
+    call_destroy(Server,UniqueId,0).
     
-call_destroy(Domain,UniqueId,Count) ->
+call_destroy(Server,UniqueId,Count) ->
+    MatchSpec_D = [{#servers{ip = Server
+                            ,domain = '$1'
+                            ,_='_'
+                            }
+                            ,[]
+                            ,['$$']
+                  }],
+    [[Domain]] = ets:select(servers,MatchSpec_D),
     Param = statflow:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
         1 -> lager:info("~p  ~p ",[<<"call_destroy">>,[UniqueId,Count]]);
         _ -> ok
     end,
     lager:info("~p  ~p ",[<<"call_destroy">>,[UniqueId,Domain]]),
-    MatchSpec_D = [{#servers{domain = Domain
-                            ,ip = '$1'
-                            ,_='_'
-                            }
-                            ,[]
-                            ,['$$']
-                  }],
-    [[Server]] = ets:select(servers,MatchSpec_D),
     CallsSpec_U = [{#calls{id = UniqueId
                           ,starttime = '$1'
                           ,endtime = '$2'
@@ -783,9 +814,43 @@ call_destroy(Domain,UniqueId,Count) ->
 
 -spec make_same_call(any(), any(), any()) -> any().
 make_same_call(Ami_Server,Action,Data) ->
-    erlami_clienl:send_action(z_convert:to_atom(Ami_Server),
-                              erlami_message:new_action(z_convert:to_list(Action), Data),
-                              fun erlami_handler:response_callback/2).
+    erlami_handler:send_custom_command(Ami_Server,Action,Data).
+    %erlami_client:send_action(z_convert:to_atom(Ami_Server),
+    %                          erlami_message:new_action(z_convert:to_list(Action), Data),
+    %                          fun erlami_handler:response_callback/2).
+
+-spec get_client_db(kz_term:ne_binary()) -> any().
+get_client_db(Domain) ->
+    case os:getenv("KAZOO_NODE") of
+        'false' ->
+            get_client_sql(Domain);
+        _ ->
+            get_client_kz(Domain)
+    end.
+
+-spec get_client_kz(any()) -> any().
+get_client_kz(Domain) ->
+    lager:debug("get_client_kz/1 Domain: ~p", [Domain]),
+    case zconductor_util:clients_docs_by_kv(<<"domain">>, Domain) of
+        [] ->
+            [];
+        [ClientJObj] ->
+            kz_json:set_value(kz_json:get_value(<<"crm_api_url">>, ClientJObj)
+                                               ,normalize_client(ClientJObj)
+                                               , kz_json:new());
+        E ->
+            lager:info("get_client_kz/1 ERROR - Multiple Docs: ~p", [E]),
+            []
+    end.
+
+normalize_client(JObj) ->
+    Enabled =
+        case kz_json:get_value(<<"pvt_enabled">>, JObj) of
+            'true' -> 1;
+            _ -> 0
+        end,
+    Props = [{<<"enabled">>, Enabled}],
+    kz_json:set_values(Props, JObj).
 
 -spec get_client_parameters(any()) -> any().
 get_client_parameters(Domain) ->
@@ -793,7 +858,7 @@ get_client_parameters(Domain) ->
         undefined -> [];
         P -> P
     end.
-
+    
 -spec get_client_sql(any()) -> any().
 get_client_sql(Domain) ->
     Client1 = sql:sql(get,<<"clients">>,"crm_api_url, 
@@ -883,14 +948,14 @@ get_client_sql(Domain) ->
 -spec get_client_js(any()) -> any().
 get_client_js(Domain) ->
     case ets:info(z_convert:to_atom(Domain)) of
-        undefined -> get_client_sql(Domain);
+        undefined -> get_client_db(Domain);
         _ -> 
             Match = [{#drivers{id = <<"file">>
                               ,file = '$1'
                               ,_='_'
                               },[],['$$']}],
             case ets:select(z_convert:to_atom(Domain),Match) of
-                [] -> get_client_sql(Domain);
+                [] -> get_client_db(Domain);
                 [[File]] -> jiffy:decode(File)
             end
     end.

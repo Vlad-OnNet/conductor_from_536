@@ -22,10 +22,15 @@
         ,unicode_to_binary/1
         ,utb/1
         ,check_answer/1
+        ,get_client_js/1
+        ,get_client_parameters/1
+        ,get_managers_js/1
+        ,get_manager_js/2
+        ,get_manager_parameters_js/2
         ]).
 
-                                                %-include_lib("crm_conductor.hrl").
--define(MILLISECONDS_IN_SECOND, 1000).
+-include_lib("crm_conductor.hrl").
+%-define(MILLISECONDS_IN_SECOND, 1000).
 -define(JSON_WRAPPER(Proplist), {Proplist}).
 
 -spec new() -> any().
@@ -259,6 +264,10 @@ unicode_to_binary(Value) ->
 check_answer(Answer) ->
     case Answer of
         {_,{_,_,Answer1}} -> Answer1;
+        [{to_address,{Domain,Port}},{inet,[inet],Status}] ->
+            {error,{to_address,inet,{<<(z_convert:to_binary(Domain))/binary, ":",
+                         (z_convert:to_binary(Port))/binary,
+                         " ", (z_convert:to_binary(Status))/binary>>}}};
         {_,{_,Answer1}} -> 
             [Answer_Result|_] =
                 lists:filter(fun(X) ->
@@ -269,4 +278,396 @@ check_answer(Answer) ->
                                 end
                             end, binary:split(Answer1,<<"\r\n">>,[global])),
             Answer_Result
+    end.
+
+-spec get_client_db(kz_term:ne_binary()) -> any().
+get_client_db(Domain) ->
+    case os:getenv("KAZOO_NODE") of
+        'false' ->
+            get_client_sql(Domain);
+        _ ->
+            get_client_kz(Domain)
+    end.
+
+-spec get_client_kz(any()) -> any().
+get_client_kz(Domain) ->
+    lager:debug("get_client_kz/1 Domain: ~p", [Domain]),
+    case zconductor_util:clients_docs_by_kv(<<"domain">>, Domain) of
+        [] ->
+            [];
+        [ClientJObj] ->
+            kz_json:set_value(kz_json:get_value(<<"crm_api_url">>, ClientJObj)
+                                               ,normalize_client(ClientJObj)
+                                               , kz_json:new());
+        E ->
+            lager:info("get_client_kz/1 ERROR - Multiple Docs: ~p", [E]),
+            []
+    end.
+
+normalize_client(JObj) ->
+    Enabled =
+        case kz_json:get_value(<<"pvt_enabled">>, JObj) of
+            'true' -> 1;
+            _ -> 0
+        end,
+    Props = [{<<"enabled">>, Enabled}],
+    kz_json:set_values(Props, JObj).
+
+-spec get_client_parameters(any()) -> any().
+get_client_parameters(Domain) ->
+    case cnd_utils:get_value([Domain,<<"parameters">>],get_client_js(Domain)) of
+        undefined -> [];
+        P -> P
+    end.
+    
+-spec get_client_sql(any()) -> any().
+get_client_sql(Domain) ->
+    Client1 = sql:sql(get,<<"clients">>,"crm_api_url, 
+                                          enabled,
+                                          service_expires,
+                                          driver,
+                                          pbx_server,
+                                          pbx_port,
+                                          pbx_username,
+                                          pbx_secret,
+                                          ws_authtoken,
+                                          ws_account_id,
+                                          domain,
+                                          access_token,
+                                          refresh_token,
+                                          token_expires,
+                                          resp_search,
+                                          sip_driver,
+                                          originate_context,
+                                          disabled_cause,
+                                          rec_proto,
+                                          rec_port,
+                                          fields,
+                                          def_number,
+                                          callfromsite_number,
+                                          prefix,
+                                          request_url,
+                                          parameters",
+                                     "domain = \"" ++ z_convert:to_list(Domain) ++ "\""),
+    case Client1 of
+        [] -> [];
+        [Client] ->
+            [Crm_api_url,
+             Enabled,
+             Service_expires,
+             Driver,
+             Ami_server,
+             Ami_port,
+             Ami_username,
+             Ami_secret,
+             Ws_authtoken,
+             Ws_account_id,
+             Domain,
+             Access_token,
+             Refresh_token,
+             Token_expires,
+             Resp_search,
+             Sip_driver,
+             Originate_context,
+             Disabled_Cause,
+             Rec_Proto,
+             Rec_Port,
+             Fields,
+             Def_Number,
+             Callfromsite_Number,
+             Prefix,
+             Request_Url,
+             Parameters] = Client,
+            {[{Crm_api_url,
+                {[{<<"enabled">>,Enabled},
+                {<<"service_expires">>,Service_expires},
+                {<<"driver">>,Driver},
+                {<<"pbx_server">>,Ami_server},
+                {<<"pbx_port">>,Ami_port},
+                {<<"pbx_username">>,Ami_username},
+                {<<"pbx_secret">>,Ami_secret},
+                {<<"ws_authtoken">>,Ws_authtoken},
+                {<<"ws_account_id">>,Ws_account_id},
+                {<<"domain">>,Domain},
+                {<<"access_token">>,Access_token},
+                {<<"refresh_token">>,Refresh_token},
+                {<<"token_expires">>,z_convert:to_integer(Token_expires)},
+                {<<"resp_search">>,Resp_search},
+                {<<"sip_driver">>,Sip_driver},
+                {<<"originate_context">>,Originate_context},
+                {<<"disabled_cause">>,Disabled_Cause},
+                {<<"rec_proto">>,Rec_Proto},
+                {<<"rec_port">>,Rec_Port},
+                {<<"fields">>,Fields},
+                {<<"def_number">>,Def_Number},
+                {<<"callfromsite_number">>,Callfromsite_Number},
+                {<<"prefix">>,Prefix},
+                {<<"request_url">>,Request_Url},
+                {<<"parameters">>,jiffy:decode(Parameters)}]}}]}
+    end.
+
+-spec get_client_js(any()) -> any().
+get_client_js(Domain) ->
+    case ets:info(z_convert:to_atom(Domain)) of
+        undefined -> get_client_db(Domain);
+        _ -> 
+            Match = [{#drivers{id = <<"file">>
+                              ,file = '$1'
+                              ,_='_'
+                              },[],['$$']}],
+            case ets:select(z_convert:to_atom(Domain),Match) of
+                [] -> get_client_db(Domain);
+                [[File]] -> jiffy:decode(File)
+            end
+    end.
+
+-spec get_manager_js(any(),any()) -> any().
+get_manager_js(Domain,Id) ->
+    case ets:info(z_convert:to_atom(Domain)) of
+        undefined -> get_manager_db(Domain,Id);
+        _ -> 
+            Match = [{#drivers{type = <<"user">>
+                              ,id = Id
+                              ,phone = '$1'
+                              ,phone_mobile = '$2'
+                              ,username = '$3'
+                              ,token = '$4'
+                              ,expire = '$5'
+                              ,active = '$6'
+                              ,parameters = '$7'
+                              ,name = '$8'
+                              ,last_name = '$9'
+                              ,email = '$10'
+                              ,office_name = '$11'
+                              ,_='_'
+                              },[],['$$']}],
+            case ets:select(z_convert:to_atom(Domain),Match) of
+                [] -> get_manager_db(Domain,Id);
+                Manager -> 
+                    lists:map(fun(X) ->
+                        [Manager_Phone,
+                         Mobile,
+                         Username,
+                         Token,
+                         Expire,
+                         Active,
+                         Parameters,
+                         Name,
+                         Last_Name,
+                         Email,
+                         Office] = X,
+                        {[{Id,
+                            {[{<<"active">>,Active},
+                              {<<"manager_phone">>,Manager_Phone},
+                              {<<"mobile">>,Mobile},
+                              {<<"username">>,Username},
+                              {<<"token">>,Token},
+                              {<<"expire">>,Expire},
+                              {<<"name">>,Name},
+                              {<<"last_name">>,Last_Name},
+                              {<<"email">>,Email},
+                              {<<"office">>,Office},
+                              {<<"parameters">>,jiffy:decode(Parameters)}
+                             ]}
+                            }
+                         ]
+                        }
+                    end, Manager)
+            end
+    end.
+
+-spec get_manager_db(kz_term:ne_binary(),any()) -> any().
+get_manager_db(Domain,Id) ->
+    case os:getenv("KAZOO_NODE") of
+        'false' ->
+            get_manager_sql(Domain,Id);
+        _ ->
+            get_manager_kz(Domain,Id)
+    end.
+
+-spec get_manager_kz(any(), any()) -> any().
+get_manager_kz(Domain,Id) ->
+    case zconductor_util:get_manager_doc(Domain,Id) of
+        undefined -> [];
+        P -> P
+    end.
+
+-spec get_manager_sql(any(), any()) -> any().
+get_manager_sql(Domain,Id) ->
+    Managers = sql:sql(get,<<"managers">>,"manager_phone,
+                                mobile,
+                                username,
+                                token,
+                                expire,
+                                active,
+                                name,
+                                last_name,
+                                email,
+                                office,
+                                parameters",
+                "manager_id = \"" ++ z_convert:to_list(Id) ++ "\" and domain = \"" ++ z_convert:to_list(Domain) ++ "\""),
+    case Managers of
+        [] -> [];
+        _ -> lists:map(fun(X) ->
+                [Manager_Phone,
+                 Mobile,
+                 Username,
+                 Token,
+                 Expire,
+                 Active,
+                 Name,
+                 Last_name,
+                 Email,
+                 Office,
+                 Parameters] = X,
+                {[{Id,
+                    {[{<<"active">>,Active},
+                      {<<"manager_phone">>,Manager_Phone},
+                      {<<"mobile">>,Mobile},
+                      {<<"username">>,Username},
+                      {<<"token">>,Token},
+                      {<<"expire">>,Expire},
+                      {<<"name">>,Name},
+                      {<<"last_name">>,Last_name},
+                      {<<"email">>,Email},
+                      {<<"office">>,Office},
+                      {<<"parameters">>,jiffy:decode(Parameters)}
+                     ]}
+                    }
+                 ]
+                }
+            end, Managers)
+    end.
+
+-spec get_manager_parameters_js(kz_term:ne_binary(),any()) -> any().
+get_manager_parameters_js(Domain,Id) ->
+    case get_manager_js(Domain,Id) of
+        [] -> [];
+        M -> cnd_utils:get_value(<<"parameters">>,M)
+    end.
+
+-spec get_managers_js(any()) -> any().
+get_managers_js(Domain) ->
+    case ets:info(z_convert:to_atom(Domain)) of
+        undefined -> get_managers_db(Domain);
+        _ -> 
+            Match = [{#drivers{type = <<"user">>
+                              ,id = '$1'
+                              ,phone = '$2'
+                              ,phone_mobile = '$3'
+                              ,username = '$4'
+                              ,token = '$5'
+                              ,expire = '$6'
+                              ,active = '$7'
+                              ,parameters = '$8'
+                              ,name = '$9'
+                              ,last_name = '$10'
+                              ,email = '$11'
+                              ,office_name = '$12'
+                              ,_='_'
+                              },[],['$$']}],
+            case ets:select(z_convert:to_atom(Domain),Match) of
+                [] -> get_managers_db(Domain);
+                Managers -> 
+                    lists:map(fun(X) ->
+                        [Manager_Id,
+                        Manager_Phone,
+                        Mobile,
+                        Username,
+                        Token,
+                        Expire,
+                        Active,
+                        Parameters,
+                        Name,
+                        Last_Name,
+                        Email,
+                        Office_Name] = X,
+                        {[{Manager_Id,
+                            {[{<<"active">>,Active},
+                              {<<"manager_phone">>,Manager_Phone},
+                              {<<"mobile">>,Mobile},
+                              {<<"username">>,Username},
+                              {<<"token">>,Token},
+                              {<<"expire">>,Expire},
+                              {<<"name">>,Name},
+                              {<<"last_name">>,Last_Name},
+                              {<<"email">>,Email},
+                              {<<"office">>,Office_Name},
+                              {<<"parameters">>,jiffy:decode(Parameters)}
+                             ]}
+                            }
+                         ]
+                        }
+                    end, Managers)
+            end
+    end.
+
+-spec get_managers_db(kz_term:ne_binary()) -> any().
+get_managers_db(Domain) ->
+    case os:getenv("KAZOO_NODE") of
+        'false' ->
+            get_managers_sql(Domain);
+        _ ->
+            get_managers_kz(Domain)
+    end.
+
+-spec get_managers_kz(any()) -> any().
+get_managers_kz(Domain) ->
+    lager:debug("get_managers_kz/1 Domain: ~p", [Domain]),
+    case zconductor_util:get_manager_docs(Domain) of
+        [] ->
+            [];
+        ManagerJObj -> ManagerJObj %;
+    %    E ->
+    %        lager:info("get_client_kz/1 ERROR - Multiple Docs: ~p", [E]),
+    %        []
+    end.
+
+-spec get_managers_sql(any()) -> any().
+get_managers_sql(Domain) ->
+    Managers = sql:sql(get,<<"managers">>,"manager_id,
+                                manager_phone,
+                                mobile,
+                                username,
+                                token,
+                                expire,
+                                active,
+                                name,
+                                last_name,
+                                email,
+                                office,
+                                parameters",
+                "domain = \"" ++ z_convert:to_list(Domain) ++ "\""),
+    case Managers of
+        [] -> [];
+        _ -> lists:map(fun(X) ->
+                [Manager_Id,
+                 Manager_Phone,
+                 Mobile,
+                 Username,
+                 Token,
+                 Expire,
+                 Active,
+                 Name,
+                 Last_name,
+                 Email,
+                 Office,
+                 Parameters] = X,
+                {[{Manager_Id,
+                    {[{<<"active">>,Active},
+                      {<<"manager_phone">>,Manager_Phone},
+                      {<<"mobile">>,Mobile},
+                      {<<"username">>,Username},
+                      {<<"token">>,Token},
+                      {<<"expire">>,Expire},
+                      {<<"name">>,Name},
+                      {<<"last_name">>,Last_name},
+                      {<<"email">>,Email},
+                      {<<"office">>,Office},
+                      {<<"parameters">>,jiffy:decode(Parameters)}
+                     ]}
+                    }
+                 ]
+                }
+            end, Managers)
     end.

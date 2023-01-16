@@ -95,6 +95,7 @@
                  ,active = <<"">> :: binary()
                  ,email = <<"">> :: binary()
                  ,name = <<"">> :: binary()
+                 ,username = <<"">> :: binary()
                  ,last_name = <<"">> :: binary()
                  ,ip_internal_number = <<"">> :: binary()
                  ,office_id = <<"">> :: binary()
@@ -106,6 +107,7 @@
                  ,offices = <<"">> :: binary()
                  ,sources = <<"">> :: binary()
                  ,token = <<"">> :: binary()
+                 ,expire = <<"">> :: binary()
                  ,parameters = <<"">> :: binary()
                  ,work_company = <<"">> :: binary()
                  ,work_position = <<"">> :: binary()
@@ -137,6 +139,7 @@
                 ,owner_type = <<"">> :: binary()
                 ,contact_id = <<"">> :: binary()
                 ,contact_type = <<"">> :: binary()
+                ,self = <<"">> :: binary()
                 }).
 
 -record(calls,{id = <<"">> :: binary()

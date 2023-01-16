@@ -11,6 +11,7 @@
 -export([send_to_driver/3]).
 -export([send_to_ws_ringing/7]).
 -export([send_to_ws_destroy/4]).
+-export([send_to_ws/3]).
 -export([send_to_ws_stat/3]).
 
 -spec init(any(), any()) -> any().
@@ -34,11 +35,30 @@ init(Req, _Opts) ->
     [<<"server">>,Domain] = binary:split(S,<<"=">>),
     [<<"authtoken">>,AuthToken] = binary:split(A,<<"=">>),
     [<<"number">>,Number] = binary:split(N,<<"=">>),
-    Client = sql:sql(get,<<"clients">>,"ws_authtoken,pbx_server","enabled=1 and (domain = \""
+ %   Client = sql:sql(get,<<"clients">>,"ws_authtoken,pbx_server","enabled=1 and (domain = \""
+ %                    ++ binary:bin_to_list(Domain)
+ %                    ++ "\" or domain = \""
+ %                    ++ binary:bin_to_list(Origin) ++ "\")"),
+ %   %                 lager:info("WS Incomming: ~p ~p ~p",[Client, <<S/binary, "_", Number/binary>>,AuthToken]),
+    Client =
+        case os:getenv("KAZOO_NODE") of
+            'false' ->
+                sql:sql(get,<<"clients">>,"ws_authtoken,pbx_server","enabled=1 and (domain = \""
                      ++ binary:bin_to_list(Domain)
                      ++ "\" or domain = \""
-                     ++ binary:bin_to_list(Origin) ++ "\")"),
-    %                 lager:info("WS Incomming: ~p ~p ~p",[Client, <<S/binary, "_", Number/binary>>,AuthToken]),
+                     ++ binary:bin_to_list(Origin) ++ "\")");
+            _ ->
+                case [[zconductor_util:get_clientfield_by_field(<<"domain">>, Domain, <<"ws_authtoken">>)
+                      ,zconductor_util:get_clientfield_by_field(<<"domain">>, Domain, <<"pbx_server">>)
+                     ]] of
+                    [[not_found,not_found]] ->
+                        [[zconductor_util:get_clientfield_by_field(<<"pbx_server">>, Domain, <<"ws_authtoken">>)
+                         ,Domain
+                        ]];
+                    Other -> Other
+                end
+        end,
+    lager:info("WS Auth: ~p ~p",[Req,Client]),
     case Client of
         [[AuthTokenFile, Server]] -> 
             case AuthTokenFile == AuthToken of
@@ -50,9 +70,11 @@ init(Req, _Opts) ->
 
 -spec websocket_init(any()) -> any().
 websocket_init(State) ->
+    lager:info("Websocket Init: ~p",[State]),
     case gproc:lookup_pids({'p', 'l', binary_to_atom(<<State/binary, "_handler">>, latin1)}) of
         [] -> gproc:reg({'p', 'l', binary_to_atom(<<State/binary, "_handler">>, latin1)},State);
-        _ -> ok
+        _ -> gproc:unreg({'p', 'l', binary_to_atom(<<State/binary, "_handler">>, latin1)}),
+            gproc:reg({'p', 'l', binary_to_atom(<<State/binary, "_handler">>, latin1)},State)
     end,
     {ok, State, hibernate}.
 
@@ -85,8 +107,17 @@ websocket_info(_Info, State) ->
 
 -spec send_to_ws_ringing(any(), any(), any(), any(), any(), any(), any()) -> any().
 send_to_ws_ringing(Domain,Number,Direction,To,From,With,Html1) ->
-    Client = sql:sql(get,<<"clients">>,"pbx_server","enabled=1 and domain = \""
-                     ++ binary:bin_to_list(Domain) ++ "\""),
+ %   Client = sql:sql(get,<<"clients">>,"pbx_server","enabled=1 and domain = \""
+ %                    ++ binary:bin_to_list(Domain) ++ "\""),
+    Client =
+        case os:getenv("KAZOO_NODE") of
+            'false' ->
+                sql:sql(get,<<"clients">>,"pbx_server","enabled=1 and domain = \""
+                     ++ binary:bin_to_list(Domain) ++ "\"");
+            _ ->
+                [[zconductor_util:get_clientfield_by_field(<<"domain">>, Domain, <<"pbx_server">>)
+                ]]
+        end,
     case Client of
         [[Server]] ->
             Html2 = binary:replace(Html1, <<"<a href='/">>,<<"<a target='_blank' href='https://",
@@ -132,8 +163,17 @@ send_to_ws_ringing(Domain,Number,Direction,To,From,With,Html1) ->
 
 -spec send_to_ws_destroy(any(), any(), any(), any()) -> any().
 send_to_ws_destroy(Domain,Number,Direction,Who_Call) ->
-    Client = sql:sql(get,<<"clients">>,"pbx_server","enabled=1 and domain = \""
-                     ++ binary:bin_to_list(Domain) ++ "\""),
+ %   Client = sql:sql(get,<<"clients">>,"pbx_server","enabled=1 and domain = \""
+ %                    ++ binary:bin_to_list(Domain) ++ "\""),
+    Client =
+        case os:getenv("KAZOO_NODE") of
+            'false' ->
+                sql:sql(get,<<"clients">>,"pbx_server","enabled=1 and domain = \""
+                     ++ binary:bin_to_list(Domain) ++ "\"");
+            _ ->
+                [[zconductor_util:get_clientfield_by_field(<<"domain">>, Domain, <<"pbx_server">>)
+                ]]
+        end,
     case Client of
         [[Server]] ->
             Handler = binary_to_atom(<<Server/binary, "_", Number/binary, "_handler">>, latin1),
@@ -168,9 +208,33 @@ send_to_ws_destroy(Domain,Number,Direction,Who_Call) ->
         _ -> lager:info("No Server: ~p", [Domain])
     end.
 
+-spec send_to_ws(any(), any(), any()) -> any().
+send_to_ws(Server,Do,Calls) ->
+    lager:info("Send From Ws_Server To Client: ~p ~p ~p",[Server,Do,Calls]),
+    %Handler = binary_to_atom(<<Server/binary, "_", Number/binary, "_handler">>, latin1),
+    Handler = binary_to_atom(<<(z_convert:to_binary(Server))/binary, "_", "100", "_handler">>, latin1),
+    case gproc:lookup_pids({'p', 'l', Handler}) of
+        [] -> ok;
+        _  -> Create_Frame = {[{<<"action">>,z_convert:to_binary(Do)},
+                                        {<<"calls">>,Calls}]},
+              gproc:send({p, l, Handler}, {text, jiffy:encode(Create_Frame)})
+    end.
+
 -spec send_to_ws_stat(any(), any(), any()) -> any().
 send_to_ws_stat(Server,Do,Calls) ->
-    lager:info("Send From Ws_Server To Client: ~p ~p ~p",[Server,Do,Calls]),
+    Match = [{#servers{ip = z_convert:to_binary(Server)
+                      ,domain = '$1'
+                      ,_='_'
+                      },[],['$$']}],
+    case ets:select(servers,Match) of
+        [] -> lager:info("No Server Found: ~p",[Match]);
+        [[Domain]] -> 
+            Param = cnd_utils:get_client_parameters(Domain),
+            case cnd_utils:get_value(<<"debug">>,Param) of
+                1 -> ok; %lager:info("Send From Ws_Server To Client: ~p ~p ~p",[Server,Do,Calls]);
+                _ -> ok
+            end
+    end,
     %Handler = binary_to_atom(<<Server/binary, "_", Number/binary, "_handler">>, latin1),
     Handler = binary_to_atom(<<(z_convert:to_binary(Server))/binary, "_", "100", "_handler">>, latin1),
     case gproc:lookup_pids({'p', 'l', Handler}) of
@@ -182,7 +246,6 @@ send_to_ws_stat(Server,Do,Calls) ->
 
 -spec send_to_driver(any(), any(), any()) -> any().
 send_to_driver(Server,Do,Data) ->
-    lager:info("Send From Ws_Server To Driver: ~p ~p ~p",[Server,Do,Data]),
     Match = [{#servers{ip = z_convert:to_binary(Server)
                       ,domain = '$1'
                       ,driver = '$2'
@@ -190,5 +253,11 @@ send_to_driver(Server,Do,Data) ->
                       },[],['$$']}],
     case ets:select(servers,Match) of
         [] -> lager:info("No Server Found: ~p",[Match]);
-        [[Domain,Driver]] -> spawn(z_convert:to_atom(Driver),z_convert:to_atom(Do),[Domain,Data])
+        [[Domain,Driver]] -> 
+            Param = cnd_utils:get_client_parameters(Domain),
+            case cnd_utils:get_value(<<"debug">>,Param) of
+                1 -> lager:info("Send From Ws_Server To Driver: ~p ~p ~p",[Server,Do,Data]);
+                _ -> ok
+            end,
+            spawn(z_convert:to_atom(Driver),z_convert:to_atom(Do),[Domain,Data])
     end.

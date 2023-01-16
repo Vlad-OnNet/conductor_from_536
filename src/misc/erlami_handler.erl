@@ -161,6 +161,7 @@ event_filter(Response,_Events) ->
                  <<"queuestatus">> -> erlami_actions:queuestatus(Server,Events_Json);
                  <<"queuesummary">> -> erlami_actions:queuesummary(Server,Events_Json);
                  <<"coreshowchannels">> -> erlami_actions:coreshowchannels(Server,Events_Json);
+                 <<"extensionstatelist">> -> erlami_actions:extensionstatelist(Server,Events_Json);
                  _ -> 
                      case LinkedId of 
                          undefined -> lager:info("~p Answer: ~p",[Event,Data_Bin]);
@@ -176,7 +177,7 @@ event_filter(Response,_Events) ->
     end.
 
 event_filter({ok,"Newchannel"}, Event, Server) ->
-    spawn('erlami_handler','forward_event',[Event, Server]),
+    %spawn('erlami_handler','forward_event',[Event, Server]),
     LinkedId1 = case erlami_message:get(Event, "linkedid") of
                    notfound -> <<"notfound">>;
                    _ -> {ok,LinkedId2} = erlami_message:get(Event, "linkedid"),
@@ -251,12 +252,12 @@ event_filter({ok,"Newchannel"}, Event, Server) ->
                           ,['$$']
                 }],
     [[Domain,Driver]] = ets:select(servers,MatchSpec),
-    Param = crmflow:get_client_parameters(Domain),
+    Param = cnd_utils:get_client_parameters(Domain),
 %    case cnd_utils:get_value(<<"debug">>,Param) of
 %                1 -> spawn('erlami_handler','forward_event',[Event, Server]);
 %                _ -> ok
 %            end,
-    Client_Js = crmflow:get_client_js(Domain),
+    Client_Js = cnd_utils:get_client_js(Domain),
     Prefix = cnd_utils:get_value([Domain,<<"prefix">>],Client_Js),
     case
         [LinkedId == UniqueId
@@ -566,12 +567,12 @@ event_filter({ok,"Newstate"}, Event, Server) ->
                           ,['$$']
                 }],
     [[Domain,Driver]] = ets:select(servers,MatchSpec_D),
-    Param = crmflow:get_client_parameters(Domain),
+    Param = cnd_utils:get_client_parameters(Domain),
 %    case cnd_utils:get_value(<<"debug">>,Param) of
 %                1 -> spawn('erlami_handler','forward_event',[Event, Server]);
 %                _ -> ok
 %            end,
-    Client_Js = crmflow:get_client_js(Domain),
+    Client_Js = cnd_utils:get_client_js(Domain),
     Prefix = cnd_utils:get_value([Domain,<<"prefix">>],Client_Js),
     case lists:member(ChannelState,[<<"Ringing">>,<<"Up">>,<<"Ring">>]) of
         true ->
@@ -962,7 +963,7 @@ event_filter({ok,"Cdr"}, Event, Server) ->
                             ,['$$']
                   }],
     [[Domain]] = ets:select(servers,MatchSpec_D),
-    Param = crmflow:get_client_parameters(Domain),
+    Param = cnd_utils:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug_erlami">>,Param) of
         1 ->
          %   spawn('erlami_handler','forward_event',[Event, Server])
@@ -1105,7 +1106,7 @@ event_filter({ok,"HangupRequest"}, Event, Server) ->
                             ,['$$']
                   }],
     [[Domain]] = ets:select(servers,MatchSpec_D),
-    Param = crmflow:get_client_parameters(Domain),
+    Param = cnd_utils:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
         1 -> lager:info("HangUpSource:~nLinkedId: ~p,~nUniqueId: ~p,~nEts_Match: ~p~nEvent: ~p"
                 ,[LinkedId,UniqueId,ets:select(calls,MatchSpec_U),Event]),
@@ -1124,13 +1125,17 @@ event_filter({ok,"HangupRequest"}, Event, Server) ->
     end;
 
 event_filter({ok,"QueueMemberStatus"}, Event, Server) ->
-    spawn('erlami_handler','send_to_driver',[Server,'queuememberstatus',event_to_json(Event)]);
+  %  spawn('erlami_handler','send_to_driver',[Server,'queuememberstatus',event_to_json(Event)]);
+    spawn(statflow,queuememberstatus,[z_convert:to_binary(Server),event_to_json(Event)]);
 event_filter({ok,"ExtensionStatus"}, Event, Server) ->
-    spawn('erlami_handler','send_to_driver',[Server,'extensionstatus',event_to_json(Event)]);
+  %  spawn('erlami_handler','send_to_driver',[Server,'extensionstatus',event_to_json(Event)]);
+    spawn(statflow,extensionstatus,[z_convert:to_binary(Server),event_to_json(Event)]);
 event_filter({ok,"PeerStatus"}, Event, Server) ->
-    spawn('erlami_handler','send_to_driver',[Server,'peerstatus',event_to_json(Event)]);
+  %  spawn('erlami_handler','send_to_driver',[Server,'peerstatus',event_to_json(Event)]);
+    spawn(statflow,peerstatus,[z_convert:to_binary(Server),event_to_json(Event)]);
 event_filter({ok,"Registry"}, Event, Server) ->
-    spawn('erlami_handler','send_to_driver',[Server,'registry',event_to_json(Event)]);
+  %  spawn('erlami_handler','send_to_driver',[Server,'registry',event_to_json(Event)]);
+    spawn(statflow,registry,[z_convert:to_binary(Server),event_to_json(Event)]);
 
 event_filter(_, _Event, _Server) ->
      %   spawn('erlami_handler','forward_event',[_Event, _Server]),
@@ -1146,7 +1151,7 @@ event_filter({ok,"Hangup"}, Event, Server, Acc) ->
                             ,['$$']
                   }],
     [[Domain]] = ets:select(servers,MatchSpec_D),
-    Param = crmflow:get_client_parameters(Domain),
+    Param = cnd_utils:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug_erlami">>,Param) of
         1 -> % spawn('erlami_handler','forward_event',[Event, Server]),
           ok;
@@ -1485,16 +1490,29 @@ event_filter({ok,"Hangup"}, Event, Server, Acc) ->
                                      ets:update_element(linkedtab, LinkedId, Props),
                                      {CDRS} = Cdrs,
                                      case cnd_utils:get_value(<<"debug">>,Param) of
-                                                        1 -> lager:info("~nCdrs All:~n~p",[CDRS]);
+                                                        1 -> lager:info("~nCdrs All: ~p~n~p",[UniqueId,CDRS]);
                                                         _ -> ok
                                                     end,
                                      Cdr = case length(CDRS) == 1 of
                                                true -> [{_,AAA}] = CDRS, AAA;
                                                false when Direction == <<"Inbound">> -> 
-                                                   [{_,Rec}|_] = lists:filter(fun(X) ->
+                                                   Rec1 = lists:filter(fun(X) ->
                                                                      {_,Y} = X, 
                                                                      cnd_utils:get_value(<<"uniqueid">>,Y) == UniqueId
                                                                  end, CDRS),
+                                                   Rec = case Rec1 of
+                                                            [{_,Rec2}|_] -> Rec2;
+                                                            [] -> [{_,Rec2}|_] = lists:filter(fun(X) ->
+                                                                     {_,Y} = X, 
+                                                                     cnd_utils:get_value(<<"recordingfile">>,Y) =/= <<>>
+                                                                     andalso
+                                                                     cnd_utils:get_value(<<"Disposition">>,Y) == "ANSWERED"
+                                                                     andalso
+                                                                     cnd_utils:get_value(<<"destination">>,Y) =/= <<"s">>
+                                                                 end, CDRS),
+                                                                 Rec2;
+                                                            _ -> <<"no_record">>
+                                                        end,
                                                    [{_,AAA}|_] = lists:filter(fun(X) ->
                                                                      {_,Y} = X,
                                                                      cnd_utils:get_value(<<"destination">>,Y) == Answer
@@ -1680,7 +1698,7 @@ forward_event(Event, Server) ->
                             ,['$$']
                   }],
     [[Domain]] = ets:select(servers,MatchSpec_D),
-    Param = crmflow:get_client_parameters(Domain),
+    Param = cnd_utils:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
         1 ->
             lager:info("forward_event Server: ~p JObj: ~p",[Server,JObj]);
@@ -1709,7 +1727,7 @@ send_to_driver(Server,Do,Data) ->
                   }],
             case ets:select(servers,MatchSpec_D) of
                 [[Domain]] ->
-                    Param = crmflow:get_client_parameters(Domain),
+                    Param = cnd_utils:get_client_parameters(Domain),
                     case cnd_utils:get_value(<<"debug">>,Param) of
                         1 -> ok;%lager:info("Send to Driver: ~p ~p ~p ~p",[Domain,Server,Do,Data]);
                         _ -> ok
@@ -1733,5 +1751,39 @@ send_to_driver(Server,Do,Data) ->
                     lager:info("No Domain found for Server: ~p (Do: ~p, Data: ~p)", [Server, Do, Data])
             end;
         <<"statflow">> -> spawn(z_convert:to_atom(?SERVER_TYPE_FILE),z_convert:to_atom(Do),[z_convert:to_binary(Server),Data]);
+        <<"mix">> ->
+            spawn(statflow,z_convert:to_atom(Do),[z_convert:to_binary(Server),Data]),
+            MatchSpec_D = [{#servers{ip = z_convert:to_binary(Server)
+                            ,domain = '$1'
+                            ,_='_'
+                            }
+                            ,[]
+                            ,['$$']
+                  }],
+            case ets:select(servers,MatchSpec_D) of
+                [[Domain]] ->
+                    Param = cnd_utils:get_client_parameters(Domain),
+                    case cnd_utils:get_value(<<"debug">>,Param) of
+                        1 -> ok;%lager:info("Send to Driver: ~p ~p ~p ~p",[Domain,Server,Do,Data]);
+                        _ -> ok
+                    end,
+                    Match = [{#servers{ip = z_convert:to_binary(Server)
+                              ,domain = '$1'
+        %                      ,driver = '$2'
+                              ,_='_'
+                              },[],['$$']}],
+                      
+                      
+                      
+                    %          <<"statflow">>
+                    %          <<"crmflow">>
+                    case ets:select(servers,Match) of
+                        [] -> lager:info("No Server Found: ~p",[Match]);
+                        [[Domain]] -> spawn(crmflow,z_convert:to_atom(Do),[Domain,Data]);
+                        _ -> ok
+                    end;
+                _E ->
+                    lager:info("No Domain found for Server: ~p (Do: ~p, Data: ~p)", [Server, Do, Data])
+            end;
         _ -> ok
     end.
