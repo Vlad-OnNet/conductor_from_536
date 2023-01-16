@@ -32,7 +32,7 @@
 -spec init(any(), any()) -> any().
 init(Req, _Opts) ->
     _Cow_Req = cowboy_req:read_body(Req),
-    % lager:info("Post: ~p ",[Cow_Req]),
+                                                % lager:info("Post: ~p ",[Cow_Req]),
     Answer = <<"<html><head></head><body>bitrix24:init(_,_)</body></html>">>,
     {ok,
      cowboy_req:reply(200, #{
@@ -42,7 +42,7 @@ init(Req, _Opts) ->
 
 -spec refresh_token(any()) -> any().
 refresh_token(_Domain) ->
-    %send_to_driver(_Domain,'refresh_token',[]).
+                                                %send_to_driver(_Domain,'refresh_token',[]).
     ok.
 
 -spec check_token(any(), any()) -> any().
@@ -51,9 +51,9 @@ check_token(Domain,[]) ->
 
 -spec check_token(any()) -> any().
 check_token(undefined) ->
-   ok;
+    ok;
 check_token(_Domain) ->
-    %send_to_driver(_Domain,'check_token',[]).
+                                                %send_to_driver(_Domain,'check_token',[]).
     ok.
 
 -spec extensionstatus(any(), any()) -> any().
@@ -63,9 +63,9 @@ extensionstatus(Server,Data) ->
                             ,domain = '$1'
                             ,_='_'
                             }
-                            ,[]
-                            ,['$$']
-                  }],
+                   ,[]
+                   ,['$$']
+                   }],
     [[Domain]] = ets:select(servers,MatchSpec_D),
     Param = statflow:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
@@ -80,17 +80,17 @@ queuememberstatus(Server,Data) ->
                             ,domain = '$1'
                             ,_='_'
                             }
-                            ,[]
-                            ,['$$']
-                  }],
+                   ,[]
+                   ,['$$']
+                   }],
     [[Domain]] = ets:select(servers,MatchSpec_D),
     Param = statflow:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
         1 -> lager:info("~p  ~p ",[<<"queuememberstatus">>,Data]);
         _ -> ok
     end.%,
-    %spawn('statflow','send_to_driver',[Domain,Server,'queuememberstatus',Data]).
-    
+                                                %spawn('statflow','send_to_driver',[Domain,Server,'queuememberstatus',Data]).
+
 -spec peerstatus(any(), any()) -> any().
 peerstatus(Server,Data) ->
     lager:info("~p  ~p",[<<"peerstatus">>,Data]),
@@ -98,9 +98,9 @@ peerstatus(Server,Data) ->
                             ,domain = '$1'
                             ,_='_'
                             }
-                            ,[]
-                            ,['$$']
-                  }],
+                   ,[]
+                   ,['$$']
+                   }],
     [[Domain]] = ets:select(servers,MatchSpec_D),
     Param = statflow:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
@@ -108,16 +108,16 @@ peerstatus(Server,Data) ->
         _ -> ok
     end,
     spawn('statflow','send_to_driver',[Domain,Server,'peerstatus',Data]).
-    
+
 -spec registry(any(), any()) -> any().
 registry(Server,Data) ->
     MatchSpec_D = [{#servers{ip = Server
                             ,domain = '$1'
                             ,_='_'
                             }
-                            ,[]
-                            ,['$$']
-                  }],
+                   ,[]
+                   ,['$$']
+                   }],
     [[Domain]] = ets:select(servers,MatchSpec_D),
     Param = statflow:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
@@ -125,16 +125,16 @@ registry(Server,Data) ->
         _ -> ok
     end,
     spawn('statflow','send_to_driver',[Domain,Server,'registry',Data]).
-    
+
 -spec create_call(any(), any()) -> any().
 create_call(Server,UniqueId) ->
     MatchSpec_D = [{#servers{ip = Server
                             ,domain = '$1'
                             ,_='_'
                             }
-                            ,[]
-                            ,['$$']
-                  }],
+                   ,[]
+                   ,['$$']
+                   }],
     [[Domain]] = ets:select(servers,MatchSpec_D),
     Param = statflow:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
@@ -157,10 +157,10 @@ create_call(Server,UniqueId) ->
                         <<"Outbound">> -> To;
                         <<"C2Call">> -> To;
                         _ -> From
-                   end,
+                    end,
     case Direction of
         <<"Inbound">> -> spawn('statflow','send_to_driver',
-                            [Domain,Server,'create',
+                               [Domain,Server,'create',
                                 {[{status,<<"New Call">>},
                                   {direction,<<"Inbound">>},
                                   {linkedid,LinkedId},
@@ -168,42 +168,42 @@ create_call(Server,UniqueId) ->
                                   {to,To},
                                   {with,<<>>},
                                   {with_name,<<>>}
-                                ]}
-                            ]);
+                                 ]}
+                               ]);
         <<"Outbound">> -> spawn('statflow','send_to_driver',
-                            [Domain,Server,'create',
-                                {[{status,<<"New Call">>},
-                                  {direction,<<"Outbound">>},
-                                  {linkedid,LinkedId},{from,From},
-                                  {to,To},
-                                  {with,<<>>},
-                                  {with_name,<<>>}
-                                ]}
-                            ]),
-                            ringing(Domain,UniqueId);
+                                [Domain,Server,'create',
+                                 {[{status,<<"New Call">>},
+                                   {direction,<<"Outbound">>},
+                                   {linkedid,LinkedId},{from,From},
+                                   {to,To},
+                                   {with,<<>>},
+                                   {with_name,<<>>}
+                                  ]}
+                                ]),
+                          ringing(Domain,UniqueId);
         <<"Internal">> -> spawn('statflow','send_to_driver',
-                            [Domain,Server,'create',
-                                {[{status,<<"New Call">>},
-                                  {direction,<<"Internal">>},
-                                  {linkedid,LinkedId},
-                                  {from,From},
-                                  {to,To},
-                                  {with,<<>>},
-                                  {with_name,<<>>}
-                                ]}
-                            ]);
+                                [Domain,Server,'create',
+                                 {[{status,<<"New Call">>},
+                                   {direction,<<"Internal">>},
+                                   {linkedid,LinkedId},
+                                   {from,From},
+                                   {to,To},
+                                   {with,<<>>},
+                                   {with_name,<<>>}
+                                  ]}
+                                ]);
         <<"C2Call">> -> spawn('statflow','send_to_driver',
-                            [Domain,Server,'create',
-                                {[{status,<<"New Call">>},
-                                  {direction,<<"Outbound">>},
-                                  {linkedid,LinkedId},
-                                  {from,From},
-                                  {to,To},
-                                  {with,<<>>},
-                                  {with_name,<<>>}
+                              [Domain,Server,'create',
+                               {[{status,<<"New Call">>},
+                                 {direction,<<"Outbound">>},
+                                 {linkedid,LinkedId},
+                                 {from,From},
+                                 {to,To},
+                                 {with,<<>>},
+                                 {with_name,<<>>}
                                 ]}
-                            ]),
-                            ringing(Server,UniqueId); %???
+                              ]),
+                        ringing(Server,UniqueId); %???
         _ -> ok
     end.
 
@@ -213,9 +213,9 @@ ringing_redirect(Server,UniqueId) ->
                             ,domain = '$1'
                             ,_='_'
                             }
-                            ,[]
-                            ,['$$']
-                  }],
+                   ,[]
+                   ,['$$']
+                   }],
     [[Domain]] = ets:select(servers,MatchSpec_D),
     Param = statflow:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
@@ -223,31 +223,31 @@ ringing_redirect(Server,UniqueId) ->
         _ -> ok
     end,
     MatchSpec_calls_U = [{#calls{id = UniqueId
-                              ,from = '$1'
-                              ,to = '$2'
-                              ,with = '$3'
-                              ,with_name = '$4'
-                              ,direction = '$5'
-                              ,linkedid = '$6'
-                              ,first_run = '$7'
-                              ,_='_'
-                              }
-                       ,[]
-                       ,['$$']
-                       }],
+                                ,from = '$1'
+                                ,to = '$2'
+                                ,with = '$3'
+                                ,with_name = '$4'
+                                ,direction = '$5'
+                                ,linkedid = '$6'
+                                ,first_run = '$7'
+                                ,_='_'
+                                }
+                         ,[]
+                         ,['$$']
+                         }],
     [[From,To,With,With_Name1,Direction,LinkedId,First_Run]] = ets:select(calls,MatchSpec_calls_U),
     case cnd_utils:get_value(<<"debug">>,Param) of
         1 -> lager:info("~p  ~p  ~p  ~p  ~ts  ~p  ~p  ~p ",[<<"ringing_redirect">>,From,To,With,With_Name1,Direction,LinkedId,First_Run]);
         _ -> ok
     end,
     MatchSpec_calls_L = [{#calls{id = LinkedId
-                              ,with = '$1'
-                              ,with_name = '$2'
-                              ,_='_'
-                              }
-                       ,[]
-                       ,['$$']
-                       }],
+                                ,with = '$1'
+                                ,with_name = '$2'
+                                ,_='_'
+                                }
+                         ,[]
+                         ,['$$']
+                         }],
     [[With_L,With_Name_L]] = ets:select(calls,MatchSpec_calls_L),
     case cnd_utils:get_value(<<"debug">>,Param) of
         1 -> lager:info("~p ~ts",
@@ -255,16 +255,16 @@ ringing_redirect(Server,UniqueId) ->
         _ -> ok
     end,
     spawn('statflow','send_to_driver',
-        [Domain,Server,'ringing_redirect',
-            {[{status,<<"Ringing">>},
-              {direction,<<"Inbound">>},
-              {linkedid,LinkedId},
-              {from,From},
-              {to,To},
-              {with,With_L},
-              {with_name,With_Name_L}
+          [Domain,Server,'ringing_redirect',
+           {[{status,<<"Ringing">>},
+             {direction,<<"Inbound">>},
+             {linkedid,LinkedId},
+             {from,From},
+             {to,To},
+             {with,With_L},
+             {with_name,With_Name_L}
             ]}
-        ]),
+          ]),
     ringing(Domain,UniqueId).
 
 -spec ringing(any(), any()) -> any().
@@ -277,23 +277,23 @@ ringing(Server,UniqueId,Acc) ->
                             ,domain = '$1'
                             ,_='_'
                             }
-                            ,[]
-                            ,['$$']
-                  }],
+                   ,[]
+                   ,['$$']
+                   }],
     [[Domain]] = ets:select(servers,MatchSpec_D),
     Param = statflow:get_client_parameters(Domain),
     MatchSpec_calls_U = [{#calls{id = UniqueId
-                              ,from = '$1'
-                              ,to = '$2'
-                              ,with_name = '$3'
-                              ,direction = '$4'
-                              ,linkedid = '$5'
-                              ,first_run = '$6'
-                              ,_='_'
-                              }
-                       ,[]
-                       ,['$$']
-                       }],
+                                ,from = '$1'
+                                ,to = '$2'
+                                ,with_name = '$3'
+                                ,direction = '$4'
+                                ,linkedid = '$5'
+                                ,first_run = '$6'
+                                ,_='_'
+                                }
+                         ,[]
+                         ,['$$']
+                         }],
     case cnd_utils:get_value(<<"debug">>,Param) of
         1 -> lager:info("~p ~p",[<<"ringing">>,[UniqueId,Acc,ets:select(calls,MatchSpec_calls_U)]]);
         _ -> ok
@@ -310,24 +310,24 @@ ringing(Server,UniqueId,Acc) ->
                                           cnd_utils:check_binary_utf(Name2)
                                  end
                         end,
-        %    Props_Calls = [{#calls.first_run, <<"1">>}],
-        %    ets:update_element(calls, UniqueId, Props_Calls),
+                                                %    Props_Calls = [{#calls.first_run, <<"1">>}],
+                                                %    ets:update_element(calls, UniqueId, Props_Calls),
             MatchSpec_calls_L = [{#calls{id = LinkedId
-                                      ,with = '$1'
-                                      ,who_ring = '$2'
-                                      ,_='_'
-                                      }
-                               ,[]
-                               ,['$$']
-                               }],
+                                        ,with = '$1'
+                                        ,who_ring = '$2'
+                                        ,_='_'
+                                        }
+                                 ,[]
+                                 ,['$$']
+                                 }],
             [[With,WhoRing]] = ets:select(calls,MatchSpec_calls_L),
-    %        case First_Run of
-    %            <<>> when Direction == <<"Inbound">> -> get_line(Domain,With,With_Name);
-    %            _ -> ok
-    %        end,
+                                                %        case First_Run of
+                                                %            <<>> when Direction == <<"Inbound">> -> get_line(Domain,With,With_Name);
+                                                %            _ -> ok
+                                                %        end,
             case cnd_utils:get_value(<<"debug">>,Param) of
                 1 -> lager:info("~p ~p ~p", 
-                        [<<"ringing">>,With,WhoRing]);
+                                [<<"ringing">>,With,WhoRing]);
                 _ -> ok
             end,
             MatchSpec_C2calls = [{#c2calls{domain = Domain
@@ -338,7 +338,7 @@ ringing(Server,UniqueId,Acc) ->
                                           }
                                  ,[]
                                  ,['$$']
-                                }],
+                                 }],
             C2Call_EventType =
                 case ets:select(c2calls,MatchSpec_C2calls) of
                     [[Context]] -> cnd_utils:get_value(<<"event">>,Context);
@@ -357,52 +357,52 @@ ringing(Server,UniqueId,Acc) ->
             case Direction of
                 <<"Inbound">> ->
                     spawn('statflow','send_to_driver',[Domain,Server,'ringing',
-                        {[{status,<<"Ringing">>},
-                          {direction,<<"Inbound">>},
-                          {linkedid,LinkedId},
-                          {from,External},
-                          {to,Internal},
-                          {with,With},
-                          {with_name,With_Name}
-                        ]}
-                    ]);
+                                                       {[{status,<<"Ringing">>},
+                                                         {direction,<<"Inbound">>},
+                                                         {linkedid,LinkedId},
+                                                         {from,External},
+                                                         {to,Internal},
+                                                         {with,With},
+                                                         {with_name,With_Name}
+                                                        ]}
+                                                      ]);
                 <<"Outbound">> -> spawn('statflow','send_to_driver',[Domain,Server,'ringing',
-                        {[{status,<<"Ringing">>},
-                          {direction,<<"Outbound">>},
-                          {linkedid,LinkedId},
-                          {from,Internal},
-                          {to,External},
-                          {with,With},
-                          {with_name,With_Name}
-                        ]}
-                    ]);
+                                                                     {[{status,<<"Ringing">>},
+                                                                       {direction,<<"Outbound">>},
+                                                                       {linkedid,LinkedId},
+                                                                       {from,Internal},
+                                                                       {to,External},
+                                                                       {with,With},
+                                                                       {with_name,With_Name}
+                                                                      ]}
+                                                                    ]);
                 <<"C2Call">> -> spawn('statflow','send_to_driver',[Domain,Server,'ringing',
-                        {[{status,<<"Ringing">>},
-                          {direction,<<"Outbound">>},
-                          {linkedid,LinkedId},
-                          {from,Internal},
-                          {to,External},
-                          {with,With},
-                          {with_name,With_Name}
-                        ]}
-                    ]);
+                                                                   {[{status,<<"Ringing">>},
+                                                                     {direction,<<"Outbound">>},
+                                                                     {linkedid,LinkedId},
+                                                                     {from,Internal},
+                                                                     {to,External},
+                                                                     {with,With},
+                                                                     {with_name,With_Name}
+                                                                    ]}
+                                                                  ]);
                 <<"Internal">> -> 
                     spawn('statflow','send_to_driver',
-                        [Domain,Server,'ringing',
-                            {[{status,<<"Ringing">>},
-                              {direction,<<"Internal">>},
-                              {linkedid,LinkedId},
-                              {from,External},
-                              {to,Internal},
-                              {with,<<>>},
-                              {with_name,<<>>}
+                          [Domain,Server,'ringing',
+                           {[{status,<<"Ringing">>},
+                             {direction,<<"Internal">>},
+                             {linkedid,LinkedId},
+                             {from,External},
+                             {to,Internal},
+                             {with,<<>>},
+                             {with_name,<<>>}
                             ]}
-                        ])
+                          ])
             end;
         _ -> case cnd_utils:get_value(<<"debug">>,Param) of
-                1 -> lager:info("Ringing ETS error: ~p ~p",[<<"ringing">>,[UniqueId,Acc,ets:select(calls,MatchSpec_calls_U)]]);
-                _ -> ok
-            end
+                 1 -> lager:info("Ringing ETS error: ~p ~p",[<<"ringing">>,[UniqueId,Acc,ets:select(calls,MatchSpec_calls_U)]]);
+                 _ -> ok
+             end
     end.
 
 -spec c2call_answer(any(), any()) -> any().
@@ -411,9 +411,9 @@ c2call_answer(Server,UniqueId) ->
                             ,domain = '$1'
                             ,_='_'
                             }
-                            ,[]
-                            ,['$$']
-                  }],
+                   ,[]
+                   ,['$$']
+                   }],
     [[Domain]] = ets:select(servers,MatchSpec_D),
     Param = statflow:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
@@ -431,12 +431,12 @@ c2call_answer(Server,UniqueId) ->
                        }],
     [[From,To,LinkedId]] = ets:select(calls,MatchSpec_calls),
     MatchSpec_calls_L = [{#calls{id = LinkedId
-                              ,crmcallid = '$1'
-                              ,_='_'
-                              }
-                       ,[]
-                       ,['$$']
-                       }],
+                                ,crmcallid = '$1'
+                                ,_='_'
+                                }
+                         ,[]
+                         ,['$$']
+                         }],
     MatchSpec_C2calls = [{#c2calls{domain = Domain
                                   ,from = From
                                   ,to = '$99'
@@ -460,9 +460,9 @@ answer_redirect(Server,UniqueId) ->
                             ,domain = '$1'
                             ,_='_'
                             }
-                            ,[]
-                            ,['$$']
-                  }],
+                   ,[]
+                   ,['$$']
+                   }],
     [[Domain]] = ets:select(servers,MatchSpec_D),
     Param = statflow:get_client_parameters(Domain),
     MatchSpec_U = [{#calls{id = UniqueId
@@ -489,9 +489,9 @@ answer(Server,UniqueId,Count) ->
                             ,domain = '$1'
                             ,_='_'
                             }
-                            ,[]
-                            ,['$$']
-                  }],
+                   ,[]
+                   ,['$$']
+                   }],
     [[Domain]] = ets:select(servers,MatchSpec_D),
     Param = statflow:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
@@ -507,16 +507,16 @@ answer(Server,UniqueId,Count) ->
                    }],
     [[LinkedId]] = ets:select(calls,MatchSpec_U),
     MatchSpec_calls_L = [{#calls{id = LinkedId
-                              ,from = '$1'
-                              ,to = '$2'
-                              ,direction = '$3'
-                              ,with = $4
-                              ,with_name = $5
-                              ,_='_'
-                              }
-                       ,[]
-                       ,['$$']
-                       }],
+                                ,from = '$1'
+                                ,to = '$2'
+                                ,direction = '$3'
+                                ,with = $4
+                                ,with_name = $5
+                                ,_='_'
+                                }
+                         ,[]
+                         ,['$$']
+                         }],
     case cnd_utils:get_value(<<"debug">>,Param) of
         1 -> lager:info("Answer LinkedId: ~p ~p",[LinkedId,ets:select(calls,MatchSpec_calls_L)]);
         _ -> ok
@@ -527,59 +527,59 @@ answer(Server,UniqueId,Count) ->
             case Direction of
                 <<"Inbound">> -> 
                     spawn('statflow','send_to_driver',
-                        [Domain,Server,'answer',
-                            {[{status,<<"Answer">>},
-                            {direction,<<"Inbound">>},
-                            {linkedid,LinkedId},
-                            {from,From},
-                            {to,To},
-                            {with,With},
-                            {with_name,With_Name}
+                          [Domain,Server,'answer',
+                           {[{status,<<"Answer">>},
+                             {direction,<<"Inbound">>},
+                             {linkedid,LinkedId},
+                             {from,From},
+                             {to,To},
+                             {with,With},
+                             {with_name,With_Name}
                             ]}
-                    ]);
+                          ]);
                 <<"Outbound">> ->
                     spawn('statflow','send_to_driver',
-                        [Domain,Server,'answer',
-                            {[{status,<<"Answer Redirect">>},
-                              {direction,<<"Outbound">>},
-                              {linkedid,LinkedId},
-                              {from,From},
-                              {to,To},
-                              {with,With},
-                              {with_name,With_Name}
+                          [Domain,Server,'answer',
+                           {[{status,<<"Answer Redirect">>},
+                             {direction,<<"Outbound">>},
+                             {linkedid,LinkedId},
+                             {from,From},
+                             {to,To},
+                             {with,With},
+                             {with_name,With_Name}
                             ]}
-                    ]);
+                          ]);
                 <<"C2Call">> ->
                     spawn('statflow','send_to_driver',
-                        [Domain,Server,'answer',
-                            {[{status,<<"Answer">>},
-                              {direction,<<"Outbound">>},
-                              {linkedid,LinkedId},
-                              {from,From},
-                              {to,To},
-                              {with,<<>>},
-                              {with_name,<<>>}
+                          [Domain,Server,'answer',
+                           {[{status,<<"Answer">>},
+                             {direction,<<"Outbound">>},
+                             {linkedid,LinkedId},
+                             {from,From},
+                             {to,To},
+                             {with,<<>>},
+                             {with_name,<<>>}
                             ]}
-                        ]);
+                          ]);
                 <<"Internal">> ->
                     spawn('statflow','send_to_driver',
-                        [Domain,Server,'answer',
-                            {[{status,<<"Answer">>},
-                              {direction,<<"Internal">>},
-                              {linkedid,LinkedId},
-                              {from,From},
-                              {to,To},
-                              {with,<<>>},
-                              {with_name,<<>>}
+                          [Domain,Server,'answer',
+                           {[{status,<<"Answer">>},
+                             {direction,<<"Internal">>},
+                             {linkedid,LinkedId},
+                             {from,From},
+                             {to,To},
+                             {with,<<>>},
+                             {with_name,<<>>}
                             ]}
-                        ])
+                          ])
             end
     end,
     case LinkedId of
         <<>> -> ok;
         _ -> timer:sleep(2000),
-            Props_HUSource = [{#calls.hangupsource, <<>>}],
-            ets:update_element(calls, LinkedId, Props_HUSource)
+             Props_HUSource = [{#calls.hangupsource, <<>>}],
+             ets:update_element(calls, LinkedId, Props_HUSource)
     end.
 
 -spec destroy(any(), any()) -> any().
@@ -588,9 +588,9 @@ destroy(Server,UniqueId) ->
                             ,domain = '$1'
                             ,_='_'
                             }
-                            ,[]
-                            ,['$$']
-                  }],
+                   ,[]
+                   ,['$$']
+                   }],
     [[Domain]] = ets:select(servers,MatchSpec_D),
     Param = statflow:get_client_parameters(Domain),
     MatchSpec_U = [{#calls{id = UniqueId
@@ -618,17 +618,17 @@ destroy(Server,UniqueId) ->
                     <<"Inbound">> -> [From1,To1];
                     _ -> [To1,From1]
                 end,
-%            ws_server_handler:send_to_ws_destroy(Domain,User_Phone,Direction,Who_Call),
+                                                %            ws_server_handler:send_to_ws_destroy(Domain,User_Phone,Direction,Who_Call),
             spawn('statflow','send_to_driver',
-                [Domain,Server,'destroy',
-                    {[{status,<<"Destroy">>},
-                      {linkedid,LinkedId},
-                      {to,To},
-                      {from,From},
-                      {with,With},
-                      {with_name,With_Name}
+                  [Domain,Server,'destroy',
+                   {[{status,<<"Destroy">>},
+                     {linkedid,LinkedId},
+                     {to,To},
+                     {from,From},
+                     {with,With},
+                     {with_name,With_Name}
                     ]}
-                ]),
+                  ]),
             ets:delete(calls, UniqueId)
     end.
 
@@ -642,9 +642,9 @@ call_destroy_no_answer(Server,UniqueId,Count) ->
                             ,domain = '$1'
                             ,_='_'
                             }
-                            ,[]
-                            ,['$$']
-                  }],
+                   ,[]
+                   ,['$$']
+                   }],
     [[Domain]] = ets:select(servers,MatchSpec_D),
     Param = statflow:get_client_parameters(Domain),
     CallsSpec_U = [{#calls{id = UniqueId
@@ -668,7 +668,7 @@ call_destroy_no_answer(Server,UniqueId,Count) ->
     LinkedId = UniqueId,
     [[_Cause1,_Cause_Txt,_Duration,_Cause_Last,
       _HUSource,_Start,From,To,Direction,With_Name1,With,_WhoRing]]
-         = ets:select(calls,CallsSpec_U),
+        = ets:select(calls,CallsSpec_U),
     With_Name = case With_Name1 of
                     <<>> -> <<>>;
                     _ -> Name_Arr = binary:split(With_Name1,<<":">>),
@@ -683,46 +683,46 @@ call_destroy_no_answer(Server,UniqueId,Count) ->
         1 -> lager:info("~p  ~p ~p",[<<"call_destroy_no_answer">>,ets:select(calls,CallsSpec_U),Count]);
         _ -> ok
     end,
-    %Cause2 = case Cause1 of
-    %            <<"notfound">> -> Cause_Last;
-    %            <<"no_cause_found">> -> Cause_Last;
-    %            <<>> -> Cause_Last;
-    %            <<"0">> -> Cause_Last;
-    %            _ -> Cause1
-    %end,
-    %_Cause = statflow:cause_sip_codes(Cause2),
+                                                %Cause2 = case Cause1 of
+                                                %            <<"notfound">> -> Cause_Last;
+                                                %            <<"no_cause_found">> -> Cause_Last;
+                                                %            <<>> -> Cause_Last;
+                                                %            <<"0">> -> Cause_Last;
+                                                %            _ -> Cause1
+                                                %end,
+                                                %_Cause = statflow:cause_sip_codes(Cause2),
     [User_Phone,Who_Call] = case Direction of
-                     <<"Inbound">> -> [To,From];
-                     _ -> [From,To]
-                 end,
+                                <<"Inbound">> -> [To,From];
+                                _ -> [From,To]
+                            end,
     case cnd_utils:get_value(<<"debug">>,Param) of
         1 -> lager:info("~p: ~p ~p ~p ~p",
-                [<<"call_destroy_no_answer">>,User_Phone,Who_Call,ets:select(calls,CallsSpec_U),Count]);
+                        [<<"call_destroy_no_answer">>,User_Phone,Who_Call,ets:select(calls,CallsSpec_U),Count]);
         _ -> ok
     end,
-%    ws_server_handler:send_to_ws_destroy(Domain,User_Phone,Direction,Who_Call),
+                                                %    ws_server_handler:send_to_ws_destroy(Domain,User_Phone,Direction,Who_Call),
     spawn('statflow','send_to_driver',
-        [Domain,Server,'call_destroy_no_answer',
-            {[{type,<<"call_destroy_no_answer">>},
-              {linkedid,LinkedId},
-              {from,From},
-              {with,With},
-              {with_name,With_Name}
+          [Domain,Server,'call_destroy_no_answer',
+           {[{type,<<"call_destroy_no_answer">>},
+             {linkedid,LinkedId},
+             {from,From},
+             {with,With},
+             {with_name,With_Name}
             ]}
-        ]).
+          ]).
 
 -spec call_destroy(any(), any()) -> any().
 call_destroy(Server,UniqueId) ->
     call_destroy(Server,UniqueId,0).
-    
+
 call_destroy(Server,UniqueId,Count) ->
     MatchSpec_D = [{#servers{ip = Server
                             ,domain = '$1'
                             ,_='_'
                             }
-                            ,[]
-                            ,['$$']
-                  }],
+                   ,[]
+                   ,['$$']
+                   }],
     [[Domain]] = ets:select(servers,MatchSpec_D),
     Param = statflow:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
@@ -745,7 +745,7 @@ call_destroy(Server,UniqueId,Count) ->
                           ,with_name = '$12'
                           ,direction = '$13'
                           ,who_ring = '$14'
- 
+
                           ,_='_'
                           }
                    ,[]
@@ -753,71 +753,71 @@ call_destroy(Server,UniqueId,Count) ->
                    }],
     LinkedId = UniqueId,
     case ets:select(calls,CallsSpec_U) of
-      [] -> ets:delete(calls, UniqueId);
-      [[_Start,
-       _EndTime,Cause1,
-       Cause_Txt1,
-       Cause_Last,
-       _Duration,
-       _Record,
-       HUSource,
-       From,
-       To,
-       With,
-       With_Name1,
-       _Direction,
-       _WhoRing]] -> 
-        case cnd_utils:get_value(<<"debug">>,Param) of
-          1 -> lager:info("Call Destroy ~p ",[ets:select(calls,CallsSpec_U)]);
-          _ -> ok
-        end,
-        Cause2 = case Cause1 of
-                            <<"notfound">> -> Cause_Last;
-                            <<"no_cause_found">> -> Cause_Last;
-                            <<"0">> -> Cause_Last;
-                            <<>> -> Cause_Last;
-                            _ -> Cause1
-                end,
-        [_Cause,_Cause_Txt] = [Cause2,
-                             binary:replace(z_convert:to_binary(<<Cause_Txt1/binary, " ",
-                                 HUSource/binary>>),<<" ">>,<<"%20">>,[global])],
-        With_Name = case With_Name1 of
-                        <<>> -> With;
-                        _ -> cnd_utils:check_binary_utf(With_Name1)
-                    end,
-    %    _With_Full = case Direction of
-    %                    <<"Inbound">> when With =/= <<>> -> <<With/binary, " (", With_Name/binary, ") ">>;
-    %                    _ -> With
-    %                end,
-    %    _Url = case Record of 
-    %            <<>> -> <<"https://", ?SERVER_NAME/binary, ":7443/client?RECORD=",
-    %                                   Domain/binary, "^no_record^no_record.wav">>;
-    %            _ when EndTime =/= <<>> orelse EndTime =/= undefined ->
-    %                [Rec_Date,_] = binary:split(EndTime,<<" ">>),
-    %                Rec_Dir = z_convert:to_list(binary:replace(Rec_Date,<<"-">>,<<"/">>,[global])),
-    %                <<"https://", ?SERVER_NAME/binary, ":7443/client", "?RECORD=",
-    %                               Domain/binary, "^", (binary:replace(Record,<<"+">>,<<"*">>,[global]))/binary,
-    %                               "^", (z_convert:to_binary(Rec_Dir))/binary, ".mp3">>;
-    %                _ -> <<"https://", ?SERVER_NAME/binary, ":7443/client?RECORD=",
-    %                                   Domain/binary, "^no_record^no_record.wav">>
-    %          end,
-        spawn('statflow','send_to_driver',
-            [Domain,Server,'call_destroy',
-                {[{status,<<"call_destroy">>},
-                  {linkedid,LinkedId},
-                  {from,From},
-                  {to,To},
-                  {with,With},
-                  {with_name,With_Name}]}]),
-        timer:sleep(5000), ets:delete(calls, UniqueId)
+        [] -> ets:delete(calls, UniqueId);
+        [[_Start,
+          _EndTime,Cause1,
+          Cause_Txt1,
+          Cause_Last,
+          _Duration,
+          _Record,
+          HUSource,
+          From,
+          To,
+          With,
+          With_Name1,
+          _Direction,
+          _WhoRing]] -> 
+            case cnd_utils:get_value(<<"debug">>,Param) of
+                1 -> lager:info("Call Destroy ~p ",[ets:select(calls,CallsSpec_U)]);
+                _ -> ok
+            end,
+            Cause2 = case Cause1 of
+                         <<"notfound">> -> Cause_Last;
+                         <<"no_cause_found">> -> Cause_Last;
+                         <<"0">> -> Cause_Last;
+                         <<>> -> Cause_Last;
+                         _ -> Cause1
+                     end,
+            [_Cause,_Cause_Txt] = [Cause2,
+                                   binary:replace(z_convert:to_binary(<<Cause_Txt1/binary, " ",
+                                                                        HUSource/binary>>),<<" ">>,<<"%20">>,[global])],
+            With_Name = case With_Name1 of
+                            <<>> -> With;
+                            _ -> cnd_utils:check_binary_utf(With_Name1)
+                        end,
+                                                %    _With_Full = case Direction of
+                                                %                    <<"Inbound">> when With =/= <<>> -> <<With/binary, " (", With_Name/binary, ") ">>;
+                                                %                    _ -> With
+                                                %                end,
+                                                %    _Url = case Record of 
+                                                %            <<>> -> <<"https://", ?SERVER_NAME/binary, ":7443/client?RECORD=",
+                                                %                                   Domain/binary, "^no_record^no_record.wav">>;
+                                                %            _ when EndTime =/= <<>> orelse EndTime =/= undefined ->
+                                                %                [Rec_Date,_] = binary:split(EndTime,<<" ">>),
+                                                %                Rec_Dir = z_convert:to_list(binary:replace(Rec_Date,<<"-">>,<<"/">>,[global])),
+                                                %                <<"https://", ?SERVER_NAME/binary, ":7443/client", "?RECORD=",
+                                                %                               Domain/binary, "^", (binary:replace(Record,<<"+">>,<<"*">>,[global]))/binary,
+                                                %                               "^", (z_convert:to_binary(Rec_Dir))/binary, ".mp3">>;
+                                                %                _ -> <<"https://", ?SERVER_NAME/binary, ":7443/client?RECORD=",
+                                                %                                   Domain/binary, "^no_record^no_record.wav">>
+                                                %          end,
+            spawn('statflow','send_to_driver',
+                  [Domain,Server,'call_destroy',
+                   {[{status,<<"call_destroy">>},
+                     {linkedid,LinkedId},
+                     {from,From},
+                     {to,To},
+                     {with,With},
+                     {with_name,With_Name}]}]),
+            timer:sleep(5000), ets:delete(calls, UniqueId)
     end.
 
 -spec make_same_call(any(), any(), any()) -> any().
 make_same_call(Ami_Server,Action,Data) ->
     erlami_handler:send_custom_command(Ami_Server,Action,Data).
-    %erlami_client:send_action(z_convert:to_atom(Ami_Server),
-    %                          erlami_message:new_action(z_convert:to_list(Action), Data),
-    %                          fun erlami_handler:response_callback/2).
+                                                %erlami_client:send_action(z_convert:to_atom(Ami_Server),
+                                                %                          erlami_message:new_action(z_convert:to_list(Action), Data),
+                                                %                          fun erlami_handler:response_callback/2).
 
 -spec get_client_db(kz_term:ne_binary()) -> any().
 get_client_db(Domain) ->
@@ -836,8 +836,8 @@ get_client_kz(Domain) ->
             [];
         [ClientJObj] ->
             kz_json:set_value(kz_json:get_value(<<"crm_api_url">>, ClientJObj)
-                                               ,normalize_client(ClientJObj)
-                                               , kz_json:new());
+                             ,normalize_client(ClientJObj)
+                             , kz_json:new());
         E ->
             lager:info("get_client_kz/1 ERROR - Multiple Docs: ~p", [E]),
             []
@@ -858,35 +858,35 @@ get_client_parameters(Domain) ->
         undefined -> [];
         P -> P
     end.
-    
+
 -spec get_client_sql(any()) -> any().
 get_client_sql(Domain) ->
     Client1 = sql:sql(get,<<"clients">>,"crm_api_url, 
                                           enabled,
-                                          service_expires,
-                                          driver,
-                                          pbx_server,
-                                          pbx_port,
-                                          pbx_username,
-                                          pbx_secret,
-                                          ws_authtoken,
-                                          ws_account_id,
-                                          domain,
-                                          access_token,
-                                          refresh_token,
-                                          token_expires,
-                                          resp_search,
-                                          sip_driver,
-                                          originate_context,
-                                          disabled_cause,
-                                          rec_proto,
-                                          rec_port,
-                                          fields,
-                                          def_number,
-                                          callfromsite_number,
-                                          prefix,
-                                          request_url,
-                                          parameters",
+                      service_expires,
+                      driver,
+                      pbx_server,
+                      pbx_port,
+                      pbx_username,
+                      pbx_secret,
+                      ws_authtoken,
+                      ws_account_id,
+                      domain,
+                      access_token,
+                      refresh_token,
+                      token_expires,
+                      resp_search,
+                      sip_driver,
+                      originate_context,
+                      disabled_cause,
+                      rec_proto,
+                      rec_port,
+                      fields,
+                      def_number,
+                      callfromsite_number,
+                      prefix,
+                      request_url,
+                      parameters",
                                      "domain = \"" ++ z_convert:to_list(Domain) ++ "\""),
     case Client1 of
         [] -> [];
@@ -918,31 +918,31 @@ get_client_sql(Domain) ->
              Request_Url,
              Parameters] = Client,
             {[{Crm_api_url,
-                {[{<<"enabled">>,Enabled},
-                {<<"service_expires">>,Service_expires},
-                {<<"driver">>,Driver},
-                {<<"pbx_server">>,Ami_server},
-                {<<"pbx_port">>,Ami_port},
-                {<<"pbx_username">>,Ami_username},
-                {<<"pbx_secret">>,Ami_secret},
-                {<<"ws_authtoken">>,Ws_authtoken},
-                {<<"ws_account_id">>,Ws_account_id},
-                {<<"domain">>,Domain},
-                {<<"access_token">>,Access_token},
-                {<<"refresh_token">>,Refresh_token},
-                {<<"token_expires">>,z_convert:to_integer(Token_expires)},
-                {<<"resp_search">>,Resp_search},
-                {<<"sip_driver">>,Sip_driver},
-                {<<"originate_context">>,Originate_context},
-                {<<"disabled_cause">>,Disabled_Cause},
-                {<<"rec_proto">>,Rec_Proto},
-                {<<"rec_port">>,Rec_Port},
-                {<<"fields">>,Fields},
-                {<<"def_number">>,Def_Number},
-                {<<"callfromsite_number">>,Callfromsite_Number},
-                {<<"prefix">>,Prefix},
-                {<<"request_url">>,Request_Url},
-                {<<"parameters">>,jiffy:decode(Parameters)}]}}]}
+               {[{<<"enabled">>,Enabled},
+                 {<<"service_expires">>,Service_expires},
+                 {<<"driver">>,Driver},
+                 {<<"pbx_server">>,Ami_server},
+                 {<<"pbx_port">>,Ami_port},
+                 {<<"pbx_username">>,Ami_username},
+                 {<<"pbx_secret">>,Ami_secret},
+                 {<<"ws_authtoken">>,Ws_authtoken},
+                 {<<"ws_account_id">>,Ws_account_id},
+                 {<<"domain">>,Domain},
+                 {<<"access_token">>,Access_token},
+                 {<<"refresh_token">>,Refresh_token},
+                 {<<"token_expires">>,z_convert:to_integer(Token_expires)},
+                 {<<"resp_search">>,Resp_search},
+                 {<<"sip_driver">>,Sip_driver},
+                 {<<"originate_context">>,Originate_context},
+                 {<<"disabled_cause">>,Disabled_Cause},
+                 {<<"rec_proto">>,Rec_Proto},
+                 {<<"rec_port">>,Rec_Port},
+                 {<<"fields">>,Fields},
+                 {<<"def_number">>,Def_Number},
+                 {<<"callfromsite_number">>,Callfromsite_Number},
+                 {<<"prefix">>,Prefix},
+                 {<<"request_url">>,Request_Url},
+                 {<<"parameters">>,jiffy:decode(Parameters)}]}}]}
     end.
 
 -spec get_client_js(any()) -> any().

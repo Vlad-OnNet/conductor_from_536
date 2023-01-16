@@ -46,36 +46,36 @@ add_kazoo_subscription(Realm) ->
         io_lib:format("{\"action\": \"subscribe\", \"data\": {\"account_id\":\"~s\", \"binding\":\"call.CHANNEL_CREATE.*\"}, \"auth_token\":\"~s\"}"
                      ,[Account_Id,Access_Token]
                      ),
-    % lager:info("SubscribeAnswerString: ~p",[z_convert:to_binary(SubscribeAnswerString)]),
+                                                % lager:info("SubscribeAnswerString: ~p",[z_convert:to_binary(SubscribeAnswerString)]),
     ResSubscribeCreate = gun:ws_send(WPID, Ref, {text, SubscribeCreateString}),
     lager:info("realm ~p - resSubscribeCreate: ~p",[Realm, ResSubscribeCreate]),
-     SubscribeAnswerString =
+    SubscribeAnswerString =
         io_lib:format("{\"action\": \"subscribe\", \"data\": {\"account_id\":\"~s\", \"binding\":\"call.CHANNEL_ANSWER.*\"}, \"auth_token\":\"~s\"}"
                      ,[Account_Id,Access_Token]
                      ),
-    % lager:info("SubscribeDestroyString: ~p",[z_convert:to_binary(SubscribeDestroyString)]),
+                                                % lager:info("SubscribeDestroyString: ~p",[z_convert:to_binary(SubscribeDestroyString)]),
     ResSubscribeAnswer = gun:ws_send(WPID, Ref, {text, SubscribeAnswerString}),
     lager:info("realm ~p - ResSubscribeAnswer: ~p",[Realm, ResSubscribeAnswer]),
-     SubscribeDestroyString =
+    SubscribeDestroyString =
         io_lib:format("{\"action\": \"subscribe\", \"data\": {\"account_id\":\"~s\", \"binding\":\"call.CHANNEL_DESTROY.*\"}, \"auth_token\":\"~s\"}"
                      ,[Account_Id,Access_Token]
                      ),
-    % lager:info("SubscribeDestroyString: ~p",[z_convert:to_binary(SubscribeDestroyString)]),
+                                                % lager:info("SubscribeDestroyString: ~p",[z_convert:to_binary(SubscribeDestroyString)]),
     ResSubscribeDestroy = gun:ws_send(WPID, Ref, {text, SubscribeDestroyString}),
     lager:info("realm ~p - ResSubscribeDestroy: ~p",[Realm, ResSubscribeDestroy]).
 
 -spec check_ets_kz_token(any()) -> any().
 check_ets_kz_token(PbxServer) ->
     {AccountName, Cred} =
-    case os:getenv("KAZOO_NODE") of
-        'false' ->
-            [[AName, Cr]|_] =
-                sql:q(<<"select pbx_username,pbx_secret from clients where enabled = 1 and pbx_server = ?">>, [PbxServer]),
+        case os:getenv("KAZOO_NODE") of
+            'false' ->
+                [[AName, Cr]|_] =
+                    sql:q(<<"select pbx_username,pbx_secret from clients where enabled = 1 and pbx_server = ?">>, [PbxServer]),
                 {AName, Cr};
-        _ ->
-            {zconductor_util:get_enabled_client_fields_by_kv(<<"pbx_server">>, PbxServer, <<"pbx_username">>)
-            ,zconductor_util:get_enabled_client_fields_by_kv(<<"pbx_server">>, PbxServer, <<"pbx_secret">>)}
-    end,
+            _ ->
+                {zconductor_util:get_enabled_client_fields_by_kv(<<"pbx_server">>, PbxServer, <<"pbx_username">>)
+                ,zconductor_util:get_enabled_client_fields_by_kv(<<"pbx_server">>, PbxServer, <<"pbx_secret">>)}
+        end,
     case get_ets_kz_token(PbxServer) of
         {'ok', Token} ->
             lager:info("check_ets_kz_token PbxServer: ~p - Token found", [PbxServer]),
@@ -113,7 +113,7 @@ check_kazoo_kz_token(PbxServer, AccountName, Cred, Token) ->
             lager:info("check_kazoo_kz_token _Resp: ~p", [_Resp]),
             setup_client_ws_kazoo_ets(PbxServer,AccountName,Cred)
     end.
-    
+
 get_ets_kz_token(PbxServer) ->
     try ets:lookup(ws_kazoo, PbxServer) of
         [{_,Ws_Data}] ->
@@ -141,8 +141,8 @@ get_kazoo_kz_token(_PbxServer,AccountName,Cred) ->
 
 get_devices_list(AccountId, AccessToken) ->
     DevicesUrl = "https://kz533.onnet.su:8443/v2/accounts/"
-            ++ z_convert:to_list(AccountId)
-            ++ "/devices",
+        ++ z_convert:to_list(AccountId)
+        ++ "/devices",
     {_,{_,_,RespBody}} =
         httpc:request(get, {DevicesUrl, [{"X-Auth-Token", z_convert:to_list(AccessToken)}]}, [{ssl,[{verify,0}]}], []),
     RespJObj = jiffy:decode(RespBody),
@@ -161,9 +161,9 @@ devices_to_list(AccountId, AccessToken, [X|T], Acc) ->
 
 check_device(X, AccountId, AccessToken, <<"cellphone">>, Acc) ->
     Link_Dev = "https://kz533.onnet.su:8443/v2/accounts/"
-               ++ z_convert:to_list(AccountId)
-               ++ "/devices/"
-               ++ z_convert:to_list(cnd_utils:get_value([<<"id">>],X)),
+        ++ z_convert:to_list(AccountId)
+        ++ "/devices/"
+        ++ z_convert:to_list(cnd_utils:get_value([<<"id">>],X)),
     {_,{_,_,RespBody}} =
         httpc:request(get, {Link_Dev, [{"X-Auth-Token", z_convert:to_list(AccessToken)}]}, [{ssl,[{verify,0}]}], []),
     DeviceJObj = jiffy:decode(RespBody),

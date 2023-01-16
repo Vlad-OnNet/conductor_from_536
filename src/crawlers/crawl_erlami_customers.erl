@@ -55,20 +55,20 @@ init([]) ->
         #state{cleanup_ref = cleanup_timer()
               ,account_ids = [] % kz_term:shuffle_list(IDs)
               },
-%   NewState =
-%        case kz_datamgr:all_docs(?KZ_ACCOUNTS_DB) of
-%            {'ok', JObjs} ->
-%                IDs = [ID || JObj <- JObjs,
-%                             ?MATCH_ACCOUNT_RAW(ID) <- [kz_doc:id(JObj)]
-%                      ],
-%                lager:debug("beginning crawling accounts"),
-%                #state{cleanup_ref = cleanup_timer()
-%                      ,account_ids = [] % kz_term:shuffle_list(IDs)
-%                      };
-%            {error, _R} ->
-%                lager:warning("unable to list all docs in ~s: ~p", [?KZ_ACCOUNTS_DB, _R]),
-%                #state{cleanup_ref = cleanup_cycle_timer()}
-%        end,
+                                                %   NewState =
+                                                %        case kz_datamgr:all_docs(?KZ_ACCOUNTS_DB) of
+                                                %            {'ok', JObjs} ->
+                                                %                IDs = [ID || JObj <- JObjs,
+                                                %                             ?MATCH_ACCOUNT_RAW(ID) <- [kz_doc:id(JObj)]
+                                                %                      ],
+                                                %                lager:debug("beginning crawling accounts"),
+                                                %                #state{cleanup_ref = cleanup_timer()
+                                                %                      ,account_ids = [] % kz_term:shuffle_list(IDs)
+                                                %                      };
+                                                %            {error, _R} ->
+                                                %                lager:warning("unable to list all docs in ~s: ~p", [?KZ_ACCOUNTS_DB, _R]),
+                                                %                #state{cleanup_ref = cleanup_cycle_timer()}
+                                                %        end,
     {'ok', NewState}.
 
 %%------------------------------------------------------------------------------
@@ -103,20 +103,20 @@ handle_info({timeout, Ref, _Msg}, #state{cleanup_ref = Ref
         #state{cleanup_ref = cleanup_timer()
               ,account_ids = [] % kz_term:shuffle_list(IDs)
               },
-%    NewState =
-%        case kz_datamgr:all_docs(?KZ_ACCOUNTS_DB) of
-%            {'ok', JObjs} ->
-%                IDs = [ID || JObj <- JObjs,
-%                             ?MATCH_ACCOUNT_RAW(ID) <- [kz_doc:id(JObj)]
-%                      ],
-%%                lager:debug("beginning crawling accounts"),
-%                State#state{cleanup_ref = cleanup_timer()
-%                           ,account_ids = kz_term:shuffle_list(IDs)
-%                           };
-%            {error, _R} ->
-%                lager:warning("unable to list all docs in ~s: ~p", [?KZ_ACCOUNTS_DB, _R]),
-%                State#state{cleanup_ref = cleanup_cycle_timer()}
-%        end,
+                                                %    NewState =
+                                                %        case kz_datamgr:all_docs(?KZ_ACCOUNTS_DB) of
+                                                %            {'ok', JObjs} ->
+                                                %                IDs = [ID || JObj <- JObjs,
+                                                %                             ?MATCH_ACCOUNT_RAW(ID) <- [kz_doc:id(JObj)]
+                                                %                      ],
+    %%                lager:debug("beginning crawling accounts"),
+                                                %                State#state{cleanup_ref = cleanup_timer()
+                                                %                           ,account_ids = kz_term:shuffle_list(IDs)
+                                                %                           };
+                                                %            {error, _R} ->
+                                                %                lager:warning("unable to list all docs in ~s: ~p", [?KZ_ACCOUNTS_DB, _R]),
+                                                %                State#state{cleanup_ref = cleanup_cycle_timer()}
+                                                %        end,
     {noreply, NewState};
 
 handle_info({timeout, Ref, _Msg}, #state{cleanup_ref = Ref

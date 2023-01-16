@@ -31,7 +31,7 @@
 %% Types
 %% ------------------------------------------------------------------
 -type message() :: #erlami_message{}.
-%-type action() :: message().
+                                                %-type action() :: message().
 -type response() :: message().
 -type event() :: message().
 -type attributes() :: dict:dict().
@@ -45,9 +45,9 @@
 %% API Function Exports
 %% ------------------------------------------------------------------
 -export([
-    to_list/1, is_response/1, is_event/1,
-    is_response_success/1, is_response_complete/1, is_event_last_for_response/1
-]).
+         to_list/1, is_response/1, is_event/1,
+         is_response_success/1, is_response_complete/1, is_event_last_for_response/1
+        ]).
 
 %% Functions for attribute handling.
 -export([get/2, set/3, set_all/2]).
@@ -57,9 +57,9 @@
 
 %% Marshalling/Unmarshalling.
 -export([
-    marshall/1, marshall/3, marshall_variable/2, marshall_variable/3,
-    unmarshall/1
-]).
+         marshall/1, marshall/3, marshall_variable/2, marshall_variable/3,
+         unmarshall/1
+        ]).
 
 %% Action handling.
 -export([new_action/2, new_action/3, new_action/4]).
@@ -71,8 +71,8 @@ new_message() ->
 
 %% @doc Constructs a new message with the given attributes and variables.
 -spec new_message(
-    Attributes::attributes(), Variables::variables()
-) -> #erlami_message{}.
+        Attributes::attributes(), Variables::variables()
+       ) -> #erlami_message{}.
 new_message(Attributes, Variables) ->
     #erlami_message{attributes=Attributes, variables=Variables}.
 
@@ -82,16 +82,16 @@ new_message(Attributes, Variables) ->
 new_action(Server,Name) ->
     {X1, X2, X3} = os:timestamp(),
     ActionId = string:join(
-        [
-            z_convert:to_list(Server),
-            "_",
-            z_convert:to_list(Name),
-            "_",
-            integer_to_list(X1),
-            integer_to_list(X2),
-            integer_to_list(X3)
-        ], ""
-    ),
+                 [
+                  z_convert:to_list(Server),
+                  "_",
+                  z_convert:to_list(Name),
+                  "_",
+                  integer_to_list(X1),
+                  integer_to_list(X2),
+                  integer_to_list(X3)
+                 ], ""
+                ),
     set_all(new_message(), [{"action", Name},{"actionid", ActionId}]).
 
 %% @doc Constructs a new message of type action and sets the given attributes.
@@ -110,8 +110,8 @@ new_action(Server, Name, Attributes, Variables) ->
 
 %% @doc Fetches the value of the given message attribute.
 -spec get(
-    #erlami_message{attributes::attributes()}, Key::string()
-) -> {ok, Value::string()} | notfound.
+        #erlami_message{attributes::attributes()}, Key::string()
+       ) -> {ok, Value::string()} | notfound.
 get(#erlami_message{attributes=Attributes}, Key) ->
     case dict:find(Key, Attributes) of
         {ok, Value} -> {ok, Value};
@@ -120,8 +120,8 @@ get(#erlami_message{attributes=Attributes}, Key) ->
 
 %% @doc Fetches the value of the given message variable.
 -spec get_variable(
-    #erlami_message{variables::variables()}, Key::string()
-) -> {ok, Value::string()} | notfound.
+        #erlami_message{variables::variables()}, Key::string()
+       ) -> {ok, Value::string()} | notfound.
 get_variable(#erlami_message{variables=Variables}, Key) ->
     case dict:find(Key, Variables) of
         {ok, Value} -> {ok, Value};
@@ -130,58 +130,58 @@ get_variable(#erlami_message{variables=Variables}, Key) ->
 
 %% @doc Returns a new message with the given attribute set.
 -spec set(
-    #erlami_message{attributes::attributes(), variables::variables()},
-    Key::string(), Value::string()
-) -> message().
+        #erlami_message{attributes::attributes(), variables::variables()},
+        Key::string(), Value::string()
+       ) -> message().
 set(
-    #erlami_message{attributes=Attributes, variables=Variables}, Key, Value
-) ->
+  #erlami_message{attributes=Attributes, variables=Variables}, Key, Value
+ ) ->
     NewAttributes = dict:store(Key, Value, Attributes),
     new_message(NewAttributes, Variables).
 
 %% @doc Returns a new message with all the given attributes added.
 -spec set_all(
-    Message::#erlami_message{}, Attributes::rawattributes()
-) -> message().
+        Message::#erlami_message{}, Attributes::rawattributes()
+       ) -> message().
 set_all(#erlami_message{} = Message, Attributes) ->
     lists:foldl(
-        fun({Key, Value}, Acc) ->
-            set(Acc, Key, Value)
-        end,
-        Message,
-        Attributes
-    ).
+      fun({Key, Value}, Acc) ->
+              set(Acc, Key, Value)
+      end,
+      Message,
+      Attributes
+     ).
 
 %% @doc Returns a new message with the given variable set.
 -spec set_variable(
-    #erlami_message{attributes::attributes(), variables::variables()},
-    Key::string(), Value::string()
-) -> message().
+        #erlami_message{attributes::attributes(), variables::variables()},
+        Key::string(), Value::string()
+       ) -> message().
 set_variable(
-    #erlami_message{attributes=Attributes, variables=Variables},
-    Key, Value
-) ->
+  #erlami_message{attributes=Attributes, variables=Variables},
+  Key, Value
+ ) ->
     NewVariables = dict:store(Key, Value, Variables),
     new_message(Attributes, NewVariables).
 
 %% @doc Returns a new message with all the given variables added.
 -spec set_all_variables(
-    Message::#erlami_message{}, Variables::rawvariables()
-) -> message().
+        Message::#erlami_message{}, Variables::rawvariables()
+       ) -> message().
 set_all_variables(#erlami_message{} = Message, Variables) ->
     lists:foldl(
-        fun({Key, Value}, Acc) ->
-            set_variable(Acc, Key, Value)
-        end,
-        Message,
-        Variables
-    ).
+      fun({Key, Value}, Acc) ->
+              set_variable(Acc, Key, Value)
+      end,
+      Message,
+      Variables
+     ).
 
 %% @doc Given a message, it will return the text representation of it, so it
 %% can be sent by wire.
 -spec marshall(
-    #erlami_message{attributes::attributes(), variables::variables()}
-) -> string().
+        #erlami_message{attributes::attributes(), variables::variables()}
+       ) -> string().
 marshall(#erlami_message{attributes=Attributes, variables=Variables}) ->
     MarshalledAtts = dict:fold(fun ?MODULE:marshall/3, "", Attributes),
     MarshalledVars = dict:fold(fun ?MODULE:marshall_variable/3, "", Variables),
@@ -206,8 +206,8 @@ marshall_variable(Key, Value) ->
 
 %% @doc Marshalls a variable with an accumulator (other marshalled variables).
 -spec marshall_variable(
-    Key::string(), Value::string(), Acc::string()
-) -> string().
+        Key::string(), Value::string(), Acc::string()
+       ) -> string().
 marshall_variable(Key, Value, Acc) ->
     string:concat(Acc, marshall_variable(Key, Value)).
 
@@ -224,18 +224,18 @@ unmarshall(Text) ->
     Lines = explode_lines(Text),
     Message = new_message(),
     lists:foldl(
-        fun(Line, Acc) ->
-            Pos = string:str(Line, ":"),
-            Key = string:to_lower(string:strip(
-                string:substr(Line, 1, Pos - 1),
-                both, 32
-            )),
-            Value = string:strip(string:substr(Line, Pos + 1), both, 32),
-            erlami_message:set(Acc, Key, Value)
-        end,
-        Message,
-        Lines
-    ).
+      fun(Line, Acc) ->
+              Pos = string:str(Line, ":"),
+              Key = string:to_lower(string:strip(
+                                      string:substr(Line, 1, Pos - 1),
+                                      both, 32
+                                     )),
+              Value = string:strip(string:substr(Line, Pos + 1), both, 32),
+              erlami_message:set(Acc, Key, Value)
+      end,
+      Message,
+      Lines
+     ).
 
 %% @doc Returns true if the given message is a response (i.e: it contains an
 %% attribute "response".
@@ -264,8 +264,8 @@ is_response_success(Response) ->
 
 %% @doc Transforms the given message into a list of attributes and variables.
 -spec to_list(
-    #erlami_message{attributes::attributes(), variables::variables()}
-) -> {rawattributes(), rawvariables()}.
+        #erlami_message{attributes::attributes(), variables::variables()}
+       ) -> {rawattributes(), rawvariables()}.
 to_list(#erlami_message{attributes=Attributes, variables=Variables}) ->
     {dict:to_list(Attributes), dict:to_list(Variables)}.
 

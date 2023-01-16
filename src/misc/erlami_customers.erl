@@ -51,20 +51,20 @@ get_customers_servers() ->
             [Server || [Server] <- ServersList];
         _ ->
             [kz_json:get_value(<<"pbx_server">>, ClientJObj)
-              || ClientJObj <- zconductor_util:aster_enabled_clients_docs()]
+             || ClientJObj <- zconductor_util:aster_enabled_clients_docs()]
     end.
 
 -spec start_child(any(), any(), any(), any(), any()) -> any().
 start_child(Crm_Api_Url, AsteriskServer, Port1, Username, Secret) ->
     Port = case Port1 of
-        <<>> -> 5038;
-        P -> z_convert:to_integer(P)
-    end,
+               <<>> -> 5038;
+               P -> z_convert:to_integer(P)
+           end,
     case AsteriskServer =/= <<>>
-         andalso
-         Username =/= <<>>
-         andalso
-         Secret =/= <<>>
+        andalso
+        Username =/= <<>>
+        andalso
+        Secret =/= <<>>
     of
         true ->
             A = erlami_sup:start_child(binary_to_atom(AsteriskServer, utf8)
@@ -104,7 +104,7 @@ check_listeners() ->
 -spec check_listener(any()) -> any().
 check_listener(Server) when is_binary(Server) ->
     check_listener(binary_to_atom(Server, utf8));
-%check_listener(Server) ->
+                                                %check_listener(Server) ->
 check_listener(Server) ->
     case catch erlami_client:listeners(Server) of
         {ok, L} when length(L) == 0 ->
@@ -149,11 +149,11 @@ response_callback(Response, Events) ->
     io:format("*****************~n"),
     io:format("response: ~p~n", [erlami_message:to_list(Response)]),
     lists:foreach(
-        fun(Event) ->
-            io:format("Event: ~p", [erlami_message:to_list(Event)])
-        end,
-        Events
-    ),
+      fun(Event) ->
+              io:format("Event: ~p", [erlami_message:to_list(Event)])
+      end,
+      Events
+     ),
     io:format("*****************~n").
 
 -spec send_command(any(), any()) -> any().
@@ -161,18 +161,18 @@ send_command(ServerName, Command) ->
     Action = erlami_message:new_action(Command),
     erlami_client:send_action(ServerName, Action, fun response_callback/2).
 
-%child_started_check(ServerName) ->
-%   case
-%       catch erlami_client:send_action(ServerName
-%                                      ,erlami_message:new_action("ping")
-%                                      ,fun (_, _) -> 'ok' end
-%                                      )
-%   of
-%     {'EXIT', _} ->
-%         'false';
-%     _ -> 
-%         'true'
-%   end.
+                                                %child_started_check(ServerName) ->
+                                                %   case
+                                                %       catch erlami_client:send_action(ServerName
+                                                %                                      ,erlami_message:new_action("ping")
+                                                %                                      ,fun (_, _) -> 'ok' end
+                                                %                                      )
+                                                %   of
+                                                %     {'EXIT', _} ->
+                                                %         'false';
+                                                %     _ -> 
+                                                %         'true'
+                                                %   end.
 
 -spec child_started_check(any()) -> any().
 child_started_check(ServerName) ->
@@ -185,7 +185,7 @@ child_started_check(ServerName) ->
 list_active_clients() ->
     Processes = [atom_to_binary(P, utf8) || P <- erlang:registered()],
     [back_to_servername(Client) || Client <- Processes, is_erlami_client(Client)].
-    
+
 is_erlami_client(<<"erlami_client_", _/binary>>) -> 'true';
 is_erlami_client(_) -> 'false'.
 

@@ -13,9 +13,9 @@ init(Req, _Opts) ->
                     <<>> -> <<>>;
                     _ ->  case length(binary:split(Body,<<"&">>,[global])) > 1 of
                               true -> {lists:map(fun(X) -> [A|[B|_]] = binary:split(X,<<"=">>,[global]), {A,B} end,
-                                       binary:split(binary:replace(binary:replace(Body,<<"%5B">>,<<"[">>,[global]),
-                                                                                       <<"%5D">>,<<"]">>,[global]),
-                                                                                       <<"&">>,[global]))};
+                                                 binary:split(binary:replace(binary:replace(Body,<<"%5B">>,<<"[">>,[global]),
+                                                                             <<"%5D">>,<<"]">>,[global]),
+                                                              <<"&">>,[global]))};
                               false -> jiffy:decode(Body)
                           end
                 end,
@@ -23,26 +23,26 @@ init(Req, _Opts) ->
                   <<>> -> <<>>;
                   _ -> case length(binary:split(QS,<<"&">>,[global])) > 1 of
                            true -> {lists:map(fun(X) -> [A|[B|_]] = binary:split(X,<<"=">>,[global]), {A,B} end,
-                                    binary:split(binary:replace(binary:replace(QS,<<"%5B">>,<<"[">>,[global]),
-                                                                                  <<"%5D">>,<<"]">>,[global]),
-                                                                                  <<"&">>,[global]))};
+                                              binary:split(binary:replace(binary:replace(QS,<<"%5B">>,<<"[">>,[global]),
+                                                                          <<"%5D">>,<<"]">>,[global]),
+                                                           <<"&">>,[global]))};
                            false -> jiffy:decode(QS)
                        end
               end,
     AuthToken = case cnd_utils:get_value([<<"auth_id">>],Data_Body) of
-                        undefined -> cnd_utils:get_value([<<"auth_id">>],Data_QS);
-                        A -> A
-                    end,
+                    undefined -> cnd_utils:get_value([<<"auth_id">>],Data_QS);
+                    A -> A
+                end,
     Domain = case cnd_utils:get_value([<<"domain">>],Data_Body) of
                  undefined -> cnd_utils:get_value([<<"domain">>],Data_QS);
                  D -> D
              end,
     Type = case cnd_utils:get_value([<<"type">>],Data_Body) of
-                            undefined -> cnd_utils:get_value([<<"type">>],Data_QS);
-                        T -> T
+               undefined -> cnd_utils:get_value([<<"type">>],Data_QS);
+               T -> T
            end,
-%    Header = maps:get(headers, Req),
-%    [_,Origin] = binary:split(maps:get(<<"origin">>, Header),<<"//">>),
+                                                %    Header = maps:get(headers, Req),
+                                                %    [_,Origin] = binary:split(maps:get(<<"origin">>, Header),<<"//">>),
     Param = cnd_utils:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
         1 -> lager:info("Post QS: ~p ~p",[<<"init">>,QS]),
@@ -50,48 +50,48 @@ init(Req, _Opts) ->
              lager:info("Data_Body: ~p ~p",[<<"init">>,Data_Body]);
         _ -> ok
     end,
-    
+
     Client = token_server_driver(Domain),
     case Client of
         [[AuthTokenFile, Server, Driver]|_] when Type =/= undefined ->
             case AuthTokenFile == AuthToken of
                 true ->  % lager:info("Req ~p ~p ~p",[Server, AuthTokenFile, AuthToken]),
-                         Answer = type(Type,Domain,Data_QS,Data_Body,Driver),
-                         {ok,
-                             cowboy_req:reply(200, #{
-                                                     <<"content-type">> => <<"text/html">>
-                                                    },
-                                                    Answer,
-                                              Req),
-                         _Opts};
+                    Answer = type(Type,Domain,Data_QS,Data_Body,Driver),
+                    {ok,
+                     cowboy_req:reply(200, #{
+                                             <<"content-type">> => <<"text/html">>
+                                            },
+                                      Answer,
+                                      Req),
+                     _Opts};
                 false -> case cnd_utils:get_value(<<"debug">>,Param) of
-                            1 -> lager:info("Req: ~p ~p ~p ~p",[<<"init">>,Server, AuthTokenFile, AuthToken]);
-                            _ -> ok
+                             1 -> lager:info("Req: ~p ~p ~p ~p",[<<"init">>,Server, AuthTokenFile, AuthToken]);
+                             _ -> ok
                          end,
                          {ok,
-                             cowboy_req:reply(503, #{
-                                                     <<"content-type">> => <<"text/html">>
-                                                    },
-                                              <<"no_auth">>, Req),
-                         _Opts}
+                          cowboy_req:reply(503, #{
+                                                  <<"content-type">> => <<"text/html">>
+                                                 },
+                                           <<"no_auth">>, Req),
+                          _Opts}
             end;
         _ when Type == undefined -> % lager:info("Req ~p",[Req]),
-                         {ok,
-                             cowboy_req:reply(404, #{
-                                                     <<"content-type">> => <<"text/html">>
-                                                    },
-                                              <<"no_type">>, Req),
-                         _Opts};
+            {ok,
+             cowboy_req:reply(404, #{
+                                     <<"content-type">> => <<"text/html">>
+                                    },
+                              <<"no_type">>, Req),
+             _Opts};
         _ -> case cnd_utils:get_value(<<"debug">>,Param) of
-                1 -> lager:info("Req: ~p ~p ~p ~p",[<<"init">>, Req, Domain, Client]);
-                _ -> ok
-            end,
-                         {ok,
-                             cowboy_req:reply(404, #{
-                                                     <<"content-type">> => <<"text/html">>
-                                                    },
-                                              <<"no_manager">>, Req),
-                         _Opts}
+                 1 -> lager:info("Req: ~p ~p ~p ~p",[<<"init">>, Req, Domain, Client]);
+                 _ -> ok
+             end,
+             {ok,
+              cowboy_req:reply(404, #{
+                                      <<"content-type">> => <<"text/html">>
+                                     },
+                               <<"no_manager">>, Req),
+              _Opts}
     end.
 
 token_server_driver(Domain) ->
@@ -110,12 +110,12 @@ token_server_driver(Domain) ->
 
 wait_answer(Domain,ActionId,Count) ->
     Match = [{#erlami{id = ActionId
-                      ,resp = '$1'
-                      ,_='_'
-                      },[],['$$']}],
+                     ,resp = '$1'
+                     ,_='_'
+                     },[],['$$']}],
     case ets:select(z_convert:to_atom(Domain),Match) of
         [] when Count < 10 -> timer:sleep(200),
-              wait_answer(Domain,ActionId,Count + 1);
+                              wait_answer(Domain,ActionId,Count + 1);
         [] -> [];
         [[Resp]] -> ets:delete(z_convert:to_atom(Domain),ActionId),
                     Resp
@@ -148,22 +148,22 @@ type(<<"num_reverse_by_phone">>,Domain,Qs,_Body,Driver) ->
             end,
     Client_Js = cnd_utils:get_client_js(Domain),
     Pbx_server = cnd_utils:get_value([Domain,<<"pbx_server">>],Client_Js),
-    %lager:info("Web_Api: ~p ~p",[Pbx_server,Queue]),
+                                                %lager:info("Web_Api: ~p ~p",[Pbx_server,Queue]),
     ActionId = erlami_handler:send_custom_command(Pbx_server,<<"queuestatus">>,Queue),
     Queue_Info = wait_answer(Domain,ActionId,0),
     Queue_Members = cnd_utils:get_value([cnd_utils:get_value(<<"queue">>,Qs),<<"QueueMembers">>],Queue_Info),
     Members = lists:map(fun(X) ->
-                %        lager:info("X ~p ~p",[X, cnd_utils:get_value(<<"location">>,X)]),
-                        Memb1 = cnd_utils:get_value(<<"location">>,X),
-                        [Memb2|_] = binary:split(Memb1,<<"@">>),
-                        case binary:split(Memb2,<<"/">>) of
-                            [_,Memb] -> Memb;
-                            Other -> Other
-                        end
-                    end, Queue_Members),
+                                                %        lager:info("X ~p ~p",[X, cnd_utils:get_value(<<"location">>,X)]),
+                                Memb1 = cnd_utils:get_value(<<"location">>,X),
+                                [Memb2|_] = binary:split(Memb1,<<"@">>),
+                                case binary:split(Memb2,<<"/">>) of
+                                    [_,Memb] -> Memb;
+                                    Other -> Other
+                                end
+                        end, Queue_Members),
     case cnd_utils:get_value(<<"debug">>,Param) of
         1 -> lager:info("Members: ~p ~p ~p",[<<"num_reverse_by_phone">>, Members,
-        (z_convert:to_atom(Driver)):get_client_custom_field_by_phone(Domain,Phone)]);
+                                             (z_convert:to_atom(Driver)):get_client_custom_field_by_phone(Domain,Phone)]);
         _ -> ok
     end,
     case (z_convert:to_atom(Driver)):get_client_custom_field_by_phone(Domain,Phone) of
@@ -174,70 +174,70 @@ type(<<"num_reverse_by_phone">>,Domain,Qs,_Body,Driver) ->
                     Num -> <<"as", Num/binary>>
                 end;
         User_Phone -> case cnd_utils:get_value(<<"debug">>,Param) of
-                        1 -> lager:info("User_Phone ~p ~p",[<<"num_reverse_by_phone">>, User_Phone]);
-                        _ -> ok
-                    end,
+                          1 -> lager:info("User_Phone ~p ~p",[<<"num_reverse_by_phone">>, User_Phone]);
+                          _ -> ok
+                      end,
                       Phone_List = binary:split(User_Phone,<<";">>,[global]),
-                 %     case length(Phone_List) >= length(Members) of
-                 %         true -> case type(<<"num_by_phone">>,Domain,Qs,_Body,Driver) of
-                 %                     <<"no_manager">> -> <<"no_manager">>;
-                 %                     Num -> <<"as", Num/binary>>
-                 %                 end;
-                 %         false -> 
-                                Check1 = lists:filter(fun(X) -> 
-                                            [With|_] = binary:split(X,<<":">>),
-                                            With == From_Did
-                                        end, Phone_List),
-                                case length(Phone_List) == 1 andalso Check1 =/= [] of
-                                    true -> case type(<<"num_by_phone">>,Domain,Qs,_Body,Driver) of
-                                                NM when NM == <<"no_manager">> -> NM;
-                                                Num ->  case lists:member(Num, Members) of
-                                                            true -> <<"as", Num/binary>>;
-                                                            false ->
-                                                                Members1 = lists:map(fun(X) ->
-                                                                                binary:part(X, 1, byte_size(X) -1)
-                                                                            end, Members),
-                                                                lager:info("Members1: ~p ~p",[Num, Members1]),
-                                                                case lists:member(Num, Members1) of
-                                                                    true -> <<"as", Num/binary>>;
-                                                                    false -> <<"no_manager">>
-                                                                end
-                                                        end
-                                            end;
-                                    false -> Member_Check = lists:map(fun(X) ->
-                                                               [_|[PN]] = binary:split(X,<<":">>),
-                                                               PN
-                                                           end, Phone_List),
-                                            case cnd_utils:get_value(<<"debug">>,Param) of
-                                               1 -> lager:info("Member_Check: ~p ~p ~p",[<<"num_reverse_by_phone">>, Members, Member_Check]);
-                                               _ -> ok
-                                            end,
-                                            User_Phone_List = lists:foldl(fun(X, Acc) -> 
-                                                                   case lists:member(X,Member_Check) of
-                                                                       true -> Acc;
-                                                                       false ->
-                                                                           case lists:member(binary:part(X, 1, byte_size(X) -1),Member_Check) of
-                                                                               true -> Acc;
-                                                                               false -> case Acc == <<>> of
-                                                                                           true -> X;
-                                                                                           false -> <<Acc/binary, "-", X/binary>>
-                                                                                       end
-                                                                           end
-                                                                   end
-                                                              end, <<>>, Members),
-                                            case cnd_utils:get_value(<<"debug">>,Param) of
-                                               1 -> lager:info("User_Phone_List: ~p ~p",[<<"num_reverse_by_phone">>, User_Phone_List]);
-                                               _ -> ok
-                                            end,
-                                            case User_Phone_List == Members of
-                                                true -> <<"no_manager">>;
-                                                false -> <<"no", User_Phone_List/binary>>
-                                            end
-                                end
-                 %     end
+                                                %     case length(Phone_List) >= length(Members) of
+                                                %         true -> case type(<<"num_by_phone">>,Domain,Qs,_Body,Driver) of
+                                                %                     <<"no_manager">> -> <<"no_manager">>;
+                                                %                     Num -> <<"as", Num/binary>>
+                                                %                 end;
+                                                %         false -> 
+                      Check1 = lists:filter(fun(X) -> 
+                                                    [With|_] = binary:split(X,<<":">>),
+                                                    With == From_Did
+                                            end, Phone_List),
+                      case length(Phone_List) == 1 andalso Check1 =/= [] of
+                          true -> case type(<<"num_by_phone">>,Domain,Qs,_Body,Driver) of
+                                      NM when NM == <<"no_manager">> -> NM;
+                                      Num ->  case lists:member(Num, Members) of
+                                                  true -> <<"as", Num/binary>>;
+                                                  false ->
+                                                      Members1 = lists:map(fun(X) ->
+                                                                                   binary:part(X, 1, byte_size(X) -1)
+                                                                           end, Members),
+                                                      lager:info("Members1: ~p ~p",[Num, Members1]),
+                                                      case lists:member(Num, Members1) of
+                                                          true -> <<"as", Num/binary>>;
+                                                          false -> <<"no_manager">>
+                                                      end
+                                              end
+                                  end;
+                          false -> Member_Check = lists:map(fun(X) ->
+                                                                    [_|[PN]] = binary:split(X,<<":">>),
+                                                                    PN
+                                                            end, Phone_List),
+                                   case cnd_utils:get_value(<<"debug">>,Param) of
+                                       1 -> lager:info("Member_Check: ~p ~p ~p",[<<"num_reverse_by_phone">>, Members, Member_Check]);
+                                       _ -> ok
+                                   end,
+                                   User_Phone_List = lists:foldl(fun(X, Acc) -> 
+                                                                         case lists:member(X,Member_Check) of
+                                                                             true -> Acc;
+                                                                             false ->
+                                                                                 case lists:member(binary:part(X, 1, byte_size(X) -1),Member_Check) of
+                                                                                     true -> Acc;
+                                                                                     false -> case Acc == <<>> of
+                                                                                                  true -> X;
+                                                                                                  false -> <<Acc/binary, "-", X/binary>>
+                                                                                              end
+                                                                                 end
+                                                                         end
+                                                                 end, <<>>, Members),
+                                   case cnd_utils:get_value(<<"debug">>,Param) of
+                                       1 -> lager:info("User_Phone_List: ~p ~p",[<<"num_reverse_by_phone">>, User_Phone_List]);
+                                       _ -> ok
+                                   end,
+                                   case User_Phone_List == Members of
+                                       true -> <<"no_manager">>;
+                                       false -> <<"no", User_Phone_List/binary>>
+                                   end
+                      end
+                                                %     end
     end;
 type(<<"namebp">>,Domain,Qs,_Body,Driver) ->
-%    lager:info("Name_By_Phone: ~p ~p ~p",[Domain,Qs,Driver]),
+                                                %    lager:info("Name_By_Phone: ~p ~p ~p",[Domain,Qs,Driver]),
     Phone = binary:replace(cnd_utils:get_value(<<"phone">>,Qs),<<"+">>,<<>>),   
     case (z_convert:to_atom(Driver)):get_searchCrmClientId(Domain,Phone) of
         [] -> <<"no_user">>;
@@ -245,7 +245,7 @@ type(<<"namebp">>,Domain,Qs,_Body,Driver) ->
         [_,_,Name,_] -> lager:info("Namebp: ~p",[Name]), Name
     end;
 type(<<"get_managers">>,Domain,_Qs,_Body,_Driver) ->
-%    lager:info("Name_By_Phone: ~p ~p ~p",[Domain,Qs,_Driver]),
+                                                %    lager:info("Name_By_Phone: ~p ~p ~p",[Domain,Qs,_Driver]),
     Managers = crmflow:get_users(Domain,local),
     case Managers of
         [] -> <<>>;
@@ -271,7 +271,7 @@ type(<<"get_managers">>,Domain,_Qs,_Body,_Driver) ->
                              end, Managers),
              jiffy:encode(lists:filter(fun(X) -> [_,_,X1] = X,
                                                  X1 =/= <<>>
-                                                 end, New))
+                                       end, New))
     end;
 type(_,_,_,_,_) ->
-  <<"non_known">>.
+    <<"non_known">>.

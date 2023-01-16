@@ -19,10 +19,10 @@
                   ,?WORKER('zconductor_listener')
                   ,?WORKER('crawl_bitrix24_clients') 
                   ,?WORKER('crawl_uon_clients')
-             %     ,?WORKER('crawl_amocrm_clients') 
+                                                %     ,?WORKER('crawl_amocrm_clients') 
                   ,?WORKER('crawl_bitrix24_tokens')
                   ,?WORKER('crawl_kazoo_tokens')
-             %     ,?WORKER('crawl_amocrm_tokens') 
+                                                %     ,?WORKER('crawl_amocrm_tokens') 
                   ,?WORKER('crawl_erlami_listeners')
                   ]).
 

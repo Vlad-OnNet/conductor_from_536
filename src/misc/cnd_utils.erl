@@ -30,7 +30,7 @@
         ]).
 
 -include_lib("crm_conductor.hrl").
-%-define(MILLISECONDS_IN_SECOND, 1000).
+                                                %-define(MILLISECONDS_IN_SECOND, 1000).
 -define(JSON_WRAPPER(Proplist), {Proplist}).
 
 -spec new() -> any().
@@ -39,35 +39,35 @@ new() -> ?JSON_WRAPPER([]).
 -spec bin_utf8_length(any()) -> any().
 bin_utf8_length(Bin) ->
     [Count,_] = lists:foldl(fun(X,[Acc,Check]) ->
-        case X == 208 orelse X == 209 of
-            true -> [Acc + 1, 1];
-            false ->
-                case Check == 1 of
-                    true -> [Acc, 0];
-                    false -> [Acc + 1,0] 
-                end
-        end
-    end, [0,0], binary:bin_to_list(Bin)),
+                                    case X == 208 orelse X == 209 of
+                                        true -> [Acc + 1, 1];
+                                        false ->
+                                            case Check == 1 of
+                                                true -> [Acc, 0];
+                                                false -> [Acc + 1,0] 
+                                            end
+                                    end
+                            end, [0,0], binary:bin_to_list(Bin)),
     Count.
 
 -spec bin_utf8_do_length(any(), any()) -> any().
 bin_utf8_do_length(Bin,Max) ->
     [C,_] = lists:foldl(fun(X,[Count,Len]) ->
-        case Len == 0 of
-            true -> [Count,Len - 1];
-            false when Len > 0 andalso (X == 208 orelse X == 209) -> [Count + 1, Len];
-            false when Len > 0 -> [Count + 1, Len - 1];
-            false when Len < 0 -> [Count,Len -1]
-        end
-    end, [0,Max], binary:bin_to_list(Bin)),
+                                case Len == 0 of
+                                    true -> [Count,Len - 1];
+                                    false when Len > 0 andalso (X == 208 orelse X == 209) -> [Count + 1, Len];
+                                    false when Len > 0 -> [Count + 1, Len - 1];
+                                    false when Len < 0 -> [Count,Len -1]
+                                end
+                        end, [0,Max], binary:bin_to_list(Bin)),
     binary:part(Bin,0,C).
 
 -spec get_value(any(), any()) -> any().
 get_value(Key, JObj) ->
     case get_value0(Key, JObj) of
         Result when is_binary(Result) ->
-    %        lager:info("get_value Key: ~p Result: ~p JObj: ~p",[Key, Result, JObj]),
-    %        lager:info("get_value Key: ~p Result: ~ts",[Key, Result]),
+                                                %        lager:info("get_value Key: ~p Result: ~p JObj: ~p",[Key, Result, JObj]),
+                                                %        lager:info("get_value Key: ~p Result: ~ts",[Key, Result]),
             Result;
         Result ->
             Result
@@ -227,10 +227,10 @@ now_s() ->
 
 -spec check_binary_utf(any()) -> any().
 check_binary_utf(Bin1) ->
-    % lager:info("Check Binary: ~p",[Bin]),
+                                                % lager:info("Check Binary: ~p",[Bin]),
     Bin = binary:replace(binary:replace(Bin1,<<209,34>>,<<34>>),<<208,34>>,<<34>>),
     try jiffy:encode(Bin), %lager:info("Check Binary: ~p",[jiffy:encode(Bin)]),
-           Bin
+         Bin
     catch _:_Error -> % lager:info("Check Binary: ~p",[_Error]),
             binary:part(Bin, 0, byte_size(Bin) -1)
     end.
@@ -266,17 +266,17 @@ check_answer(Answer) ->
         {_,{_,_,Answer1}} -> Answer1;
         [{to_address,{Domain,Port}},{inet,[inet],Status}] ->
             {error,{to_address,inet,{<<(z_convert:to_binary(Domain))/binary, ":",
-                         (z_convert:to_binary(Port))/binary,
-                         " ", (z_convert:to_binary(Status))/binary>>}}};
+                                       (z_convert:to_binary(Port))/binary,
+                                       " ", (z_convert:to_binary(Status))/binary>>}}};
         {_,{_,Answer1}} -> 
             [Answer_Result|_] =
                 lists:filter(fun(X) ->
-                                [Y|_] = binary:split(X,<<":">>),
-                                case Y of
-                                    <<"{\"result\"">> -> true;
-                                    _ -> false
-                                end
-                            end, binary:split(Answer1,<<"\r\n">>,[global])),
+                                     [Y|_] = binary:split(X,<<":">>),
+                                     case Y of
+                                         <<"{\"result\"">> -> true;
+                                         _ -> false
+                                     end
+                             end, binary:split(Answer1,<<"\r\n">>,[global])),
             Answer_Result
     end.
 
@@ -297,8 +297,8 @@ get_client_kz(Domain) ->
             [];
         [ClientJObj] ->
             kz_json:set_value(kz_json:get_value(<<"crm_api_url">>, ClientJObj)
-                                               ,normalize_client(ClientJObj)
-                                               , kz_json:new());
+                             ,normalize_client(ClientJObj)
+                             , kz_json:new());
         E ->
             lager:info("get_client_kz/1 ERROR - Multiple Docs: ~p", [E]),
             []
@@ -319,35 +319,35 @@ get_client_parameters(Domain) ->
         undefined -> [];
         P -> P
     end.
-    
+
 -spec get_client_sql(any()) -> any().
 get_client_sql(Domain) ->
     Client1 = sql:sql(get,<<"clients">>,"crm_api_url, 
                                           enabled,
-                                          service_expires,
-                                          driver,
-                                          pbx_server,
-                                          pbx_port,
-                                          pbx_username,
-                                          pbx_secret,
-                                          ws_authtoken,
-                                          ws_account_id,
-                                          domain,
-                                          access_token,
-                                          refresh_token,
-                                          token_expires,
-                                          resp_search,
-                                          sip_driver,
-                                          originate_context,
-                                          disabled_cause,
-                                          rec_proto,
-                                          rec_port,
-                                          fields,
-                                          def_number,
-                                          callfromsite_number,
-                                          prefix,
-                                          request_url,
-                                          parameters",
+                      service_expires,
+                      driver,
+                      pbx_server,
+                      pbx_port,
+                      pbx_username,
+                      pbx_secret,
+                      ws_authtoken,
+                      ws_account_id,
+                      domain,
+                      access_token,
+                      refresh_token,
+                      token_expires,
+                      resp_search,
+                      sip_driver,
+                      originate_context,
+                      disabled_cause,
+                      rec_proto,
+                      rec_port,
+                      fields,
+                      def_number,
+                      callfromsite_number,
+                      prefix,
+                      request_url,
+                      parameters",
                                      "domain = \"" ++ z_convert:to_list(Domain) ++ "\""),
     case Client1 of
         [] -> [];
@@ -379,31 +379,31 @@ get_client_sql(Domain) ->
              Request_Url,
              Parameters] = Client,
             {[{Crm_api_url,
-                {[{<<"enabled">>,Enabled},
-                {<<"service_expires">>,Service_expires},
-                {<<"driver">>,Driver},
-                {<<"pbx_server">>,Ami_server},
-                {<<"pbx_port">>,Ami_port},
-                {<<"pbx_username">>,Ami_username},
-                {<<"pbx_secret">>,Ami_secret},
-                {<<"ws_authtoken">>,Ws_authtoken},
-                {<<"ws_account_id">>,Ws_account_id},
-                {<<"domain">>,Domain},
-                {<<"access_token">>,Access_token},
-                {<<"refresh_token">>,Refresh_token},
-                {<<"token_expires">>,z_convert:to_integer(Token_expires)},
-                {<<"resp_search">>,Resp_search},
-                {<<"sip_driver">>,Sip_driver},
-                {<<"originate_context">>,Originate_context},
-                {<<"disabled_cause">>,Disabled_Cause},
-                {<<"rec_proto">>,Rec_Proto},
-                {<<"rec_port">>,Rec_Port},
-                {<<"fields">>,Fields},
-                {<<"def_number">>,Def_Number},
-                {<<"callfromsite_number">>,Callfromsite_Number},
-                {<<"prefix">>,Prefix},
-                {<<"request_url">>,Request_Url},
-                {<<"parameters">>,jiffy:decode(Parameters)}]}}]}
+               {[{<<"enabled">>,Enabled},
+                 {<<"service_expires">>,Service_expires},
+                 {<<"driver">>,Driver},
+                 {<<"pbx_server">>,Ami_server},
+                 {<<"pbx_port">>,Ami_port},
+                 {<<"pbx_username">>,Ami_username},
+                 {<<"pbx_secret">>,Ami_secret},
+                 {<<"ws_authtoken">>,Ws_authtoken},
+                 {<<"ws_account_id">>,Ws_account_id},
+                 {<<"domain">>,Domain},
+                 {<<"access_token">>,Access_token},
+                 {<<"refresh_token">>,Refresh_token},
+                 {<<"token_expires">>,z_convert:to_integer(Token_expires)},
+                 {<<"resp_search">>,Resp_search},
+                 {<<"sip_driver">>,Sip_driver},
+                 {<<"originate_context">>,Originate_context},
+                 {<<"disabled_cause">>,Disabled_Cause},
+                 {<<"rec_proto">>,Rec_Proto},
+                 {<<"rec_port">>,Rec_Port},
+                 {<<"fields">>,Fields},
+                 {<<"def_number">>,Def_Number},
+                 {<<"callfromsite_number">>,Callfromsite_Number},
+                 {<<"prefix">>,Prefix},
+                 {<<"request_url">>,Request_Url},
+                 {<<"parameters">>,jiffy:decode(Parameters)}]}}]}
     end.
 
 -spec get_client_js(any()) -> any().
@@ -445,34 +445,34 @@ get_manager_js(Domain,Id) ->
                 [] -> get_manager_db(Domain,Id);
                 Manager -> 
                     lists:map(fun(X) ->
-                        [Manager_Phone,
-                         Mobile,
-                         Username,
-                         Token,
-                         Expire,
-                         Active,
-                         Parameters,
-                         Name,
-                         Last_Name,
-                         Email,
-                         Office] = X,
-                        {[{Id,
-                            {[{<<"active">>,Active},
-                              {<<"manager_phone">>,Manager_Phone},
-                              {<<"mobile">>,Mobile},
-                              {<<"username">>,Username},
-                              {<<"token">>,Token},
-                              {<<"expire">>,Expire},
-                              {<<"name">>,Name},
-                              {<<"last_name">>,Last_Name},
-                              {<<"email">>,Email},
-                              {<<"office">>,Office},
-                              {<<"parameters">>,jiffy:decode(Parameters)}
-                             ]}
-                            }
-                         ]
-                        }
-                    end, Manager)
+                                      [Manager_Phone,
+                                       Mobile,
+                                       Username,
+                                       Token,
+                                       Expire,
+                                       Active,
+                                       Parameters,
+                                       Name,
+                                       Last_Name,
+                                       Email,
+                                       Office] = X,
+                                      {[{Id,
+                                         {[{<<"active">>,Active},
+                                           {<<"manager_phone">>,Manager_Phone},
+                                           {<<"mobile">>,Mobile},
+                                           {<<"username">>,Username},
+                                           {<<"token">>,Token},
+                                           {<<"expire">>,Expire},
+                                           {<<"name">>,Name},
+                                           {<<"last_name">>,Last_Name},
+                                           {<<"email">>,Email},
+                                           {<<"office">>,Office},
+                                           {<<"parameters">>,jiffy:decode(Parameters)}
+                                          ]}
+                                        }
+                                       ]
+                                      }
+                              end, Manager)
             end
     end.
 
@@ -496,47 +496,47 @@ get_manager_kz(Domain,Id) ->
 get_manager_sql(Domain,Id) ->
     Managers = sql:sql(get,<<"managers">>,"manager_phone,
                                 mobile,
-                                username,
-                                token,
-                                expire,
-                                active,
-                                name,
-                                last_name,
-                                email,
-                                office,
-                                parameters",
+                       username,
+                       token,
+                       expire,
+                       active,
+                       name,
+                       last_name,
+                       email,
+                       office,
+                       parameters",
                 "manager_id = \"" ++ z_convert:to_list(Id) ++ "\" and domain = \"" ++ z_convert:to_list(Domain) ++ "\""),
     case Managers of
         [] -> [];
         _ -> lists:map(fun(X) ->
-                [Manager_Phone,
-                 Mobile,
-                 Username,
-                 Token,
-                 Expire,
-                 Active,
-                 Name,
-                 Last_name,
-                 Email,
-                 Office,
-                 Parameters] = X,
-                {[{Id,
-                    {[{<<"active">>,Active},
-                      {<<"manager_phone">>,Manager_Phone},
-                      {<<"mobile">>,Mobile},
-                      {<<"username">>,Username},
-                      {<<"token">>,Token},
-                      {<<"expire">>,Expire},
-                      {<<"name">>,Name},
-                      {<<"last_name">>,Last_name},
-                      {<<"email">>,Email},
-                      {<<"office">>,Office},
-                      {<<"parameters">>,jiffy:decode(Parameters)}
-                     ]}
-                    }
-                 ]
-                }
-            end, Managers)
+                               [Manager_Phone,
+                                Mobile,
+                                Username,
+                                Token,
+                                Expire,
+                                Active,
+                                Name,
+                                Last_name,
+                                Email,
+                                Office,
+                                Parameters] = X,
+                               {[{Id,
+                                  {[{<<"active">>,Active},
+                                    {<<"manager_phone">>,Manager_Phone},
+                                    {<<"mobile">>,Mobile},
+                                    {<<"username">>,Username},
+                                    {<<"token">>,Token},
+                                    {<<"expire">>,Expire},
+                                    {<<"name">>,Name},
+                                    {<<"last_name">>,Last_name},
+                                    {<<"email">>,Email},
+                                    {<<"office">>,Office},
+                                    {<<"parameters">>,jiffy:decode(Parameters)}
+                                   ]}
+                                 }
+                                ]
+                               }
+                       end, Managers)
     end.
 
 -spec get_manager_parameters_js(kz_term:ne_binary(),any()) -> any().
@@ -570,35 +570,35 @@ get_managers_js(Domain) ->
                 [] -> get_managers_db(Domain);
                 Managers -> 
                     lists:map(fun(X) ->
-                        [Manager_Id,
-                        Manager_Phone,
-                        Mobile,
-                        Username,
-                        Token,
-                        Expire,
-                        Active,
-                        Parameters,
-                        Name,
-                        Last_Name,
-                        Email,
-                        Office_Name] = X,
-                        {[{Manager_Id,
-                            {[{<<"active">>,Active},
-                              {<<"manager_phone">>,Manager_Phone},
-                              {<<"mobile">>,Mobile},
-                              {<<"username">>,Username},
-                              {<<"token">>,Token},
-                              {<<"expire">>,Expire},
-                              {<<"name">>,Name},
-                              {<<"last_name">>,Last_Name},
-                              {<<"email">>,Email},
-                              {<<"office">>,Office_Name},
-                              {<<"parameters">>,jiffy:decode(Parameters)}
-                             ]}
-                            }
-                         ]
-                        }
-                    end, Managers)
+                                      [Manager_Id,
+                                       Manager_Phone,
+                                       Mobile,
+                                       Username,
+                                       Token,
+                                       Expire,
+                                       Active,
+                                       Parameters,
+                                       Name,
+                                       Last_Name,
+                                       Email,
+                                       Office_Name] = X,
+                                      {[{Manager_Id,
+                                         {[{<<"active">>,Active},
+                                           {<<"manager_phone">>,Manager_Phone},
+                                           {<<"mobile">>,Mobile},
+                                           {<<"username">>,Username},
+                                           {<<"token">>,Token},
+                                           {<<"expire">>,Expire},
+                                           {<<"name">>,Name},
+                                           {<<"last_name">>,Last_Name},
+                                           {<<"email">>,Email},
+                                           {<<"office">>,Office_Name},
+                                           {<<"parameters">>,jiffy:decode(Parameters)}
+                                          ]}
+                                        }
+                                       ]
+                                      }
+                              end, Managers)
             end
     end.
 
@@ -618,56 +618,56 @@ get_managers_kz(Domain) ->
         [] ->
             [];
         ManagerJObj -> ManagerJObj %;
-    %    E ->
-    %        lager:info("get_client_kz/1 ERROR - Multiple Docs: ~p", [E]),
-    %        []
+                                                %    E ->
+                                                %        lager:info("get_client_kz/1 ERROR - Multiple Docs: ~p", [E]),
+                                                %        []
     end.
 
 -spec get_managers_sql(any()) -> any().
 get_managers_sql(Domain) ->
     Managers = sql:sql(get,<<"managers">>,"manager_id,
                                 manager_phone,
-                                mobile,
-                                username,
-                                token,
-                                expire,
-                                active,
-                                name,
-                                last_name,
-                                email,
-                                office,
-                                parameters",
+                       mobile,
+                       username,
+                       token,
+                       expire,
+                       active,
+                       name,
+                       last_name,
+                       email,
+                       office,
+                       parameters",
                 "domain = \"" ++ z_convert:to_list(Domain) ++ "\""),
     case Managers of
         [] -> [];
         _ -> lists:map(fun(X) ->
-                [Manager_Id,
-                 Manager_Phone,
-                 Mobile,
-                 Username,
-                 Token,
-                 Expire,
-                 Active,
-                 Name,
-                 Last_name,
-                 Email,
-                 Office,
-                 Parameters] = X,
-                {[{Manager_Id,
-                    {[{<<"active">>,Active},
-                      {<<"manager_phone">>,Manager_Phone},
-                      {<<"mobile">>,Mobile},
-                      {<<"username">>,Username},
-                      {<<"token">>,Token},
-                      {<<"expire">>,Expire},
-                      {<<"name">>,Name},
-                      {<<"last_name">>,Last_name},
-                      {<<"email">>,Email},
-                      {<<"office">>,Office},
-                      {<<"parameters">>,jiffy:decode(Parameters)}
-                     ]}
-                    }
-                 ]
-                }
-            end, Managers)
+                               [Manager_Id,
+                                Manager_Phone,
+                                Mobile,
+                                Username,
+                                Token,
+                                Expire,
+                                Active,
+                                Name,
+                                Last_name,
+                                Email,
+                                Office,
+                                Parameters] = X,
+                               {[{Manager_Id,
+                                  {[{<<"active">>,Active},
+                                    {<<"manager_phone">>,Manager_Phone},
+                                    {<<"mobile">>,Mobile},
+                                    {<<"username">>,Username},
+                                    {<<"token">>,Token},
+                                    {<<"expire">>,Expire},
+                                    {<<"name">>,Name},
+                                    {<<"last_name">>,Last_name},
+                                    {<<"email">>,Email},
+                                    {<<"office">>,Office},
+                                    {<<"parameters">>,jiffy:decode(Parameters)}
+                                   ]}
+                                 }
+                                ]
+                               }
+                       end, Managers)
     end.

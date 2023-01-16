@@ -15,7 +15,7 @@ setup() ->
                               ,{write_concurrency,false}
                               ,{read_concurrency,true}
                               ]);
-      _ -> ok
+        _ -> ok
     end,
     case ets:info(linkedtab) of
         'undefined' ->
@@ -24,7 +24,7 @@ setup() ->
                               ,'named_table'
                               ,{'keypos', #linked.linkedid}
                               ]);
-      _ -> ok
+        _ -> ok
     end,
 
     case ets:info(uniquetab) of
@@ -34,7 +34,7 @@ setup() ->
                               ,'named_table'
                               ,{'keypos', #unique.uniqueid}
                               ]);
-      _ -> ok
+        _ -> ok
     end,
 
     case ets:info(servers) of
@@ -44,7 +44,7 @@ setup() ->
                              ,'named_table'
                              ,{'keypos', #servers.ip}
                              ]);
-      _ -> ok
+        _ -> ok
     end,
 
     case ets:info(c2calls) of
@@ -54,7 +54,7 @@ setup() ->
                              ,'named_table'
                              ,{'keypos', #c2calls.id}
                              ]);
-      _ -> ok
+        _ -> ok
     end,
 
     case ets:info(calls) of
@@ -64,7 +64,7 @@ setup() ->
                            ,'named_table'
                            ,{'keypos', #calls.id}
                            ]);
-      _ -> ok
+        _ -> ok
     end,
 
     case ets:info(ws_kazoo) of
@@ -75,14 +75,14 @@ setup() ->
                               ,{write_concurrency,false}
                               ,{read_concurrency,true}
                               ]);
-      _ -> ok
+        _ -> ok
     end,
 
-%    ets:new(bitrix24_c2calls, ['set'
-%                              ,'public'
-%                              ,'named_table'
-%                              ,{'keypos', #servers.ip}
-%                              ]),
+                                                %    ets:new(bitrix24_c2calls, ['set'
+                                                %                              ,'public'
+                                                %                              ,'named_table'
+                                                %                              ,{'keypos', #servers.ip}
+                                                %                              ]),
 
     case os:getenv("KAZOO_NODE") of
         'false' ->

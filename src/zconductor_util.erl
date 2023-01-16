@@ -62,7 +62,7 @@ aster_clients_docs() ->
             [];
         {'ok', JObjs} ->
             [kz_json:get_value(<<"doc">>, JObj) || JObj <- JObjs
-            ,binary:match(kz_json:get_value([<<"doc">>,<<"pbx_server">>], JObj), <<"sip.onnet.su">>) == nomatch
+                                                       ,binary:match(kz_json:get_value([<<"doc">>,<<"pbx_server">>], JObj), <<"sip.onnet.su">>) == nomatch
             ];
         _ ->
             []
@@ -75,7 +75,7 @@ kz_clients_docs() ->
             [];
         {'ok', JObjs} ->
             [kz_json:get_value(<<"doc">>, JObj) || JObj <- JObjs
-            ,binary:match(kz_json:get_value([<<"doc">>,<<"pbx_server">>], JObj), <<"sip.onnet.su">>) /= nomatch
+                                                       ,binary:match(kz_json:get_value([<<"doc">>,<<"pbx_server">>], JObj), <<"sip.onnet.su">>) /= nomatch
             ];
         _ ->
             []
@@ -103,7 +103,7 @@ aster_enabled_clients_docs() ->
             [];
         {'ok', JObjs} ->
             [kz_json:get_value(<<"doc">>, JObj) || JObj <- JObjs
-            ,binary:match(kz_json:get_value([<<"doc">>,<<"pbx_server">>], JObj), <<"sip.onnet.su">>) == nomatch
+                                                       ,binary:match(kz_json:get_value([<<"doc">>,<<"pbx_server">>], JObj), <<"sip.onnet.su">>) == nomatch
             ];
         _ ->
             []
@@ -116,7 +116,7 @@ kz_enabled_clients_docs() ->
             [];
         {'ok', JObjs} ->
             [kz_json:get_value(<<"doc">>, JObj) || JObj <- JObjs
-            ,binary:match(kz_json:get_value([<<"doc">>,<<"pbx_server">>], JObj), <<"sip.onnet.su">>) /= nomatch
+                                                       ,binary:match(kz_json:get_value([<<"doc">>,<<"pbx_server">>], JObj), <<"sip.onnet.su">>) /= nomatch
             ];
         _ ->
             []
@@ -125,17 +125,17 @@ kz_enabled_clients_docs() ->
 -spec get_enabled_client_fields_by_kv(kz_term:ne_binary(), kz_term:ne_binary(), kz_term:ne_binary()) -> any().
 get_enabled_client_fields_by_kv(KeyName, KeyValue, FieldName) ->
     [kz_json:get_value(FieldName, ClientJObj)
-      || ClientJObj <- zconductor_util:enabled_clients_docs()
-     ,kz_json:get_value(KeyName, ClientJObj) == z_convert:to_binary(KeyValue)
+     || ClientJObj <- zconductor_util:enabled_clients_docs()
+            ,kz_json:get_value(KeyName, ClientJObj) == z_convert:to_binary(KeyValue)
     ].
 
 -spec get_clientfield_by_field(kz_term:ne_binary(), kz_term:ne_binary(), kz_term:ne_binary()) -> any().
 get_clientfield_by_field(KeyName, KeyValue, FieldName) ->
     case
         [kz_json:get_value(FieldName, ClientJObj)
-      %    || ClientJObj <- zconductor_util:enabled_clients_docs()
-          || ClientJObj <- zconductor_util:clients_docs()
-         ,kz_json:get_value(KeyName, ClientJObj) == z_convert:to_binary(KeyValue)
+                                                %    || ClientJObj <- zconductor_util:enabled_clients_docs()
+         || ClientJObj <- zconductor_util:clients_docs()
+                ,kz_json:get_value(KeyName, ClientJObj) == z_convert:to_binary(KeyValue)
         ]
     of
         [FieldValue|_] ->
@@ -148,8 +148,8 @@ get_clientfield_by_field(KeyName, KeyValue, FieldName) ->
 update_clientfield_by_field(KeyName, KeyValue, FieldName, FieldValue) ->
     case
         [ClientJObj
-          || ClientJObj <- zconductor_util:clients_docs()
-         ,kz_json:get_value(KeyName, ClientJObj) == z_convert:to_binary(KeyValue)
+         || ClientJObj <- zconductor_util:clients_docs()
+                ,kz_json:get_value(KeyName, ClientJObj) == z_convert:to_binary(KeyValue)
         ]
     of
         [ClientJObj|_] ->
@@ -262,7 +262,7 @@ get_manager_docs(Domain) ->
     case kz_datamgr:get_results(?ZCONDUCTOR_DB, ?MANAGERS, ['include_docs']) of
         {'ok', JObjs} ->
             [kz_json:get_value(<<"doc">>, JObj) || JObj <- JObjs
-            ,kz_json:get_value([<<"doc">>,<<"domain">>], JObj) == Domain
+                                                       ,kz_json:get_value([<<"doc">>,<<"domain">>], JObj) == Domain
             ];
         _ ->
             []
@@ -276,10 +276,10 @@ get_manager_doc(Domain, ManagerId) ->
         {'ok', JObjs} ->
             case 
                 [kz_json:get_value(<<"doc">>, JObj) || JObj <- JObjs
-                ,kz_json:get_value([<<"doc">>,<<"domain">>], JObj) == Domain
-                ,kz_json:get_value([<<"doc">>,<<"manager_id">>], JObj) == ManagerId
-                orelse
-                kz_json:get_value([<<"doc">>,<<"username">>], JObj) == ManagerId
+                                                           ,kz_json:get_value([<<"doc">>,<<"domain">>], JObj) == Domain
+                                                           ,kz_json:get_value([<<"doc">>,<<"manager_id">>], JObj) == ManagerId
+                                                           orelse
+                                                           kz_json:get_value([<<"doc">>,<<"username">>], JObj) == ManagerId
                 ]
             of
                 [Manager] -> Manager;

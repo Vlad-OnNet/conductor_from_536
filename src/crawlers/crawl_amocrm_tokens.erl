@@ -45,20 +45,20 @@ handle_info('crawl_tokens', State) ->
     case os:getenv("KAZOO_NODE") of
         'false' ->
             Clients = sql:sql(get,<<"clients">>,"domain","enabled=1 and driver = \"amocrm\""),
-                lists:map(fun([Domain]) ->
+            lists:map(fun([Domain]) ->
                               Match = [{#drivers{id = <<"file">>
-                                               ,file = '$1'
-                                               ,_='_'
-                                               },[],['$$']}],
+                                                ,file = '$1'
+                                                ,_='_'
+                                                },[],['$$']}],
                               check_token(Domain, ets:select(z_convert:to_atom(Domain),Match))
-                          end,
+                      end,
                       Clients);
         _ ->
             lists:map(fun(Domain) ->
                               Match = [{#drivers{id = <<"file">>
-                                               ,file = '$1'
-                                               ,_='_'
-                                               },[],['$$']}],
+                                                ,file = '$1'
+                                                ,_='_'
+                                                },[],['$$']}],
                               check_token(Domain, ets:select(z_convert:to_atom(Domain),Match))
                       end,
                       zconductor_util:get_enabled_client_fields_by_kv(<<"driver">>, <<"amocrm">>, <<"domain">>))

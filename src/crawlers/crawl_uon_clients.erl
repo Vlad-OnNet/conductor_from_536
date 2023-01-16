@@ -53,7 +53,7 @@ handle_info('crawl_clients', State) ->
                      );
         _ ->
             [uon:uon_sync_update(Domain)
-              || Domain <- zconductor_util:get_enabled_client_fields_by_kv(<<"driver">>, <<"uon">>, <<"domain">>)
+             || Domain <- zconductor_util:get_enabled_client_fields_by_kv(<<"driver">>, <<"uon">>, <<"domain">>)
             ]
     end,
     erlang:send_after(600 * ?MILLISECONDS_IN_SECOND, self(), 'crawl_clients'),

@@ -13,8 +13,8 @@ setup() ->
             _ -> 'zconductor'
         end,
     PrivDir = code:priv_dir(AtomAppName),
-lager:info("zcomductor AtomAppName: ~p", [AtomAppName]),
-lager:info("zcomductor PrivDir: ~p", [PrivDir]),
+    lager:info("zcomductor AtomAppName: ~p", [AtomAppName]),
+    lager:info("zcomductor PrivDir: ~p", [PrivDir]),
     erlydtl:compile(PrivDir ++ "/tpl/bitrix24_welcome.dtl", "bitrix24_welcome_tpl", []),
     erlydtl:compile(PrivDir ++ "/tpl/bitrix24_install.dtl", "bitrix24_install_tpl", []),
     Dispatch = cowboy_router:compile([
@@ -33,7 +33,7 @@ lager:info("zcomductor PrivDir: ~p", [PrivDir]),
                                             ]}
                                      ]),
 
-   % {ok, _} = cowboy:start_clear(http, [{port, 7000}], #{env => #{dispatch => Dispatch}}),
+                                                % {ok, _} = cowboy:start_clear(http, [{port, 7000}], #{env => #{dispatch => Dispatch}}),
     {ok, _} = cowboy:start_tls(https
                               ,[{port, 7443}
                                ,{cacertfile, "/etc/ssl/crm_conductor/fullchain.pem"}

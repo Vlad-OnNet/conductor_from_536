@@ -69,8 +69,8 @@ connection(State) ->
             lager:debug("Upgraded _Data:~p",[_Data]),
             ets:insert(ws_kazoo,{ws,WPID}),
             ets:insert(ws_kazoo,{ws_state,State#{wpid => WPID}}),
-                     [{_,Ref}] = ets:lookup(ws_kazoo,ws_ref),
-                     gun:ws_send(WPID, Ref, ping),
+            [{_,Ref}] = ets:lookup(ws_kazoo,ws_ref),
+            gun:ws_send(WPID, Ref, ping),
             connection(State#{socket => WPID});
         {gun_response, WPID, _Ref, Code, HttpStatusCode, Headers} -> %-- Code : fin/nofin
                                                 %------ Error Response While Upgrade To WebSocket -------

@@ -53,7 +53,7 @@ handle_info('crawl_tokens', State) ->
                      );
         _ ->
             [check_token(Domain, cnd_utils:get_client_js(Domain))
-              || Domain <- zconductor_util:get_enabled_client_fields_by_kv(<<"driver">>, <<"bitrix24">>, <<"domain">>)
+             || Domain <- zconductor_util:get_enabled_client_fields_by_kv(<<"driver">>, <<"bitrix24">>, <<"domain">>)
             ]
     end,
     erlang:send_after(1800 * ?MILLISECONDS_IN_SECOND, self(), 'crawl_tokens'),
@@ -74,18 +74,18 @@ code_change(_OldVsn, State, _Extra) ->
 %%% Internal functions
 %%%===================================================================
 
-%check_token(Domain, [[File]]) ->
+                                                %check_token(Domain, [[File]]) ->
 check_token(Domain, Data) when is_tuple(Data)->
-    %Data = jiffy:decode(File),
+                                                %Data = jiffy:decode(File),
     Token_Expires =
         case 
             cnd_utils:get_value([z_convert:to_binary(Domain),<<"token_expires">>],Data) %,
                                                 %   Now = os:system_time(second),
                                                 %   case Now >= Token_Expires + 86400
-            of
-                undefined -> os:system_time(second) - 10;
-                <<>> -> os:system_time(second) - 10;
-                Time -> Time
+        of
+            undefined -> os:system_time(second) - 10;
+            <<>> -> os:system_time(second) - 10;
+            Time -> Time
         end,
     lager:info("check_token Token_Expires: ~p ~p ~p",[Domain, Token_Expires, os:system_time(second)]),
 

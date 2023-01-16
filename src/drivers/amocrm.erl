@@ -20,13 +20,13 @@
         ,get_user_by_id/2
         ,destroy/2
         ,call_destroy/2
-%        ,check_call_event/1
+                                                %        ,check_call_event/1
         ,make_originate_call/1
         ,make_same_call/3
         ,call_destroy_no_answer/2
-       ,get_searchCrmEntities/2
-       ,get_searchCrmClientId/2
-       ,add_client/4        
+        ,get_searchCrmEntities/2
+        ,get_searchCrmClientId/2
+        ,add_client/4        
         ]).
 
 -spec init(any(), any()) -> any().
@@ -43,9 +43,9 @@ init(Req, _Opts) ->
 -spec refresh_token(any()) -> any().
 refresh_token(Domain) ->
     Match = [{#drivers{id = <<"file">>
-                     ,file = '$1'
-                     ,_='_'
-                     },[],['$$']}],
+                      ,file = '$1'
+                      ,_='_'
+                      },[],['$$']}],
     [[File]] = ets:select(z_convert:to_atom(Domain),Match),
     Data = jiffy:decode(File),
     Refresh_Token = cnd_utils:get_value([Domain,<<"refresh_token">>],Data),
@@ -57,7 +57,7 @@ refresh_token(Domain) ->
                ]},
     Link1 = "https://" ++ binary:bin_to_list(Domain) ++ "/oauth2/access_token",
     {_,{_,_,Answer1}} = httpc:request(post, {Link1, [], "application/json",
-                            jiffy:encode(DataBag)}, [{ssl,[{verify,0}]}], []),
+                                             jiffy:encode(DataBag)}, [{ssl,[{verify,0}]}], []),
     Answer = jiffy:decode(Answer1),
     Access_Token = cnd_utils:get_value([<<"access_token">>],Answer),
     Refresh_Token_New = cnd_utils:get_value([<<"refresh_token">>],Answer),
@@ -73,14 +73,14 @@ refresh_token(Domain) ->
             sql:sql(update
                    ,<<"clients">>
                    ,"access_token = \""
-                     ++ z_convert:to_list(Access_Token)
-                     ++ "\", refresh_token = \""
-                     ++ z_convert:to_list(Refresh_Token_New)
-                     ++ "\", token_expires = \""
-                     ++ z_convert:to_list(Token_Expires)
-                     ++ "\"", "domain = \""
-                     ++ z_convert:to_list(Domain)
-                     ++ "\""
+                    ++ z_convert:to_list(Access_Token)
+                    ++ "\", refresh_token = \""
+                    ++ z_convert:to_list(Refresh_Token_New)
+                    ++ "\", token_expires = \""
+                    ++ z_convert:to_list(Token_Expires)
+                    ++ "\"", "domain = \""
+                    ++ z_convert:to_list(Domain)
+                    ++ "\""
                    );
         false -> lager:info("Access Token: ~p",[Access_Token])
     end,
@@ -93,9 +93,9 @@ check_token(Domain,[]) ->
 
 check_token(Domain) ->
     Match = [{#drivers{id = <<"file">>
-                       ,file = '$1'
-                       ,_='_'
-                       },[],['$$']}],
+                      ,file = '$1'
+                      ,_='_'
+                      },[],['$$']}],
     [[File]] = ets:select(z_convert:to_atom(Domain),Match),
     Data = jiffy:decode(File),
     Token_Expires = cnd_utils:get_value([Domain,<<"token_expires">>],Data),
@@ -110,15 +110,15 @@ check_token(Domain) ->
 get_user_by_phone(Domain,Phone1) ->
     Phone = z_convert:to_binary(Phone1),
     Match_User = [{#drivers{phone = '$99',
-                        phone_mobile = '$98',
-                        ip_internal_number = '$97'
-                            ,id = '$1'
-                            ,active = '$2'
-                            ,email = '$3'
-                            ,name = '$4'
-                            ,last_name = '$5'
-                            ,_='_'
-                            }
+                            phone_mobile = '$98',
+                            ip_internal_number = '$97'
+                           ,id = '$1'
+                           ,active = '$2'
+                           ,email = '$3'
+                           ,name = '$4'
+                           ,last_name = '$5'
+                           ,_='_'
+                           }
                   ,[{'or',{'==','$99',Phone},{'==','$98',Phone},{'==','$97',Phone}}]
                   ,['$$']}],
     case ets:select(z_convert:to_atom(Domain),Match_User) of
@@ -134,15 +134,15 @@ get_user_by_phone(Domain,Phone1) ->
 -spec get_user_by_id(any(), any()) -> any().
 get_user_by_id(Domain,Id) ->
     Match_User = [{#drivers{id = z_convert:to_integer(Id)
-                            ,ip_internal_number = '$1'
-                            ,active = '$2'
-                            ,email = '$3'
-                            ,name = '$4'
-                            ,last_name = '$5'
-                            ,phone_mobile = '$6'
-                            ,phone = '$7'
-                            ,_='_'
-                            }
+                           ,ip_internal_number = '$1'
+                           ,active = '$2'
+                           ,email = '$3'
+                           ,name = '$4'
+                           ,last_name = '$5'
+                           ,phone_mobile = '$6'
+                           ,phone = '$7'
+                           ,_='_'
+                           }
                   ,[]
                   ,['$$']}],
     case ets:select(z_convert:to_atom(Domain),Match_User) of
@@ -158,9 +158,9 @@ get_user_by_id(Domain,Id) ->
 -spec get_any_user(any()) -> any().
 get_any_user(Domain) ->
     Match = [{#drivers{id = '$99'
-                       , file = '$1'
-                       ,_='_'
-                       }
+                      , file = '$1'
+                      ,_='_'
+                      }
              ,[{'=/=','$99',<<"file">>}]
              ,[['$_']]
              }],
@@ -171,44 +171,44 @@ get_any_user(Domain) ->
 get_users(Domain,Check) ->
     Access_Token = get_access_token(Domain),
     Match = [{#drivers{id = '$99'
-                       , file = '$1'
-                       ,_='_'
-                       }
+                      , file = '$1'
+                      ,_='_'
+                      }
              ,[{'=/=','$99',<<"file">>}]
              ,[['$_']]
              }],
     case {ets:select(z_convert:to_atom(Domain),Match),Check} of
         {[],_} -> Link1 = "https://api.u-on.ru/"
-                       ++ binary:bin_to_list(Access_Token) ++ "/manager.json",
+                      ++ binary:bin_to_list(Access_Token) ++ "/manager.json",
                   {_,{_,_,Answer1}} = httpc:request(get, {Link1, []}, [{ssl,[{verify,0}]}], []),
                   Answer = cnd_utils:get_value([<<"users">>],jiffy:decode(Answer1)),
                   case Answer of
                       undefined -> Err = cnd_utils:get_value([<<"error">>],jiffy:decode(Answer1)),
                                    Err_Desc = cnd_utils:get_value([<<"error_description">>],jiffy:decode(Answer1)),
                                    lager:info("uon:get_users/2 Get_Users Anwer: ~p",
-                                                   [<<Err/binary, ";", Err_Desc/binary>>]),
+                                              [<<Err/binary, ";", Err_Desc/binary>>]),
                                    [];
                       %% Выключить Bitrix и AMI connect. В БД добавить статус "отключен"
                       _ ->  lists:map(fun(X) ->
-                                Record = #drivers{id = cnd_utils:get_value([<<"u_id">>],X)
-                                                ,active = cnd_utils:get_value([<<"active">>],X)
-                                                ,email = cnd_utils:get_value([<<"u_email">>],X)
-                                                ,name = cnd_utils:get_value([<<"u_name">>],X)
-                                                ,last_name = cnd_utils:get_value([<<"u_surname">>],X)
-                                                ,office_id = cnd_utils:get_value([<<"office_id">>],X)
-                                                ,phone_mobile = cnd_utils:get_value([<<"u_phone_mobile">>],X)
-                                                ,phone = cnd_utils:get_value([<<"u_phone">>],X)
-                                                ,ip_internal_number = cnd_utils:get_value([<<"ip_internal_number">>],X)
-                                                },
-                                ets:insert_new(z_convert:to_atom(Domain), Record)
-                            end, Answer),
+                                              Record = #drivers{id = cnd_utils:get_value([<<"u_id">>],X)
+                                                               ,active = cnd_utils:get_value([<<"active">>],X)
+                                                               ,email = cnd_utils:get_value([<<"u_email">>],X)
+                                                               ,name = cnd_utils:get_value([<<"u_name">>],X)
+                                                               ,last_name = cnd_utils:get_value([<<"u_surname">>],X)
+                                                               ,office_id = cnd_utils:get_value([<<"office_id">>],X)
+                                                               ,phone_mobile = cnd_utils:get_value([<<"u_phone_mobile">>],X)
+                                                               ,phone = cnd_utils:get_value([<<"u_phone">>],X)
+                                                               ,ip_internal_number = cnd_utils:get_value([<<"ip_internal_number">>],X)
+                                                               },
+                                              ets:insert_new(z_convert:to_atom(Domain), Record)
+                                      end, Answer),
                             Users = ets:select(z_convert:to_atom(Domain),Match),
                             Users
                   end;
         {_,remote} -> Link1 = "https://api.u-on.ru/"
-                           ++ binary:bin_to_list(Access_Token) ++ "/manager.json",
+                          ++ binary:bin_to_list(Access_Token) ++ "/manager.json",
                       {_,{_,_,Answer1}} = httpc:request(get, {Link1, []}, [{ssl,[{verify,0}]}], []),
-                      %lager:info("Users: ~p",[Answer1]),
+                                                %lager:info("Users: ~p",[Answer1]),
                       Answer = cnd_utils:get_value([<<"users">>],jiffy:decode(Answer1)),
                       case Answer of
                           undefined -> Err = cnd_utils:get_value([<<"error">>],jiffy:decode(Answer1)),
@@ -218,17 +218,17 @@ get_users(Domain,Check) ->
                                        [];
                           %% Выключить Bitrix и AMI connect. В БД добавить статус "отключен"
                           _ -> lists:map(fun(X) ->
-                                   Props = [{#drivers.active, cnd_utils:get_value([<<"active">>],X)}
-                                           ,{#drivers.email, cnd_utils:get_value([<<"u_email">>],X)}
-                                           ,{#drivers.name, cnd_utils:get_value([<<"u_name">>],X)}
-                                           ,{#drivers.last_name, cnd_utils:get_value([<<"u_surname">>],X)}
-                                           ,{#drivers.office_id, cnd_utils:get_value([<<"office_id">>],X)}
-                                           ,{#drivers.phone_mobile, cnd_utils:get_value([<<"u_phone_mobile">>],X)}
-                                           ,{#drivers.phone, cnd_utils:get_value([<<"u_phone">>],X)}
-                                           ,{#drivers.ip_internal_number, cnd_utils:get_value([<<"ip_internal_number">>],X)}
-                                           ],
-                                   ets:update_element(z_convert:to_atom(Domain), cnd_utils:get_value([<<"u_id">>],X), Props)
-                               end, Answer),
+                                                 Props = [{#drivers.active, cnd_utils:get_value([<<"active">>],X)}
+                                                         ,{#drivers.email, cnd_utils:get_value([<<"u_email">>],X)}
+                                                         ,{#drivers.name, cnd_utils:get_value([<<"u_name">>],X)}
+                                                         ,{#drivers.last_name, cnd_utils:get_value([<<"u_surname">>],X)}
+                                                         ,{#drivers.office_id, cnd_utils:get_value([<<"office_id">>],X)}
+                                                         ,{#drivers.phone_mobile, cnd_utils:get_value([<<"u_phone_mobile">>],X)}
+                                                         ,{#drivers.phone, cnd_utils:get_value([<<"u_phone">>],X)}
+                                                         ,{#drivers.ip_internal_number, cnd_utils:get_value([<<"ip_internal_number">>],X)}
+                                                         ],
+                                                 ets:update_element(z_convert:to_atom(Domain), cnd_utils:get_value([<<"u_id">>],X), Props)
+                                         end, Answer),
                                Users = ets:select(z_convert:to_atom(Domain),Match),
                                Users
                       end;
@@ -239,13 +239,13 @@ get_users(Domain,Check) ->
 get_searchCrmEntities(Domain,Phone) ->
     Access_Token = get_access_token(Domain),
     Link = "https://api.u-on.ru/" ++ z_convert:to_list(Access_Token)
-                ++ "/user/phone/" ++ z_convert:to_list(Phone) ++ ".json",
+        ++ "/user/phone/" ++ z_convert:to_list(Phone) ++ ".json",
     {_,{_,_,Answer1}} = httpc:request(get, {Link, []}, [{ssl,[{verify,0}]}], []),
     lager:info("get_searchCrmEntities: ~p",[cnd_utils:get_value([<<"users">>],jiffy:decode(Answer1))]),
     case cnd_utils:get_value([<<"users">>],jiffy:decode(Answer1)) of
         [Answer|_] -> 
-  %                    lager:info("get_searchCrmEntities: ~p",[Answer]),
-                      cnd_utils:get_value(<<"manager_id">>,Answer);
+                                                %                    lager:info("get_searchCrmEntities: ~p",[Answer]),
+            cnd_utils:get_value(<<"manager_id">>,Answer);
         [] -> []
     end.
 
@@ -253,16 +253,16 @@ get_searchCrmEntities(Domain,Phone) ->
 get_searchCrmClientId(Domain,Phone) ->
     Access_Token = get_access_token(Domain),
     Link = "https://api.u-on.ru/" ++ z_convert:to_list(Access_Token)
-                ++ "/user/phone/" ++ z_convert:to_list(Phone) ++ ".json",
+        ++ "/user/phone/" ++ z_convert:to_list(Phone) ++ ".json",
     {_,{_,_,Answer1}} = httpc:request(get, {Link, []}, [{ssl,[{verify,0}]}], []),
     lager:info("get_searchCrmClientId: ~p",[cnd_utils:get_value([<<"users">>],jiffy:decode(Answer1))]),
     case cnd_utils:get_value([<<"users">>],jiffy:decode(Answer1)) of
         [Answer|_] -> 
-                      U_name = cnd_utils:get_value(<<"u_name">>,Answer),
-                      U_sname = cnd_utils:get_value(<<"u_sname">>,Answer),
-                      U_surname = cnd_utils:get_value(<<"u_surname">>,Answer),
-                      Client_Name = <<U_surname/binary, " ", U_name/binary, " ", U_sname/binary>>,
-                      [cnd_utils:get_value(<<"u_id">>,Answer),<<"CONTACT">>,Client_Name];
+            U_name = cnd_utils:get_value(<<"u_name">>,Answer),
+            U_sname = cnd_utils:get_value(<<"u_sname">>,Answer),
+            U_surname = cnd_utils:get_value(<<"u_surname">>,Answer),
+            Client_Name = <<U_surname/binary, " ", U_name/binary, " ", U_sname/binary>>,
+            [cnd_utils:get_value(<<"u_id">>,Answer),<<"CONTACT">>,Client_Name];
         [] -> []
     end.
 
@@ -270,10 +270,10 @@ get_searchCrmClientId(Domain,Phone) ->
 get_lines(Domain) ->
     Access_Token = get_access_token(Domain),
     Match = [{#drivers{line = '$99'
-                       ,id = '$1'
-                       ,name = '$2'
-                       ,_='_'
-                       }
+                      ,id = '$1'
+                      ,name = '$2'
+                      ,_='_'
+                      }
              ,[{'and',{'=/=', '$99',<<>>},{'=/=','$99',<<"file">>}}]
              ,[['$_']]
              }],
@@ -283,53 +283,53 @@ get_lines(Domain) ->
     case ets:select(z_convert:to_atom(Domain),Match) of
         [] ->
             lists:map(fun(X) -> 
-                case binary:split(cnd_utils:get_value([<<"rs_name">>],X),<<" ">>) of
-                    [] ->ok;
-                    [Number|Name] ->
-                         Record = #drivers{id = <<"line_", (z_convert:to_binary(cnd_utils:get_value([<<"rs_id">>],X)))/binary>>
-                                              ,line = Number
-                                              ,name = Name
-                                              },
-                         ets:insert_new(z_convert:to_atom(Domain), Record)
-                end
-            end, Answer);
+                              case binary:split(cnd_utils:get_value([<<"rs_name">>],X),<<" ">>) of
+                                  [] ->ok;
+                                  [Number|Name] ->
+                                      Record = #drivers{id = <<"line_", (z_convert:to_binary(cnd_utils:get_value([<<"rs_id">>],X)))/binary>>
+                                                       ,line = Number
+                                                       ,name = Name
+                                                       },
+                                      ets:insert_new(z_convert:to_atom(Domain), Record)
+                              end
+                      end, Answer);
         _ -> 
             lists:map(fun(X) -> 
-                case binary:split(cnd_utils:get_value([<<"rs_name">>],X),<<" ">>) of
-                    [] ->ok;
-                    [_Number|Name] ->
-                        Match1 = [{#drivers{id = <<"line_", (z_convert:to_binary(cnd_utils:get_value([<<"rs_id">>],X)))/binary>>
-                                       ,name = '$1'
-                                       ,_='_'
-                                       }
-                                 ,[]
-                                 ,[['$_']]
-                                 }],
-                        case ets:select(z_convert:to_atom(Domain),Match1) of
-                            [] ->
-                                Record = #drivers{id = <<"line_",
-                                                       (z_convert:to_binary(cnd_utils:get_value([<<"rs_id">>],X)))/binary>>
-                                             ,name = Name
-                                             },
-                                ets:insert_new(z_convert:to_atom(Domain), Record);
-                             _ -> 
-                                Props = [{#drivers.name, Name}],
-                                ets:update_element(z_convert:to_atom(Domain),
-                                                   <<"line_",
-                                                   (z_convert:to_binary(cnd_utils:get_value([<<"rs_id">>],X)))/binary>>, Props)
-                        end
-                 end
-             end, Answer)
+                              case binary:split(cnd_utils:get_value([<<"rs_name">>],X),<<" ">>) of
+                                  [] ->ok;
+                                  [_Number|Name] ->
+                                      Match1 = [{#drivers{id = <<"line_", (z_convert:to_binary(cnd_utils:get_value([<<"rs_id">>],X)))/binary>>
+                                                         ,name = '$1'
+                                                         ,_='_'
+                                                         }
+                                                ,[]
+                                                ,[['$_']]
+                                                }],
+                                      case ets:select(z_convert:to_atom(Domain),Match1) of
+                                          [] ->
+                                              Record = #drivers{id = <<"line_",
+                                                                       (z_convert:to_binary(cnd_utils:get_value([<<"rs_id">>],X)))/binary>>
+                                                               ,name = Name
+                                                               },
+                                              ets:insert_new(z_convert:to_atom(Domain), Record);
+                                          _ -> 
+                                              Props = [{#drivers.name, Name}],
+                                              ets:update_element(z_convert:to_atom(Domain),
+                                                                 <<"line_",
+                                                                   (z_convert:to_binary(cnd_utils:get_value([<<"rs_id">>],X)))/binary>>, Props)
+                                      end
+                              end
+                      end, Answer)
     end.
 
 -spec get_line(any(), any(), any()) -> any().
 get_line(Domain,Line,Name) ->
     Match = [{#drivers{line = Line
-                       ,name = '$1'
-                       ,id = '$2'
-                       ,_='_'
-                  },
-             [],['$$']}],
+                      ,name = '$1'
+                      ,id = '$2'
+                      ,_='_'
+                      },
+              [],['$$']}],
     lager:info("Name: ~p ~p",[Line,ets:select(z_convert:to_atom(Domain),Match)]),
     case ets:select(z_convert:to_atom(Domain),Match) of
         [] ->
@@ -340,14 +340,14 @@ get_line(Domain,Line,Name) ->
             Answer = cnd_utils:get_value([<<"result">>],jiffy:decode(Answer1)),
             case Answer of
                 <<"200">> -> get_lines(Domain), 
-                     get_line(Domain,Line,Name);
+                             get_line(Domain,Line,Name);
                 _ -> lager:info("Error Add Line to CRM: ~p",[Answer1]),
-                             [<<"no line">>,<<"no line">>]
+                     [<<"no line">>,<<"no line">>]
             end;
         [[[Name1],Id]] ->
-                        lager:info("name1: ~p --- ~p --- ~p",[Name1,binary:split(Name1,<<" ">>),Id]), 
-                %         [_,Name2] = Name1 %binary:split(Name1,<<" ">>),
-                        [Name1,Id]
+            lager:info("name1: ~p --- ~p --- ~p",[Name1,binary:split(Name1,<<" ">>),Id]), 
+                                                %         [_,Name2] = Name1 %binary:split(Name1,<<" ">>),
+            [Name1,Id]
     end.
 
 servers(Ip,Domain) ->
@@ -384,30 +384,30 @@ create_call(Domain,UniqueId) ->
                        }],
     [[From,To,Direction]] = ets:select(calls,MatchSpec_calls),
     Check_Number = case Direction of
-                        <<"Inbound">> -> From;
-                        <<"Outbound">> -> To;
-                        _ -> From
+                       <<"Inbound">> -> From;
+                       <<"Outbound">> -> To;
+                       _ -> From
                    end,
     Client = get_searchCrmClientId(Domain,Check_Number),
     lager:info("Client ~p",[Client]),
     case Client of
-         [] ->
-              [Status1,Answer1,Client_New] = add_lead(Domain,From,To,Direction),
-              lager:info("Client ~p",[Client_New]),
-              case Status1 of
-                  ok -> Props_Calls = [{#calls.crmclientid, Client_New},
-                                       {#calls.crmclienttype, <<"Contact">>},
-                                       {#calls.crmcreate, Answer1},
-                                       {#calls.crmcreatetype, <<"Обращение">>}],
-                        ets:update_element(calls, UniqueId, Props_Calls);
-                  _ -> lager:info("Lead Create Error: ~p, Answer: ~p",[Status1,Answer1])
-              end;
+        [] ->
+            [Status1,Answer1,Client_New] = add_lead(Domain,From,To,Direction),
+            lager:info("Client ~p",[Client_New]),
+            case Status1 of
+                ok -> Props_Calls = [{#calls.crmclientid, Client_New},
+                                     {#calls.crmclienttype, <<"Contact">>},
+                                     {#calls.crmcreate, Answer1},
+                                     {#calls.crmcreatetype, <<"Обращение">>}],
+                      ets:update_element(calls, UniqueId, Props_Calls);
+                _ -> lager:info("Lead Create Error: ~p, Answer: ~p",[Status1,Answer1])
+            end;
         [Client_Id,Id_Type,Client_Name] -> 
-             lager:info("Client Already Created: ~p",[Client_Id]),
-             Props_Calls = [{#calls.crmclientid, Client_Id},
-                            {#calls.crmclienttype, Id_Type},
-                            {#calls.crmclient_name, Client_Name}],
-             ets:update_element(calls, UniqueId, Props_Calls)
+            lager:info("Client Already Created: ~p",[Client_Id]),
+            Props_Calls = [{#calls.crmclientid, Client_Id},
+                           {#calls.crmclienttype, Id_Type},
+                           {#calls.crmclient_name, Client_Name}],
+            ets:update_element(calls, UniqueId, Props_Calls)
     end,
     case Direction of
         <<"Outbound">> -> ringing(Domain,UniqueId);
@@ -418,33 +418,33 @@ create_call(Domain,UniqueId) ->
 add_client(Domain,From,To,Direction) ->
     Access_Token = get_access_token(Domain),
     DataBag = case Direction of
-        <<"Inbound">> -> 
-                    {[{<<"u_name">>,From},
-                      {<<"u_note">>, <<Direction/binary, "Call from ", From/binary, " To ", To/binary>>},
-                      {<<"u_phone">>,From},
-                      {<<"u_phone_mobile">>,From}
-                    ]};
-        <<"Outbound">> -> 
-            User_Id = get_searchCrmEntities(Domain,To),
-            case User_Id of
-                [] -> 'no_user';
-                [undefined] -> 'no_user';
-                undefined -> 'no_user';
-                _ -> 
-                    {[{<<"u_name">>,To},
-                      {<<"u_note">>, <<"Call Manualy from number ", From/binary, " To ", To/binary>>},
-                      {<<"u_phone">>,From},
-                      {<<"u_phone_mobile">>,From},
-                      {<<"u_manager_id">>, User_Id}
-                    ]}
-            end;
-        _ -> 'no_direction'
-    end,
+                  <<"Inbound">> -> 
+                      {[{<<"u_name">>,From},
+                        {<<"u_note">>, <<Direction/binary, "Call from ", From/binary, " To ", To/binary>>},
+                        {<<"u_phone">>,From},
+                        {<<"u_phone_mobile">>,From}
+                       ]};
+                  <<"Outbound">> -> 
+                      User_Id = get_searchCrmEntities(Domain,To),
+                      case User_Id of
+                          [] -> 'no_user';
+                          [undefined] -> 'no_user';
+                          undefined -> 'no_user';
+                          _ -> 
+                              {[{<<"u_name">>,To},
+                                {<<"u_note">>, <<"Call Manualy from number ", From/binary, " To ", To/binary>>},
+                                {<<"u_phone">>,From},
+                                {<<"u_phone_mobile">>,From},
+                                {<<"u_manager_id">>, User_Id}
+                               ]}
+                      end;
+                  _ -> 'no_direction'
+              end,
     case DataBag =/= 'no_user' andalso DataBag =/= 'no_direction' of
         true -> 
             Link = "https://api.u-on.ru/" ++ binary:bin_to_list(Access_Token) ++ "/user/create.json",
             {Req,{_,_,Answer}} = httpc:request(post, {Link, [], "application/json", jiffy:encode(DataBag)},
-                                                     [{ssl,[{verify,0}]}], []),
+                                               [{ssl,[{verify,0}]}], []),
             Result = cnd_utils:get_value([<<"result">>],jiffy:decode(Answer)),
             lager:info("Add Client Answer ~p",[Result]),
             case Req of
@@ -458,31 +458,31 @@ add_client(Domain,From,To,Direction) ->
 add_lead(Domain,From,To,Direction) ->
     Access_Token = get_access_token(Domain),
     DataBag = case Direction of
-        <<"Inbound">> -> 
-                    {[{<<"u_name">>,From},
-                      {<<"u_note">>, <<Direction/binary, "Call from ", From/binary, " To ", To/binary>>},
-                      {<<"u_phone">>,From},
-                      {<<"u_phone_mobile">>,From}%,
-                    ]};
-        _ -> 'no_direction'
-    end,
+                  <<"Inbound">> -> 
+                      {[{<<"u_name">>,From},
+                        {<<"u_note">>, <<Direction/binary, "Call from ", From/binary, " To ", To/binary>>},
+                        {<<"u_phone">>,From},
+                        {<<"u_phone_mobile">>,From}%,
+                       ]};
+                  _ -> 'no_direction'
+              end,
 
     case DataBag =/= 'no_user' andalso DataBag =/= 'no_direction' of
         true -> 
             Link = "https://api.u-on.ru/" ++ binary:bin_to_list(Access_Token) ++ "/lead/create.json",
             {_Req,{_,_,Answer}} = httpc:request(post, {Link, [], "application/json",
-                                     jiffy:encode(DataBag)}, [{ssl,[{verify,0}]}], []),
+                                                       jiffy:encode(DataBag)}, [{ssl,[{verify,0}]}], []),
             Result = cnd_utils:get_value([<<"result">>],jiffy:decode(Answer)),
             case Result of
                 200 ->
                     Link1 = "https://api.u-on.ru/" ++ binary:bin_to_list(Access_Token) ++ "/lead/search.json",
                     {Req1,{_,_,Answer1}} = httpc:request(post, {Link1, [], "application/json",
-                                               jiffy:encode(DataBag)}, [{ssl,[{verify,0}]}], []),
+                                                                jiffy:encode(DataBag)}, [{ssl,[{verify,0}]}], []),
                     lager:info("Lead Search: ~p",[jiffy:decode(Answer1)]),
                     [Result1|_] = cnd_utils:get_value([<<"leads">>],jiffy:decode(Answer1)),
                     case Req1 of
                         ok when Result1 =/= undefined -> [ok,cnd_utils:get_value(<<"id">>,Result1),
-                                                             cnd_utils:get_value(<<"client_id">>,Result1)];
+                                                          cnd_utils:get_value(<<"client_id">>,Result1)];
                         ok when Result1 == undefined -> [error,Answer1,undefined];
                         Status -> [Status,Answer1,error]
                     end;
@@ -497,34 +497,34 @@ ringing(Domain,UniqueId) ->
 
 ringing(Domain,UniqueId,Acc) ->
     MatchSpec_calls_U = [{#calls{id = UniqueId
-                              ,from = '$1'
-                              ,to = '$2'
-                              ,with = '$3'
-                              ,with_name = '$4'
-                              ,direction = '$5'
-                              ,linkedid = '$6'
-                              ,_='_'
-                              }
-                       ,[]
-                       ,['$$']
-                       }],
+                                ,from = '$1'
+                                ,to = '$2'
+                                ,with = '$3'
+                                ,with_name = '$4'
+                                ,direction = '$5'
+                                ,linkedid = '$6'
+                                ,_='_'
+                                }
+                         ,[]
+                         ,['$$']
+                         }],
     [[From,To,With,With_Name,Direction,LinkedId]] = ets:select(calls,MatchSpec_calls_U),
     MatchSpec_calls_L = [{#calls{id = LinkedId
-                              ,crmclientid = '$1'
-                              ,crmclient_name = '$2'
-                              ,crmclienttype = '$3'
-                              ,crmcreate = '$4'
-                              ,crmcreatetype = '$5'
-                              ,_='_'
-                              }
-                       ,[]
-                       ,['$$']
-                       }],
+                                ,crmclientid = '$1'
+                                ,crmclient_name = '$2'
+                                ,crmclienttype = '$3'
+                                ,crmcreate = '$4'
+                                ,crmcreatetype = '$5'
+                                ,_='_'
+                                }
+                         ,[]
+                         ,['$$']
+                         }],
     [[CrmClientId,CrmClient_Name,CrmClientType,CrmCreateId,CrmCreateType]] = ets:select(calls,MatchSpec_calls_L),
     [Line_Name,_Line_Id] = get_line(Domain,With,With_Name),
     case CrmClientId of
         <<>> when Acc < 6 -> timer:sleep(500),
-                ringing(Domain,UniqueId,Acc + 1);
+                             ringing(Domain,UniqueId,Acc + 1);
         _ -> 
             [Status,Answer,User] = ringing(Domain,From,To,Direction,With,Line_Name,
                                            CrmClientId,CrmClientType,CrmCreateId,CrmCreateType,CrmClient_Name),
@@ -562,26 +562,26 @@ ringing(Domain,From,To,Direction,Line,Line_Name,CrmClientId,_CrmClientType,CrmCr
                         <<>> -> <<"<a href='/request_add.php?active=0'>Создать Обращение</a><br />
                                  <a href='/request_add.php'>Создать Заявку</a>"/utf8>>;
                         _ -> <<"<a href='/request_edit_lead.php?r_id="/utf8,
-                                (z_convert:to_binary(CrmCreateId))/binary, "'>"/utf8,
-                                (z_convert:to_binary(CrmCreateType))/binary, "</a><br />
+                               (z_convert:to_binary(CrmCreateId))/binary, "'>"/utf8,
+                               (z_convert:to_binary(CrmCreateType))/binary, "</a><br />
                                  <a href='/request_add.php'>Создать Заявку</a>"/utf8>>
                     end,
-            Text = <<Text1/binary, Text2/binary>>,
-            DataBag = {[{<<"manager_id">>,User},
-                        {<<"text">>, Text},
-                        {<<"request_id">>,CrmCreateId},
-                        {<<"is_read">>,1},
-                        {<<"tourist_id">>,CrmClientId}%,
-                      ]},
-            Link = "https://api.u-on.ru/" ++ binary:bin_to_list(Access_Token) ++ "/notification/create.json",
-            {_Req,{_,_,Answer}} = httpc:request(post, {Link, [], "application/json",
-                                     jiffy:encode(DataBag)}, [{ssl,[{verify,0}]}], []),
-            Result = cnd_utils:get_value([<<"result">>],jiffy:decode(Answer)),
-            case Result of
-                200 -> [ok,cnd_utils:get_value([<<"result">>],jiffy:decode(Answer)),User];
-                Status -> [Status,Answer]
-            end
-    end.
+                               Text = <<Text1/binary, Text2/binary>>,
+                               DataBag = {[{<<"manager_id">>,User},
+                                           {<<"text">>, Text},
+                                           {<<"request_id">>,CrmCreateId},
+                                           {<<"is_read">>,1},
+                                           {<<"tourist_id">>,CrmClientId}%,
+                                          ]},
+                               Link = "https://api.u-on.ru/" ++ binary:bin_to_list(Access_Token) ++ "/notification/create.json",
+                               {_Req,{_,_,Answer}} = httpc:request(post, {Link, [], "application/json",
+                                                                          jiffy:encode(DataBag)}, [{ssl,[{verify,0}]}], []),
+                               Result = cnd_utils:get_value([<<"result">>],jiffy:decode(Answer)),
+                               case Result of
+                                   200 -> [ok,cnd_utils:get_value([<<"result">>],jiffy:decode(Answer)),User];
+                                   Status -> [Status,Answer]
+                               end
+                               end.
 
 -spec c2call_answer(any(), any()) -> any().
 c2call_answer(Domain,UniqueId) ->
@@ -623,33 +623,33 @@ answer(Domain,UniqueId) ->
                    }],
     lager:info("Answer ~p",[ets:select(calls,MatchSpec_U)]),
     LinkedId = case ets:select(calls,MatchSpec_U) of
-        [] -> lager:info("No UniqueId Answer Internal Number in Inbound Call: ~p",[UniqueId]);
-        [[LinkedId1,CrmUser_Id]] when  LinkedId1 =/= <<>> ->
-            MatchSpec_calls_L = [{#calls{id = LinkedId1
-                              ,crmclientid = '$1'
-                              ,crmcreate = '$2'
-                              ,_='_'
-                              }
-                       ,[]
-                       ,['$$']
-                       }],
-            [[CrmClientId,CrmCreateId]] = ets:select(calls,MatchSpec_calls_L),
-            case CrmCreateId of
-                <<>> -> ok;
-                _ -> DataBag = {[{<<"u_manager_id">>,CrmUser_Id}]},
-                     Link = "https://api.u-on.ru/" ++ binary:bin_to_list(Access_Token) ++ "/user/update/"
-                                 ++ z_convert:to_list(CrmClientId) ++ ".json",
-                     {_Req,{_,_,Answer}} = httpc:request(post, {Link, [], "application/json",
-                                                                jiffy:encode(DataBag)},
-                                                                [{ssl,[{verify,0}]}], []),
-                     Result = cnd_utils:get_value([<<"result">>],jiffy:decode(Answer)),
-                     lager:info("Update Client Answer ~p",[Result])
-            end,
-            Props_Calls = [{#calls.crmuser_id, CrmUser_Id}],
-            ets:update_element(calls, LinkedId1, Props_Calls),
-            LinkedId1;
-        Req_Answer -> lager:info("Answer Call without CrmCallId: ~p ~p",[UniqueId, Req_Answer])
-    end,
+                   [] -> lager:info("No UniqueId Answer Internal Number in Inbound Call: ~p",[UniqueId]);
+                   [[LinkedId1,CrmUser_Id]] when  LinkedId1 =/= <<>> ->
+                       MatchSpec_calls_L = [{#calls{id = LinkedId1
+                                                   ,crmclientid = '$1'
+                                                   ,crmcreate = '$2'
+                                                   ,_='_'
+                                                   }
+                                            ,[]
+                                            ,['$$']
+                                            }],
+                       [[CrmClientId,CrmCreateId]] = ets:select(calls,MatchSpec_calls_L),
+                       case CrmCreateId of
+                           <<>> -> ok;
+                           _ -> DataBag = {[{<<"u_manager_id">>,CrmUser_Id}]},
+                                Link = "https://api.u-on.ru/" ++ binary:bin_to_list(Access_Token) ++ "/user/update/"
+                                    ++ z_convert:to_list(CrmClientId) ++ ".json",
+                                {_Req,{_,_,Answer}} = httpc:request(post, {Link, [], "application/json",
+                                                                           jiffy:encode(DataBag)},
+                                                                    [{ssl,[{verify,0}]}], []),
+                                Result = cnd_utils:get_value([<<"result">>],jiffy:decode(Answer)),
+                                lager:info("Update Client Answer ~p",[Result])
+                       end,
+                       Props_Calls = [{#calls.crmuser_id, CrmUser_Id}],
+                       ets:update_element(calls, LinkedId1, Props_Calls),
+                       LinkedId1;
+                   Req_Answer -> lager:info("Answer Call without CrmCallId: ~p ~p",[UniqueId, Req_Answer])
+               end,
     timer:sleep(2000),
     Props_HUSource = [{#calls.hangupsource, <<>>}],
     ets:update_element(calls, LinkedId, Props_HUSource).
@@ -667,7 +667,7 @@ destroy(_Domain,UniqueId) ->
     case ets:select(calls,MatchSpec_U) of
         [[<<>>,<<>>]] -> 'do_nothing';
         [[_Client,_User]] -> %Send Close Notice in WebSocket
-                           'do_nothing'
+            'do_nothing'
     end.
 
 -spec call_destroy_no_answer(any(), any()) -> any().
@@ -690,31 +690,31 @@ call_destroy_no_answer(Domain,UniqueId) ->
                    ,['$$']
                    }],
     [[CrmClient,CrmUser_Id,Cause1,Cause_Txt,Duration,Cause_Last,HUSource,Start,From,To,Direction]]
-         = ets:select(calls,CallsSpec_U),
+        = ets:select(calls,CallsSpec_U),
     Cause = case Cause1 of
                 <<"notfound">> -> Cause_Last;
                 <<>> -> Cause_Last;
                 _ -> Cause1
-    end,
+            end,
     With_Full = case Direction of
                     <<"Inbound">> when To =/= <<>> -> [Line,_] = get_line(Domain,To,<<>>),
-                                     <<To/binary, " (", Line/binary, ") ">>;
+                                                      <<To/binary, " (", Line/binary, ") ">>;
                     _ -> To
                 end,
     [Status,Answer] = call_add(Domain,
-                                               <<>>,
-                                               CrmClient,
-                                               Duration,
-                                               Cause,
-                                               <<Cause_Txt/binary, " ", HUSource/binary>>,
-                                               <<>>,
-                                               <<>>,
-                                               Direction,
-                                               Start,
-                                               From,
-                                               To,
-                                               With_Full,
-                                               <<>>),
+                               <<>>,
+                               CrmClient,
+                               Duration,
+                               Cause,
+                               <<Cause_Txt/binary, " ", HUSource/binary>>,
+                               <<>>,
+                               <<>>,
+                               Direction,
+                               Start,
+                               From,
+                               To,
+                               With_Full,
+                               <<>>),
     {{Y,M,D},{H,Min,S}} = calendar:gregorian_seconds_to_datetime(calendar:datetime_to_gregorian_seconds(localtime:utc_to_local(calendar:universal_time(),"Europe/Moscow")) + 3600),
     Date = <<(z_convert:to_binary(Y))/binary, "-",
              (z_convert:to_binary(M))/binary, "-",
@@ -751,7 +751,7 @@ call_destroy(Domain,UniqueId) ->
                           ,with = '$14'
                           ,with_name = '$15'
                           ,direction = '$16'
- 
+
                           ,_='_'
                           }
                    ,[]
@@ -773,73 +773,73 @@ call_destroy(Domain,UniqueId) ->
       With,
       With_Txt,
       Direction]]
-         = ets:select(calls,CallsSpec_U),
+        = ets:select(calls,CallsSpec_U),
     Cause = case Cause1 of
                 <<"notfound">> -> Cause_Last;
                 <<>> -> Cause_Last;
                 _ -> Cause1
-    end,
+            end,
     With_Full = case Direction of
                     <<"Inbound">> when With =/= <<>> -> [Line,_] = get_line(Domain,With,With_Txt),
-                                     <<With/binary, " (", Line/binary, ") ">>;
+                                                        <<With/binary, " (", Line/binary, ") ">>;
                     _ -> With
                 end,
     Url = case Record of 
               <<>> -> <<"https://conductor.onnet.su:7443/uon?RECORD=",
-                           Domain/binary, "^no_answer.wav">>;
+                        Domain/binary, "^no_answer.wav">>;
               _ when EndTime =/= <<>> ->
                   [Rec_Date,_] = binary:split(EndTime,<<" ">>),
                   Rec_Dir = z_convert:to_list(binary:replace(Rec_Date,<<"-">>,<<"/">>,[global])),
                   <<"https://conductor.onnet.su:7443/uon?RECORD=",
-                       Domain/binary, "^", (binary:replace(Record,<<"+">>,<<"*">>,[global]))/binary,
-                       "^", (z_convert:to_binary(Rec_Dir))/binary, ".mp3">>;
+                    Domain/binary, "^", (binary:replace(Record,<<"+">>,<<"*">>,[global]))/binary,
+                    "^", (z_convert:to_binary(Rec_Dir))/binary, ".mp3">>;
               _ -> <<"https://conductor.onnet.su:7443/uon?RECORD=",
-                           Domain/binary, "^no_answer.wav">>
+                     Domain/binary, "^no_answer.wav">>
           end,
     [Id,Name,SurName] = case get_user_by_id(Domain,CrmUser_Id) of
-        {_,[Id1,_,Name1,SurName1,_,_]} -> [Id1,Name1,SurName1];
-        {<<"-1">>,no_user} -> [<<>>,<<>>,<<>>]
-    end,
+                            {_,[Id1,_,Name1,SurName1,_,_]} -> [Id1,Name1,SurName1];
+                            {<<"-1">>,no_user} -> [<<>>,<<>>,<<>>]
+                        end,
     Manager = <<Name/binary, " "/utf8, SurName/binary, "("/utf8, (z_convert:to_binary(Id))/binary, ")"/utf8>>,
     [Status,Answer] = call_add(Domain,
-                                               CrmUser_Id,
-                                               CrmClient,
-                                               Duration,
-                                               Cause,
-                                               <<Cause_Txt/binary, " ", HUSource/binary>>,
-                                               Record,
-                                               Url,
-                                               Direction,
-                                               Start,
-                                               From,
-                                               To,
-                                               With_Full,
-                                               Manager),
+                               CrmUser_Id,
+                               CrmClient,
+                               Duration,
+                               Cause,
+                               <<Cause_Txt/binary, " ", HUSource/binary>>,
+                               Record,
+                               Url,
+                               Direction,
+                               Start,
+                               From,
+                               To,
+                               With_Full,
+                               Manager),
     case Status of
         ok -> timer:sleep(5000), ets:delete(calls, UniqueId);
         _ -> lager:info("Add Call Error: ~p, Answer: ~p",[Status,Answer])
     end.
 
 call_add(Domain,User_Id,_CrmClient,Duration,Cause1,Cause_Txt,
-        _Record,Url,Direction1,Start,From,To,With,Manager) -> % Окончание звонка
+         _Record,Url,Direction1,Start,From,To,With,Manager) -> % Окончание звонка
     Access_Token = get_access_token(Domain),
     Cause = cause_sip_codes(Cause1),
     [Direct,Phone,Direction] = case Direction1 of
-                         <<"Inbound">> -> [2,From,<<"Входящий"/utf8>>];
-                         <<"Outbound">> -> [1,To,<<"Исходящий"/utf8>>];
-                         <<"Internal">> -> [1,To,<<"Внутренний"/utf8>>];
-                         <<"C2Call">> -> [1,To,<<"Исходящий"/utf8>>];
-                         2 -> [Direction1,From,<<"Входящий"/utf8>>];
-                         1 -> [Direction1,To,<<"Исходящий"/utf8>>]
-                     end,
+                                   <<"Inbound">> -> [2,From,<<"Входящий"/utf8>>];
+                                   <<"Outbound">> -> [1,To,<<"Исходящий"/utf8>>];
+                                   <<"Internal">> -> [1,To,<<"Внутренний"/utf8>>];
+                                   <<"C2Call">> -> [1,To,<<"Исходящий"/utf8>>];
+                                   2 -> [Direction1,From,<<"Входящий"/utf8>>];
+                                   1 -> [Direction1,To,<<"Исходящий"/utf8>>]
+                               end,
     DataBag = {[{<<"manager_id">>,User_Id},
                 {<<"phone">>,Phone},
                 {<<"start">>,Start},
                 {<<"duration">>,Duration},
                 {<<"note">>,<<Direction/binary, " звонок с номера "/utf8, From/binary, " на номер "/utf8, With/binary,
-                                ". Ответил "/utf8, Manager/binary, " ("/utf8, To/binary, "). "/utf8,
-                                "<br />Статус завершения: "/utf8, (z_convert:to_binary(Cause))/binary, ": "/utf8,
-                                (z_convert:to_binary(Cause_Txt))/binary>>}, 
+                              ". Ответил "/utf8, Manager/binary, " ("/utf8, To/binary, "). "/utf8,
+                              "<br />Статус завершения: "/utf8, (z_convert:to_binary(Cause))/binary, ": "/utf8,
+                              (z_convert:to_binary(Cause_Txt))/binary>>}, 
                 {<<"direction">>,Direct},  
                 {<<"record_link">>,Url}  
                ]},
@@ -857,19 +857,19 @@ reminder_add(Domain,User_Id,CrmClient,Cause1,Cause_Txt,Direction1,Start,Date,Fro
     Access_Token = get_access_token(Domain),
     Cause = cause_sip_codes(Cause1),
     Direction = case Direction1 of
-                         <<"Inbound">> -> <<"Входящий"/utf8>>;
-                         <<"Outbound">> -> <<"Исходящий"/utf8>>;
-                         <<"Internal">> -> <<"Внутренний"/utf8>>;
-                         <<"C2Call">> -> <<"Исходящий"/utf8>>
+                    <<"Inbound">> -> <<"Входящий"/utf8>>;
+                    <<"Outbound">> -> <<"Исходящий"/utf8>>;
+                    <<"Internal">> -> <<"Внутренний"/utf8>>;
+                    <<"C2Call">> -> <<"Исходящий"/utf8>>
                 end,
     DataBag = {[{<<"manager_id">>,User_Id},
                 {<<"type_id">>,<<"1">>},
                 {<<"datetime">>,Date},
                 {<<"tr_id">>,CrmClient},
                 {<<"text">>,<<"Неотвеченный "/utf8, Direction/binary, " звонок "/utf8, Start/binary,
-                                "<br />C номера "/utf8, From/binary, " на номер "/utf8, With/binary,
-                                "<br />Статус завершения: "/utf8, (z_convert:to_binary(Cause))/binary, ": "/utf8,
-                                (z_convert:to_binary(Cause_Txt))/binary>>} 
+                              "<br />C номера "/utf8, From/binary, " на номер "/utf8, With/binary,
+                              "<br />Статус завершения: "/utf8, (z_convert:to_binary(Cause))/binary, ": "/utf8,
+                              (z_convert:to_binary(Cause_Txt))/binary>>} 
                ]},
     Link = "https://api.u-on.ru/" ++ binary:bin_to_list(Access_Token) ++ "/reminder/create.json",
     {Req,{_,_,Answer}} = httpc:request(post, {Link, [], "application/json",
@@ -883,9 +883,9 @@ reminder_add(Domain,User_Id,CrmClient,Cause1,Cause_Txt,Direction1,Start,Date,Fro
 
 get_access_token(Domain) ->
     Match = [{#drivers{id = <<"file">>
-                       ,file = '$1'
-                       ,_='_'
-                       },[],['$$']}],
+                      ,file = '$1'
+                      ,_='_'
+                      },[],['$$']}],
     [[File]] = ets:select(z_convert:to_atom(Domain),Match),
     Data = jiffy:decode(File),
     Token_Expires = cnd_utils:get_value([Domain,<<"token_expires">>],Data),
@@ -963,20 +963,20 @@ make_originate_call(Data) ->
         {<<"-1">>,<<"">>} -> ok;
         {From,_} ->
             Match = [{#drivers{id = <<"file">>
-                               ,file = '$1'
-                               ,_='_'
-                               },[],['$$']}],
+                              ,file = '$1'
+                              ,_='_'
+                              },[],['$$']}],
             [[File]] = ets:select(z_convert:to_atom(Domain),Match),
             Data1 = jiffy:decode(File),
             Ami_Server = cnd_utils:get_value([Domain,<<"pbx_server">>],Data1),
             erlami_client:send_action(z_convert:to_atom(Ami_Server),
-                erlami_message:new_action("originate", [{"channel", z_convert:to_list(<<"SIP/", From/binary>>)},
-                                                        {"exten", z_convert:to_list(To)},
-                                                        {"priority","2"},
-                                                        {"context","from-internal"},
-                                                        {"callerid",z_convert:to_list(<<"c2call_", To/binary,
-                                                                                      " <", From/binary,">">>)},
-                                                        {"async","true"}]), fun erlami_handler:response_callback/2)
+                                      erlami_message:new_action("originate", [{"channel", z_convert:to_list(<<"SIP/", From/binary>>)},
+                                                                              {"exten", z_convert:to_list(To)},
+                                                                              {"priority","2"},
+                                                                              {"context","from-internal"},
+                                                                              {"callerid",z_convert:to_list(<<"c2call_", To/binary,
+                                                                                                              " <", From/binary,">">>)},
+                                                                              {"async","true"}]), fun erlami_handler:response_callback/2)
     end.
 
 -spec make_same_call(any(), any(), any()) -> any().
@@ -997,46 +997,46 @@ amocrm_enable(Domain) ->
         _ -> ok
     end,
     Match = [{#drivers{file = '$1'
-                     ,_='_'
-                     },[],['$$']}],
+                      ,_='_'
+                      },[],['$$']}],
     [Client] = sql:sql(get,<<"clients">>,"crm_api_url,
                                           enabled,
-                                          service_expires,
-                                          driver, pbx_server,
-                                          pbx_port,
-                                          pbx_username,
-                                          pbx_secret,
-                                          ws_authtoken,
-                                          ws_account_id,
-                                          domain,
-                                          access_token,
-                                          refresh_token,
-                                          token_expires,
-                                          resp_search,
-                                          sip_driver,
-                                          originate_context,
-                                          disabled_cause,
-                                          rec_proto,fields","domain = \"" ++ z_convert:to_list(Domain) ++ "\" and enabled = 1"),
+                       service_expires,
+                       driver, pbx_server,
+                       pbx_port,
+                       pbx_username,
+                       pbx_secret,
+                       ws_authtoken,
+                       ws_account_id,
+                       domain,
+                       access_token,
+                       refresh_token,
+                       token_expires,
+                       resp_search,
+                       sip_driver,
+                       originate_context,
+                       disabled_cause,
+                       rec_proto,fields","domain = \"" ++ z_convert:to_list(Domain) ++ "\" and enabled = 1"),
     [Crm_api_url,
-    Enabled,
-    Service_expires,
-    Driver,
-    Ami_server,
-    Ami_port,
-    Ami_username,
-    Ami_secret,
-    Ws_authtoken,
-    Ws_account_id,
-    Domain,
-    Access_token,
-    Refresh_token,
-    Token_expires,
-    Resp_search,
-    Sip_driver,
-    Originate_context,
-    Disabled_Cause,
-    Rec_Proto,
-    Fields] = Client,
+     Enabled,
+     Service_expires,
+     Driver,
+     Ami_server,
+     Ami_port,
+     Ami_username,
+     Ami_secret,
+     Ws_authtoken,
+     Ws_account_id,
+     Domain,
+     Access_token,
+     Refresh_token,
+     Token_expires,
+     Resp_search,
+     Sip_driver,
+     Originate_context,
+     Disabled_Cause,
+     Rec_Proto,
+     Fields] = Client,
     Client_Js = {[{Crm_api_url,
                    {[{<<"enabled">>,Enabled},
                      {<<"service_expires">>,Service_expires},
@@ -1061,8 +1061,8 @@ amocrm_enable(Domain) ->
     case ets:select(z_convert:to_atom(Domain),Match) of
         [] -> servers(Ami_server,Domain),
               JObj = #drivers{id = <<"file">>
-                            ,file = jiffy:encode(Client_Js)
-                            },
+                             ,file = jiffy:encode(Client_Js)
+                             },
               ets:insert_new(z_convert:to_atom(Domain), JObj);
         _ -> ok
     end.
