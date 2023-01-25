@@ -186,264 +186,284 @@ get_users(Domain,Ids) ->
                      [];
         %% Выключить Bitrix и AMI connect. В БД добавить статус "отключен"
         _ -> Get = lists:foldl(fun(X, Acc) ->
-                                       Active = cnd_utils:get_value([<<"active">>],X),
-                                       Email = cnd_utils:get_value([<<"u_email">>],X),
-                                       Name = cnd_utils:get_value([<<"u_name">>],X),
-                                       Last_Name = cnd_utils:get_value([<<"u_surname">>],X),
-                                       Office_Name = crmflow:get_office(Domain,cnd_utils:get_value([<<"office_id">>],X)),
-                                       case Active == 1 of
-                                           true ->
-                                               Req_Phone = cnd_utils:get_value([<<"ip_internal_number">>],X),
-                                               Req_Phone_Mobile = case is_binary(cnd_utils:get_value([<<"u_phone_mobile">>],X)) of
-                                                                      true -> binary:replace(binary:replace(binary:replace(binary:replace(binary:replace(cnd_utils:get_value([<<"u_phone_mobile">>],X),
-                                                                                                                                                         <<"+">>,<<>>),
-                                                                                                                                          <<"-">>,<<>>,[global]),
-                                                                                                                           <<"(">>,<<>>,[global]),
-                                                                                                            <<")">>,<<>>,[global]),
-                                                                                             <<" ">>,<<>>,[global]);
-                                                                      false -> <<>>
-                                                                  end,
-                                               Manager = case cnd_utils:get_manager_js(Domain,cnd_utils:get_value([<<"u_id">>],X))of
-                                                             [] -> [];
-                                                             Js -> [[cnd_utils:get_value([<<"token">>],Js)
-                                                                    ,cnd_utils:get_value([<<"expire">>],Js)
-                                                                    ,cnd_utils:get_value([<<"manager_phone">>],Js)
-                                                                    ,cnd_utils:get_value([<<"mobile">>],Js)
-                                                                    ,cnd_utils:get_value([<<"username">>],Js)
-                                                                    ,cnd_utils:get_value([<<"name">>],Js)
-                                                                    ,cnd_utils:get_value([<<"last_name">>],Js)
-                                                                    ,cnd_utils:get_value([<<"email">>],Js)
-                                                                    ,cnd_utils:get_value([<<"office_name">>],Js)
-                                                                    ,cnd_utils:get_value([<<"parameters">>],Js)
-                                                                    ]]
-                                                         end,
-                                               case Manager of
-                                                   [] ->
-                                                       case crmflow:get_user_by_id(Domain,cnd_utils:get_value([<<"u_id">>],X)) of
-                                                           {<<"-1">>,<<"no_user">>} ->
-                                                               Record = #drivers{id = z_convert:to_binary(cnd_utils:get_value([<<"u_id">>],X))
-                                                                                ,type = <<"user">>
-                                                                                ,active = Active
-                                                                                ,email = Email
-                                                                                ,name = Name
-                                                                                ,last_name = Last_Name
-                                                                                ,office_id = cnd_utils:get_value([<<"office_id">>],X)
-                                                                                ,office_name = Office_Name
-                                                                                ,phone_mobile = Req_Phone_Mobile
-                                                                                ,phone = cnd_utils:get_value([<<"u_phone">>],X)
-                                                                                ,ip_internal_number = Req_Phone
-                                                                                ,token = <<>>
-                                                                                ,parameters = jiffy:encode({[
-                                                                                                             {<<"show_notice">>, 1},
-                                                                                                             {<<"c2call_reverse">>, 0},
-                                                                                                             {<<"transport">>,<<"sip">>},
-                                                                                                             {<<"numbers">>,<<"">>},
-                                                                                                             {<<"queues">>,<<"">>}
-                                                                                                            ]})
-                                                                                },
-                                                               ets:insert_new(z_convert:to_atom(Domain), Record);
-                                                           _ -> Props = [{#drivers.active, Active}
-                                                                        ,{#drivers.type, <<"user">>}
-                                                                        ,{#drivers.email, Email}
-                                                                        ,{#drivers.name, Name}
-                                                                        ,{#drivers.username, <<>>}
-                                                                        ,{#drivers.last_name, Last_Name}
-                                                                        ,{#drivers.office_id, cnd_utils:get_value([<<"office_id">>],X)}
-                                                                        ,{#drivers.office_name, Office_Name}
-                                                                        ,{#drivers.phone_mobile, Req_Phone_Mobile}
-                                                                        ,{#drivers.phone, cnd_utils:get_value([<<"u_phone">>],X)}
-                                                                        ,{#drivers.ip_internal_number, Req_Phone}
-                                                                        ,{#drivers.parameters, jiffy:encode({[
-                                                                                                              {<<"show_notice">>, 1},
-                                                                                                              {<<"c2call_reverse">>, 0},
-                                                                                                              {<<"transport">>,<<"sip">>},
-                                                                                                              {<<"numbers">>,<<"">>},
-                                                                                                              {<<"queues">>,<<"">>}
-                                                                                                             ]})}
-                                                                        ,{#drivers.token, <<>>}
-                                                                        ,{#drivers.expire, <<>>}
-                                                                        ],
-                                                                ets:update_element(z_convert:to_atom(Domain),
-                                                                                   z_convert:to_binary(cnd_utils:get_value([<<"u_id">>],X)), Props)
+                       Active = cnd_utils:get_value([<<"active">>],X),
+                       U_ID = cnd_utils:get_value([<<"u_id">>],X),
+                       Email = cnd_utils:get_value([<<"u_email">>],X),
+                       Name = cnd_utils:get_value([<<"u_name">>],X),
+                       Last_Name = cnd_utils:get_value([<<"u_surname">>],X),
+                       Office_Name = crmflow:get_office(Domain,cnd_utils:get_value([<<"office_id">>],X)),
+                       case Active == 1 of
+                           true ->
+                               Req_Phone = cnd_utils:get_value([<<"ip_internal_number">>],X),
+                               Req_Phone_Mobile = 
+                                    case is_binary(cnd_utils:get_value([<<"u_phone_mobile">>],X)) of
+                                        true -> binary:replace(
+                                                    binary:replace(
+                                                        binary:replace(
+                                                            binary:replace(
+                                                                binary:replace(cnd_utils:get_value([<<"u_phone_mobile">>],X),
+                                                                    <<"+">>,<<>>),
+                                                                <<"-">>,<<>>,[global]),
+                                                            <<"(">>,<<>>,[global]),
+                                                        <<")">>,<<>>,[global]),
+                                                    <<" ">>,<<>>,[global]);
+                                        false -> <<>>
+                                    end,
+                               Manager = case JS = cnd_utils:get_manager_js(Domain,ID) of
+                                            [] -> [];
+                                            [{_,Js}] ->
+                                                [cnd_utils:get_value([<<"token">>],Js)
+                                                   ,cnd_utils:get_value([<<"expire">>],Js)
+                                                   ,cnd_utils:get_value([<<"manager_phone">>],Js)
+                                                   ,cnd_utils:get_value([<<"mobile">>],Js)
+                                                   ,cnd_utils:get_value([<<"username">>],Js)
+                                                   ,cnd_utils:get_value([<<"name">>],Js)
+                                                   ,cnd_utils:get_value([<<"last_name">>],Js)
+                                                   ,cnd_utils:get_value([<<"email">>],Js)
+                                                   ,cnd_utils:get_value([<<"office_name">>],Js)
+                                                   ,cnd_utils:get_value([<<"parameters">>],Js)
+                                                   ];
+                                            {[_|_]} -> 
+                                                [cnd_utils:get_value([<<"token">>],JS)
+                                                   ,cnd_utils:get_value([<<"expire">>],JS)
+                                                   ,cnd_utils:get_value([<<"manager_phone">>],JS)
+                                                   ,cnd_utils:get_value([<<"mobile">>],JS)
+                                                   ,cnd_utils:get_value([<<"username">>],JS)
+                                                   ,cnd_utils:get_value([<<"name">>],JS)
+                                                   ,cnd_utils:get_value([<<"last_name">>],JS)
+                                                   ,cnd_utils:get_value([<<"email">>],JS)
+                                                   ,cnd_utils:get_value([<<"office_name">>],JS)
+                                                   ,cnd_utils:get_value([<<"parameters">>],JS)
+                                                   ];
+                                            _ -> []
+                                        end,
+                               case Manager of
+                                   [] ->
+                                       case crmflow:get_user_by_id(Domain,U_ID) of
+                                           {<<"-1">>,<<"no_user">>} ->
+                                               Record = #drivers{id = z_convert:to_binary(U_ID)
+                                                                ,type = <<"user">>
+                                                                ,active = Active
+                                                                ,email = Email
+                                                                ,name = Name
+                                                                ,last_name = Last_Name
+                                                                ,office_id = cnd_utils:get_value([<<"office_id">>],X)
+                                                                ,office_name = Office_Name
+                                                                ,phone_mobile = Req_Phone_Mobile
+                                                                ,phone = cnd_utils:get_value([<<"u_phone">>],X)
+                                                                ,ip_internal_number = Req_Phone
+                                                                ,token = <<>>
+                                                                ,parameters = jiffy:encode({[
+                                                                                             {<<"show_notice">>, 1},
+                                                                                             {<<"c2call_reverse">>, 0},
+                                                                                             {<<"transport">>,<<"sip">>},
+                                                                                             {<<"numbers">>,<<"">>},
+                                                                                             {<<"queues">>,<<"">>}
+                                                                                            ]})
+                                                                },
+                                               ets:insert_new(z_convert:to_atom(Domain), Record);
+                                           _ -> Props = [{#drivers.active, Active}
+                                                        ,{#drivers.type, <<"user">>}
+                                                        ,{#drivers.email, Email}
+                                                        ,{#drivers.name, Name}
+                                                        ,{#drivers.username, <<>>}
+                                                        ,{#drivers.last_name, Last_Name}
+                                                        ,{#drivers.office_id, cnd_utils:get_value([<<"office_id">>],X)}
+                                                        ,{#drivers.office_name, Office_Name}
+                                                        ,{#drivers.phone_mobile, Req_Phone_Mobile}
+                                                        ,{#drivers.phone, cnd_utils:get_value([<<"u_phone">>],X)}
+                                                        ,{#drivers.ip_internal_number, Req_Phone}
+                                                        ,{#drivers.parameters, jiffy:encode({[
+                                                                                              {<<"show_notice">>, 1},
+                                                                                              {<<"c2call_reverse">>, 0},
+                                                                                              {<<"transport">>,<<"sip">>},
+                                                                                              {<<"numbers">>,<<"">>},
+                                                                                              {<<"queues">>,<<"">>}
+                                                                                             ]})}
+                                                        ,{#drivers.token, <<>>}
+                                                        ,{#drivers.expire, <<>>}
+                                                        ],
+                                                ets:update_element(z_convert:to_atom(Domain),
+                                                                   z_convert:to_binary(U_ID), Props)
+                                       end,
+                                       case Req_Phone of
+                                           <<>> -> ok;
+                                           Phone -> 
+                                               case os:getenv("KAZOO_NODE") of
+                                                   'false' ->
+                                                       Data = "\"" ++ z_convert:to_list(Domain) ++ "\", "
+                                                           ++ z_convert:to_list(U_ID)
+                                                           ++ ", \"" ++ z_convert:to_list(Phone) ++ "\""
+                                                           ++ ", \"" ++ z_convert:to_list(Name) ++ "\""
+                                                           ++ ", \"" ++ z_convert:to_list(Last_Name) ++ "\""
+                                                           ++ ", \"" ++ z_convert:to_list(Email) ++ "\""
+                                                           ++ ", \"" ++ z_convert:to_list(Office_Name) ++ "\""
+                                                           ++ ", \"" ++ z_convert:to_list(Req_Phone_Mobile) ++ "\"",
+                                                       sql:sql(add,managers,"domain,
+                                                      manager_id,
+                                                               manager_phone,
+                                                               name,
+                                                               last_name,
+                                                               email,
+                                                               office_name,
+                                                               mobile",Data);
+                                                   _ ->
+                                                       zconductor_util:add_manager_doc(Domain
+                                                                                        ,U_ID
+                                                                                        ,Phone
+                                                                                        ,Req_Phone_Mobile
+                                                                                        ,Name
+                                                                                        ,Last_Name
+                                                                                        ,Email
+                                                                                        ,Office_Name)
+                                               end
+                                       end;
+                                   [[Token,Expire,M_Phone,Mobile,Username,NameM,Last_NameM,EmailM,Office_NameM,Parameters]] ->
+                                        Name1 = case Name of
+                                                    <<>> -> NameM;
+                                                    _ -> Name
+                                                end,
+                                        Last_Name1 = case Last_Name of
+                                                         <<>> -> Last_NameM;
+                                                         _ -> Last_Name
+                                                     end,
+                                        Email1 = case Email of
+                                                     <<>> -> EmailM;
+                                                     _ -> Email
+                                                 end,
+                                        Office_Name1 = case Office_Name of
+                                                           <<>> -> Office_NameM;
+                                                           _ -> Office_Name
                                                        end,
-                                                       case Req_Phone of
-                                                           <<>> -> ok;
-                                                           Phone -> 
-                                                               case os:getenv("KAZOO_NODE") of
-                                                                   'false' ->
-                                                                       Data = "\"" ++ z_convert:to_list(Domain) ++ "\", "
-                                                                           ++ z_convert:to_list(cnd_utils:get_value([<<"u_id">>],X))
-                                                                           ++ ", \"" ++ z_convert:to_list(Phone) ++ "\""
-                                                                           ++ ", \"" ++ z_convert:to_list(Name) ++ "\""
-                                                                           ++ ", \"" ++ z_convert:to_list(Last_Name) ++ "\""
-                                                                           ++ ", \"" ++ z_convert:to_list(Email) ++ "\""
-                                                                           ++ ", \"" ++ z_convert:to_list(Office_Name) ++ "\""
-                                                                           ++ ", \"" ++ z_convert:to_list(Req_Phone_Mobile) ++ "\"",
-                                                                       sql:sql(add,managers,"domain,
-                                                                      manager_id,
-                                                                               manager_phone,
-                                                                               name,
-                                                                               last_name,
-                                                                               email,
-                                                                               office_name,
-                                                                               mobile",Data);
-                                            _ ->
-                                                                                      zconductor_util:add_manager_doc(Domain
-                                                                                                                     ,cnd_utils:get_value([<<"u_id">>],X)
-                                                                                                                     ,Phone
-                                                                                                                     ,Req_Phone_Mobile
-                                                                                                                     ,Name
-                                                                                                                     ,Last_Name
-                                                                                                                     ,Email
-                                                                                                                     ,Office_Name)
-                                                                              end
-                                                                               end;
-                                                                                   [[Token,Expire,M_Phone,Mobile,Username,NameM,Last_NameM,EmailM,Office_NameM,Parameters]] ->
-                                                                                      Name1 = case Name of
-                                                                                                  <<>> -> NameM;
-                                                                                                  _ -> Name
-                                                                                              end,
-                                                                                      Last_Name1 = case Last_Name of
-                                                                                                       <<>> -> Last_NameM;
-                                                                                                       _ -> Last_Name
-                                                                                                   end,
-                                                                                      Email1 = case Email of
-                                                                                                   <<>> -> EmailM;
-                                                                                                   _ -> Email
-                                                                                               end,
-                                                                                      Office_Name1 = case Office_Name of
-                                                                                                         <<>> -> Office_NameM;
-                                                                                                         _ -> Office_Name
-                                                                                                     end,
-                                                                                      case crmflow:get_user_by_id(Domain,cnd_utils:get_value([<<"u_id">>],X)) of
-                                                                                          {<<"-1">>,<<"no_user">>} ->
-                                                                                              Record = #drivers{id = z_convert:to_binary(cnd_utils:get_value([<<"u_id">>],X))
-                                                                                                               ,type = <<"user">>
-                                                                                                               ,active = cnd_utils:get_value([<<"active">>],X)
-                                                                                                               ,email = Email1
-                                                                                                               ,name = Name1
-                                                                                                               ,last_name = Last_Name1
-                                                                                                               ,office_id = cnd_utils:get_value([<<"office_id">>],X)
-                                                                                                               ,office_name = Office_Name1
-                                                                                                               ,phone_mobile = Req_Phone_Mobile
-                                                                                                               ,phone = cnd_utils:get_value([<<"u_phone">>],X)
-                                                                                                               ,ip_internal_number = Req_Phone 
-                                                                                                               ,token = Token
-                                                                                                               ,expire = Expire
-                                                                                                               ,username = Username
-                                                                                                               ,parameters = Parameters
-                                                                                                               },
-                                                                                              ets:insert_new(z_convert:to_atom(Domain), Record);
-                                                                                          _ -> Props = [{#drivers.active, cnd_utils:get_value([<<"active">>],X)}
-                                                                                                       ,{#drivers.type, <<"user">>}
-                                                                                                       ,{#drivers.email, Email1}
-                                                                                                       ,{#drivers.name, Name1}
-                                                                                                       ,{#drivers.last_name, Last_Name1}
-                                                                                                       ,{#drivers.office_id, cnd_utils:get_value([<<"office_id">>],X)}
-                                                                                                       ,{#drivers.office_name, Office_Name1}
-                                                                                                       ,{#drivers.phone_mobile, Req_Phone_Mobile}
-                                                                                                       ,{#drivers.phone, cnd_utils:get_value([<<"u_phone">>],X)}
-                                                                                                       ,{#drivers.ip_internal_number, Req_Phone}
-                                                                                                       ,{#drivers.token, Token}
-                                                                                                       ,{#drivers.expire, Expire}
-                                                                                                       ,{#drivers.username, Username}
-                                                                                                       ,{#drivers.parameters, Parameters}
-                                                                                                       ],
-                                                                                               ets:update_element(z_convert:to_atom(Domain),
-                                                                                                                  z_convert:to_binary(cnd_utils:get_value([<<"u_id">>],X)), Props)
-                                                                                      end,
-                                                                                      case Req_Phone of
-                                                                                          Phone when (Req_Phone =/= <<>> andalso Req_Phone =/= M_Phone)
-                                                                                                     orelse (Req_Phone_Mobile =/= <<>> andalso Req_Phone_Mobile =/= Mobile)
-                                                                                                     orelse (Name =/= <<>> andalso Name =/= NameM)
-                                                                                                     orelse (Last_Name =/= <<>> andalso Last_Name =/= Last_NameM)
-                                                                                                     orelse (Email =/= <<>> andalso Email =/= EmailM)
-                                                                                                     orelse (Office_Name =/= <<>> andalso Office_Name =/= Office_NameM)
-                                                                                                     ->
-                                                                                              case os:getenv("KAZOO_NODE") of
-                                                                                                  'false' ->
-                                                                                                      sql:sql(update,managers,
-                                                                                                              "manager_phone = \"" ++ z_convert:to_list(Phone) 
-                                                                                                              ++ "\", mobile = \""  ++ z_convert:to_list(Req_Phone_Mobile)
-                                                                                                              ++ "\", name = \""  ++ z_convert:to_list(Name)
-                                                                                                              ++ "\", last_name = \""  ++ z_convert:to_list(Last_Name)
-                                                                                                              ++ "\", email = \""  ++ z_convert:to_list(Email)
-                                                                                                              ++ "\", office_name = \""  ++ z_convert:to_list(Office_Name)
-                                                                                                              ++ "\"",
-                                                                                                              "domain = \"" ++  z_convert:to_list(Domain)
-                                                                                                              ++ "\" and manager_id = \""
-                                                                                                              ++ z_convert:to_list(cnd_utils:get_value([<<"u_id">>],X)) ++ "\"");
-                                                                                                  _ ->
-                                                                                                      case Req_Phone =/= <<>> andalso Req_Phone =/= M_Phone of
-                                                                                                          true -> zconductor_util:update_manager_kv(Domain
-                                                                                                                                                   ,cnd_utils:get_value([<<"u_id">>],X)
-                                                                                                                                                   ,<<"manager_phone">>
-                                                                                                                                                   ,Phone);
-                                                                                                          false -> ok
-                                                                                                      end,
-                                                                                                      case Req_Phone_Mobile =/= <<>> andalso Req_Phone_Mobile =/= Mobile of
-                                                                                                          true -> zconductor_util:update_manager_kv(Domain
-                                                                                                                                                   ,cnd_utils:get_value([<<"u_id">>],X)
-                                                                                                                                                   ,<<"mobile">>
-                                                                                                                                                   ,Req_Phone_Mobile);
-                                                                                                          false -> ok
-                                                                                                      end,
-                                                                                                      case Name =/= <<>> andalso Name =/= NameM of
-                                                                                                          true -> zconductor_util:update_manager_kv(Domain
-                                                                                                                                                   ,cnd_utils:get_value([<<"u_id">>],X)
-                                                                                                                                                   ,<<"name">>
-                                                                                                                                                   ,Name);
-                                                                                                          false -> ok
-                                                                                                      end,
-                                                                                                      case Last_Name =/= <<>> andalso Last_Name =/= Last_NameM of
-                                                                                                          true -> zconductor_util:update_manager_kv(Domain
-                                                                                                                                                   ,cnd_utils:get_value([<<"u_id">>],X)
-                                                                                                                                                   ,<<"last_name">>
-                                                                                                                                                   ,Last_Name);
-                                                                                                          false -> ok
-                                                                                                      end,
-                                                                                                      case Email =/= <<>> andalso Email =/= EmailM of
-                                                                                                          true -> zconductor_util:update_manager_kv(Domain
-                                                                                                                                                   ,cnd_utils:get_value([<<"u_id">>],X)
-                                                                                                                                                   ,<<"email">>
-                                                                                                                                                   ,Email);
-                                                                                                          false -> ok
-                                                                                                      end,
-                                                                                                      case Office_Name =/= <<>> andalso Office_Name =/= Office_NameM of
-                                                                                                          true -> zconductor_util:update_manager_kv(Domain
-                                                                                                                                                   ,cnd_utils:get_value([<<"u_id">>],X)
-                                                                                                                                                   ,<<"office_name">>
-                                                                                                                                                   ,Office_Name);
-                                                                                                          false -> ok
-                                                                                                      end
-                                                                                              end;
-                                                                                          _ -> ok
-                                                                                      end
-                                                                              end,
-                                                                               lists:delete(cnd_utils:get_value([<<"u_id">>],X),Acc);
-                                                                                   false ->
-                                                                                      case crmflow:get_user_by_id(Domain,cnd_utils:get_value([<<"u_id">>],X)) of
-                                                                                          {<<"-1">>,<<"no_user">>} -> ok;
-                                                                                          _ ->
-                                                                                              ets:delete(z_convert:to_atom(Domain), cnd_utils:get_value([<<"u_id">>],X)),
-                                                                                              case os:getenv("KAZOO_NODE") of
-                                                                                                  'false' ->
-                                                                                                      sql:sql(update,managers,"active = 0",
-                                                                                                              "domain = \"" ++  z_convert:to_list(Domain)
-                                                                                                              ++ "\" and manager_id = \""
-                                                                                                              ++ z_convert:to_list(cnd_utils:get_value([<<"u_id">>],X)) ++ "\"");
-                                                                                                  _ ->
-                                                                                                      zconductor_util:update_manager_kv(Domain
-                                                                                                                                       ,cnd_utils:get_value([<<"u_id">>],X)
-                                                                                                                                       ,<<"active">>
-                                                                                                                                       ,0)
-                                                                                              end
-                                                                                      end,
-                                                                                      Acc
-                                                                              end
-                                                                               end, Ids, Answer),
-                                                                       Get
-                                                               end.
+                                        case crmflow:get_user_by_id(Domain,U_ID) of
+                                            {<<"-1">>,<<"no_user">>} ->
+                                                Record = #drivers{id = z_convert:to_binary(U_ID)
+                                                                 ,type = <<"user">>
+                                                                 ,active = Active
+                                                                 ,email = Email1
+                                                                 ,name = Name1
+                                                                 ,last_name = Last_Name1
+                                                                 ,office_id = cnd_utils:get_value([<<"office_id">>],X)
+                                                                 ,office_name = Office_Name1
+                                                                 ,phone_mobile = Req_Phone_Mobile
+                                                                 ,phone = cnd_utils:get_value([<<"u_phone">>],X)
+                                                                 ,ip_internal_number = Req_Phone 
+                                                                 ,token = Token
+                                                                 ,expire = Expire
+                                                                 ,username = Username
+                                                                 ,parameters = Parameters
+                                                                 },
+                                                ets:insert_new(z_convert:to_atom(Domain), Record);
+                                            _ -> Props = [{#drivers.active, Active}
+                                                         ,{#drivers.type, <<"user">>}
+                                                         ,{#drivers.email, Email1}
+                                                         ,{#drivers.name, Name1}
+                                                         ,{#drivers.last_name, Last_Name1}
+                                                         ,{#drivers.office_id, cnd_utils:get_value([<<"office_id">>],X)}
+                                                         ,{#drivers.office_name, Office_Name1}
+                                                         ,{#drivers.phone_mobile, Req_Phone_Mobile}
+                                                         ,{#drivers.phone, cnd_utils:get_value([<<"u_phone">>],X)}
+                                                         ,{#drivers.ip_internal_number, Req_Phone}
+                                                         ,{#drivers.token, Token}
+                                                         ,{#drivers.expire, Expire}
+                                                         ,{#drivers.username, Username}
+                                                         ,{#drivers.parameters, Parameters}
+                                                         ],
+                                                 ets:update_element(z_convert:to_atom(Domain),
+                                                                    z_convert:to_binary(U_ID), Props)
+                                        end,
+                                        case Req_Phone of
+                                            Phone when (Req_Phone =/= <<>> andalso Req_Phone =/= M_Phone)
+                                                       orelse (Req_Phone_Mobile =/= <<>> andalso Req_Phone_Mobile =/= Mobile)
+                                                       orelse (Name =/= <<>> andalso Name =/= NameM)
+                                                       orelse (Last_Name =/= <<>> andalso Last_Name =/= Last_NameM)
+                                                       orelse (Email =/= <<>> andalso Email =/= EmailM)
+                                                       orelse (Office_Name =/= <<>> andalso Office_Name =/= Office_NameM)
+                                                       ->
+                                                case os:getenv("KAZOO_NODE") of
+                                                    'false' ->
+                                                        sql:sql(update,managers,
+                                                                "manager_phone = \"" ++ z_convert:to_list(Phone) 
+                                                                ++ "\", mobile = \""  ++ z_convert:to_list(Req_Phone_Mobile)
+                                                                ++ "\", name = \""  ++ z_convert:to_list(Name)
+                                                                ++ "\", last_name = \""  ++ z_convert:to_list(Last_Name)
+                                                                ++ "\", email = \""  ++ z_convert:to_list(Email)
+                                                                ++ "\", office_name = \""  ++ z_convert:to_list(Office_Name)
+                                                                ++ "\"",
+                                                                "domain = \"" ++  z_convert:to_list(Domain)
+                                                                ++ "\" and manager_id = \""
+                                                                ++ z_convert:to_list(U_ID) ++ "\"");
+                                                    _ ->
+                                                        case Req_Phone =/= <<>> andalso Req_Phone =/= M_Phone of
+                                                            true -> zconductor_util:update_manager_kv(Domain
+                                                                                                     ,U_ID
+                                                                                                     ,<<"manager_phone">>
+                                                                                                     ,Phone);
+                                                            false -> ok
+                                                        end,
+                                                        case Req_Phone_Mobile =/= <<>> andalso Req_Phone_Mobile =/= Mobile of
+                                                            true -> zconductor_util:update_manager_kv(Domain
+                                                                                                     ,U_ID
+                                                                                                     ,<<"mobile">>
+                                                                                                     ,Req_Phone_Mobile);
+                                                            false -> ok
+                                                        end,
+                                                        case Name =/= <<>> andalso Name =/= NameM of
+                                                            true -> zconductor_util:update_manager_kv(Domain
+                                                                                                     ,U_ID
+                                                                                                     ,<<"name">>
+                                                                                                     ,Name);
+                                                            false -> ok
+                                                        end,
+                                                        case Last_Name =/= <<>> andalso Last_Name =/= Last_NameM of
+                                                            true -> zconductor_util:update_manager_kv(Domain
+                                                                                                     ,U_ID
+                                                                                                     ,<<"last_name">>
+                                                                                                     ,Last_Name);
+                                                            false -> ok
+                                                        end,
+                                                        case Email =/= <<>> andalso Email =/= EmailM of
+                                                            true -> zconductor_util:update_manager_kv(Domain
+                                                                                                     ,U_ID
+                                                                                                     ,<<"email">>
+                                                                                                     ,Email);
+                                                            false -> ok
+                                                        end,
+                                                        case Office_Name =/= <<>> andalso Office_Name =/= Office_NameM of
+                                                            true -> zconductor_util:update_manager_kv(Domain
+                                                                                                     ,U_ID
+                                                                                                     ,<<"office_name">>
+                                                                                                     ,Office_Name);
+                                                            false -> ok
+                                                        end
+                                                end;
+                                            _ -> ok
+                                        end
+                                end,
+                                lists:delete(U_ID,Acc);
+                                    false ->
+                                       case crmflow:get_user_by_id(Domain,U_ID) of
+                                           {<<"-1">>,<<"no_user">>} -> ok;
+                                           _ ->
+                                               ets:delete(z_convert:to_atom(Domain), U_ID),
+                                               case os:getenv("KAZOO_NODE") of
+                                                   'false' ->
+                                                       sql:sql(update,managers,"active = 0",
+                                                               "domain = \"" ++  z_convert:to_list(Domain)
+                                                               ++ "\" and manager_id = \""
+                                                               ++ z_convert:to_list(U_ID) ++ "\"");
+                                                   _ ->
+                                                       zconductor_util:update_manager_kv(Domain
+                                                                                        ,U_ID
+                                                                                        ,<<"active">>
+                                                                                        ,0)
+                                               end
+                                       end,
+                                       Acc
+                               end
+                        end, Ids, Answer),
+                Get
+    end.
 
 -spec get_lines(any()) -> any().
 get_lines(Domain) ->
@@ -1177,7 +1197,7 @@ make_originate_call(Data) ->
         {From,User_Params} ->
             C2Call_Reverse_User = case User_Params of
                                       <<"no_user">> -> 0;
-                                      [Params|_] -> cnd_utils:get_value(<<"c2call_revers">>,jiffy:decode(Params));
+                                      [Params|_] -> cnd_utils:get_value(<<"c2call_revers">>,Params);
                                       _ -> 0
                                   end,
             MatchSpec_C2calls = [{#c2calls{domain = Domain

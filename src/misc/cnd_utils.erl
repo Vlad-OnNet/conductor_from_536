@@ -428,7 +428,7 @@ get_manager_js(Domain,Id) ->
         _ -> 
             Match = [{#drivers{type = <<"user">>
                               ,id = Id
-                              ,phone = '$1'
+                              ,ip_internal_number = '$1'
                               ,phone_mobile = '$2'
                               ,username = '$3'
                               ,token = '$4'
@@ -445,34 +445,35 @@ get_manager_js(Domain,Id) ->
                 [] -> get_manager_db(Domain,Id);
                 Manager -> 
                     lists:map(fun(X) ->
-                                      [Manager_Phone,
-                                       Mobile,
-                                       Username,
-                                       Token,
-                                       Expire,
-                                       Active,
-                                       Parameters,
-                                       Name,
-                                       Last_Name,
-                                       Email,
-                                       Office] = X,
-                                      {[{Id,
-                                         {[{<<"active">>,Active},
-                                           {<<"manager_phone">>,Manager_Phone},
-                                           {<<"mobile">>,Mobile},
-                                           {<<"username">>,Username},
-                                           {<<"token">>,Token},
-                                           {<<"expire">>,Expire},
-                                           {<<"name">>,Name},
-                                           {<<"last_name">>,Last_Name},
-                                           {<<"email">>,Email},
-                                           {<<"office">>,Office},
-                                           {<<"parameters">>,jiffy:decode(Parameters)}
-                                          ]}
-                                        }
-                                       ]
-                                      }
-                              end, Manager)
+                        [Manager_Phone,
+                         Mobile,
+                         Username,
+                         Token,
+                         Expire,
+                         Active,
+                         Parameters,
+                         Name,
+                         Last_Name,
+                         Email,
+                        Office] = X,
+                        case Parameters of
+                            undefined -> get_manager_db(Domain,Id);
+                            _-> {Id,
+                                    {[{<<"active">>,Active},
+                                      {<<"manager_phone">>,Manager_Phone},
+                                      {<<"mobile">>,Mobile},
+                                      {<<"username">>,Username},
+                                      {<<"token">>,Token},
+                                      {<<"expire">>,Expire},
+                                      {<<"name">>,Name},
+                                      {<<"last_name">>,Last_Name},
+                                      {<<"email">>,Email},
+                                      {<<"office">>,Office},
+                                      {<<"parameters">>,Parameters}
+                                    ]}
+                                }
+                        end
+                    end, Manager)
             end
     end.
 
@@ -553,7 +554,7 @@ get_managers_js(Domain) ->
         _ -> 
             Match = [{#drivers{type = <<"user">>
                               ,id = '$1'
-                              ,phone = '$2'
+                              ,ip_internal_number = '$2'
                               ,phone_mobile = '$3'
                               ,username = '$4'
                               ,token = '$5'
@@ -570,35 +571,36 @@ get_managers_js(Domain) ->
                 [] -> get_managers_db(Domain);
                 Managers -> 
                     lists:map(fun(X) ->
-                                      [Manager_Id,
-                                       Manager_Phone,
-                                       Mobile,
-                                       Username,
-                                       Token,
-                                       Expire,
-                                       Active,
-                                       Parameters,
-                                       Name,
-                                       Last_Name,
-                                       Email,
-                                       Office_Name] = X,
-                                      {[{Manager_Id,
-                                         {[{<<"active">>,Active},
-                                           {<<"manager_phone">>,Manager_Phone},
-                                           {<<"mobile">>,Mobile},
-                                           {<<"username">>,Username},
-                                           {<<"token">>,Token},
-                                           {<<"expire">>,Expire},
-                                           {<<"name">>,Name},
-                                           {<<"last_name">>,Last_Name},
-                                           {<<"email">>,Email},
-                                           {<<"office">>,Office_Name},
-                                           {<<"parameters">>,jiffy:decode(Parameters)}
-                                          ]}
-                                        }
-                                       ]
-                                      }
-                              end, Managers)
+                        [Manager_Id,
+                         Manager_Phone,
+                         Mobile,
+                         Username,
+                         Token,
+                         Expire,
+                         Active,
+                         Parameters,
+                         Name,
+                         Last_Name,
+                         Email,
+                         Office] = X,
+                        case Parameters of
+                            undefined -> get_manager_db(Domain,Manager_Id);
+                            _-> {Manager_Id,
+                                    {[{<<"active">>,Active},
+                                      {<<"manager_phone">>,Manager_Phone},
+                                      {<<"mobile">>,Mobile},
+                                      {<<"username">>,Username},
+                                      {<<"token">>,Token},
+                                      {<<"expire">>,Expire},
+                                      {<<"name">>,Name},
+                                      {<<"last_name">>,Last_Name},
+                                      {<<"email">>,Email},
+                                      {<<"office">>,Office},
+                                      {<<"parameters">>,Parameters}
+                                    ]}
+                                }
+                        end
+                    end, Managers)
             end
     end.
 

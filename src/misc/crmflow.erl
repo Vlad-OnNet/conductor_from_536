@@ -116,7 +116,7 @@ get_user_by_phone(Domain,Phone1) ->
                                                 %end;
         [[Id|Tail]] -> [Params|Other] = Tail,
                        case is_binary(Params) of
-                           false -> {Id,lists:append([jiffy:encode(Params)],Other)};
+                           false -> {Id,lists:append([Params],Other)};
                            true -> {Id,Tail}
                        end;
         _ -> {<<"-1">>,<<"no_user">>}
@@ -280,10 +280,6 @@ get_lines(Domain,local,Count) ->
 
 -spec get_line(any(), any(), any()) -> any().
 get_line(Domain,Line,Name) ->
-    lager:info("get_line Domain: ~p", [Domain]),
-    lager:info("get_line Line: ~p", [Line]),
-    lager:info("get_line Name p: ~p", [Name]),
-    lager:info("get_line Name ts: ~ts", [Name]),
     send_to_driver(Domain,'get_line',[Line,Name]).
 
 -spec create_call(any(), any()) -> any().
@@ -792,7 +788,7 @@ ringing(Domain,UniqueId,Acc) ->
             Show = case User_Param of
                        <<"no_user">> -> 0;
                        _ when Acc >= 10 -> 0;
-                       [Params|_] -> cnd_utils:get_value(<<"show_notice">>,jiffy:decode(Params));
+                       [Params|_] -> cnd_utils:get_value(<<"show_notice">>,Params);
                        _ -> 1
                    end,
             [CrmClient,CrmClient_Type] =
@@ -1192,249 +1188,254 @@ call_destroy_no_answer(Domain,UniqueId,Count) ->
                    ,[]
                    ,['$$']
                    }],
-    [[CrmClient,CrmUser_Id,Cause1,Cause_Txt,Duration,Cause_Last,
-      HUSource,Start,From,To,Direction,With_Name1,CrmClient_Name,
-      CrmClientType,CrmCreate,CrmCreateType,NewClient,With,Asign,WhoRing]]
-        = ets:select(calls,CallsSpec_U),
-    With_Name = case With_Name1 of
-                    <<>> -> <<>>;
-                    _ -> Name_Arr = binary:split(With_Name1,<<":">>),
-                         case length(Name_Arr) of
-                             1 -> cnd_utils:check_binary_utf(With_Name1);
-                             0 -> <<>>;
-                             _ -> [Name2|_] = Name_Arr,
-                                  cnd_utils:check_binary_utf(Name2)
-                         end
-                end,
-    case cnd_utils:get_value(<<"debug">>,Param) of
-        1 -> lager:info("~p  ~p ~p",[<<"call_destroy_no_answer">>,ets:select(calls,CallsSpec_U),Count]);
-        _ -> ok
-    end,
-    Cause2 = case Cause1 of
-                 <<"notfound">> -> Cause_Last;
-                 <<"no_cause_found">> -> Cause_Last;
-                 <<>> -> Cause_Last;
-                 <<"0">> -> Cause_Last;
-                 _ -> Cause1
-             end,
-    Cause = crmflow:cause_sip_codes(Cause2),
-    [User_Phone,Who_Call] = case Direction of
-                                <<"Inbound">> -> [To,From];
-                                _ -> [From,To]
-                            end,
-                                                % User = case get_searchCrmEntities_phone(Domain,From) of
-    User = case Asign of
-               _ when Asign == [] orelse Asign == <<>> ->
-                   case HUSource of
-                       <<>> ->
-                           case WhoRing of
-                               WR when WR == <<>> orelse WR == [] ->
-                                   cnd_utils:get_value(<<"def_number">>,Param);
-                               _ -> lists:nth(rand:uniform(length(WhoRing)), WhoRing)
-                           end;
-                       _ -> case get_user_by_phone(Domain,HUSource) of
-                                {<<"-1">>,_} -> case get_user_by_phone(Domain,binary:part(HUSource, 1, byte_size(HUSource) -1)) of
-                                                    {<<"-1">>,_} ->
-                                                        case WhoRing of
-                                                            WR when WR == <<>> orelse WR == [] ->
-                                                                cnd_utils:get_value(<<"def_number">>,Param);
-                                                            _ -> lists:nth(rand:uniform(length(WhoRing)), WhoRing)
-                                                        end;
-                                                    {HUID,_} -> {HUID1,_} = get_user_by_id(Domain,HUID),
-                                                                HUID1
-                                                end;
-                                {HUID,_} -> {HUID1,_} = get_user_by_id(Domain,HUID),
-                                            HUID1
-                            end
-                   end;
-               AsPhone -> case AsPhone == cnd_utils:get_value(<<"def_number">>,Param) of
-                              true -> case HUSource of
-                                          <<>> ->
-                                              case WhoRing of
-                                                  WR when WR == <<>> orelse WR == [] -> AsPhone;
-                                                  _ -> lists:nth(rand:uniform(length(WhoRing)), WhoRing)
-                                              end;
-                                          _ -> case get_user_by_phone(Domain,HUSource) of
-                                                   {<<"-1">>,_} -> case get_user_by_phone(Domain,binary:part(HUSource,
-                                                                                                             1, byte_size(HUSource) -1)) of
-                                                                       {<<"-1">>,_} -> case WhoRing of
-                                                                                           WR when WR == <<>> orelse WR == [] -> AsPhone;
-                                                                                           _ -> lists:nth(rand:uniform(length(WhoRing)), WhoRing)
-                                                                                       end;
-                                                                       {HUID,_} -> {HUID1,_} = get_user_by_id(Domain,HUID),
-                                                                                   HUID1
-                                                                   end;
-                                                   {HUID,_} -> {HUID1,_} = get_user_by_id(Domain,HUID),
-                                                               HUID1
-                                               end
-                                      end;
-                              false -> AsPhone
-                          end
-           end,
-    case cnd_utils:get_value(<<"debug">>,Param) of
-        1 -> lager:info("~p: ~p ~p ~p ~p ~p",
-                        [<<"call_destroy_no_answer">>,User_Phone,Who_Call,User,ets:select(calls,CallsSpec_U),Count]);
-        _ -> ok
-    end,
-    Props_C = [{#calls.to, User}],
-    ets:update_element(calls, UniqueId, Props_C),
-                                                %    ws_server_handler:send_to_ws_destroy(Domain,User_Phone,Direction,Who_Call),
-    With_Full = case Direction of
-                    <<"Inbound">> when With =/= <<>> -> 
-                                                %     Name1 = binary:replace(With_Name,With,<<>>),
-                                                %     Name = case Name1 of
-                                                %                <<>> -> With;
-                                                %                _ -> Name_Arr = binary:split(Name1,<<":">>),
-                                                %                     case length(Name_Arr) of
-                                                %                         1 -> <<>>;
-                                                %                         0 -> <<>>;
-                                                %                         _ -> [Name2|_] = Name_Arr,
-                                                %                              Name2
-                                                %                     end
-                                                %            end,
-                                                %    case cnd_utils:get_value(<<"debug">>,Param) of
-                                                %        1 ->  lager:info("Call Destroy No Answer: ~p  ~p  ~p  ~p ",[With_Name,With,Name,From]);
-                                                %        _ -> ok
-                                                %    end,
-                                                %     [Line_Name,_,_,_] = case get_line(Domain,With,Name) of
-                                                %                            [Line_Name1,Line_Id1,_Source_Id1,Source1] -> 
-                                                %                                [Line_Name1,Line_Id1,_Source_Id1,Source1];
-                                                %                            [Line_Name1,Line_Id1] -> [Line_Name1,Line_Id1,<<>>,<<>>]
-                                                %                        end,
-                        <<With/binary, " (", With_Name/binary, ") ">>;
-                    _ -> To
-                end,
-    [Direct_Ru,Direct] = case Direction of
-                             <<"Inbound">> -> [<<"Входящий"/utf8>>,1];
-                             <<"Outbound">> -> [<<"Исходящий"/utf8>>,2];
-                             <<"Internal">> -> [<<"Внутренний"/utf8>>,2];
-                             <<"C2Call">> -> [<<"Исходящий"/utf8>>,2]
-                         end,
-    Check_User_Phone = case WhoRing of
-                           <<>> -> false;
-                           _ -> lists:member(User_Phone,WhoRing)
-                       end,
-    [Text1,Text2] = case Check_User_Phone orelse Duration == <<"0">> of
-                        true -> [<<"Неотвеченный "/utf8>>,<<>>];
-                        false -> [<<"Отвеченный "/utf8>>,<<"Ответил: "/utf8, User_Phone/binary>>]
-                    end,
-    Text = <<%"Неотвеченный "/utf8,
-             Text2/binary, ". ",
-             Direct_Ru/binary,
-             " звонок "/utf8, Start/binary,
-             " <br />c номера "/utf8,
-             From/binary,
-             " на номер "/utf8,
-             With_Full/binary,
-             "<br />Статус завершения: "/utf8,
-             Cause/binary,
-                                                %    ": "/utf8,
-             Cause_Txt/binary,
-             " ",
-             HUSource/binary>>,
-                                                % Subject = <<"Неотвеченный "/utf8, Direct_Ru/binary, " звонок "/utf8, Start/binary,
-                                                %                             " c номера "/utf8, From/binary, " на номер "/utf8, With_Full/binary>>,
-    Subject = <<Text1/binary, Direct_Ru/binary, " звонок "/utf8, % Start/binary,
-                " c номера "/utf8, From/binary, " на номер "/utf8, With_Full/binary, ". ", Text2/binary>>,
-    [Own_Type1,Own_Id] = case NewClient of
-                             <<"0">> -> case [CrmClientType,CrmClient] of
-                                            [<<>>,<<>>] -> [CrmCreateType,CrmCreate];
-                                            _ -> [CrmClientType,CrmClient]
-                                        end;
-                             <<"1">> when CrmCreate =/= <<>> orelse CrmCreateType =/= <<>> -> [CrmCreateType,CrmCreate];
-                             _ -> [CrmCreateType,CrmCreate]
-                         end,
-    Own_Type = case Own_Type1 of
-                   <<"CONTACT">> -> 3;
-                   <<"COMPANY">> -> 4;
-                   <<"LEAD">> -> 1;
-                   <<"DEAL">> -> 2;
-                   _ -> case cnd_utils:get_value(<<"debug">>,Param) of
-                            1 -> lager:info("Own_Type: ~p ",[Own_Type1]);
-                            _ -> ok
+    case ets:select(calls,CallsSpec_U) of
+        [] -> case cnd_utils:get_value(<<"debug">>,Param) of
+                  1 -> lager:info("No Calls table [] Domain: ~p, UniqueId: ~p, Count: ~p",[Domain,UniqueId,Count]);
+                  _ -> ok
+              end;
+        [[CrmClient,CrmUser_Id,Cause1,Cause_Txt,Duration,Cause_Last,
+          HUSource,Start,From,To,Direction,With_Name1,CrmClient_Name,
+          CrmClientType,CrmCreate,CrmCreateType,NewClient,With,Asign,WhoRing]] ->
+            With_Name = case With_Name1 of
+                            <<>> -> <<>>;
+                            _ -> Name_Arr = binary:split(With_Name1,<<":">>),
+                                 case length(Name_Arr) of
+                                     1 -> cnd_utils:check_binary_utf(With_Name1);
+                                     0 -> <<>>;
+                                     _ -> [Name2|_] = Name_Arr,
+                                          cnd_utils:check_binary_utf(Name2)
+                                 end
                         end,
-                        3
-               end,
-    Client_Type = case CrmClientType of
-                      <<"CONTACT">> -> 3;
-                      <<"COMPANY">> -> 4;
-                      _ -> case cnd_utils:get_value(<<"debug">>,Param) of
-                               1 -> lager:info("Client_Type: ~p ",[CrmClientType]);
-                               _ -> ok
-                           end,
-                           3
-                  end,
-    case Driver of
-        <<"bitrix24">> -> 
-            case Count of
-                _ when Count < 2 -> ringing(Domain,UniqueId,10),
-                                    timer:sleep(10000),
-                                    call_destroy(Domain,UniqueId,Count + 2);
-                _ -> 'allready_runing'
-            end;
-        <<"uon">> ->
-            [Status,Answer] = 
-                send_to_driver(Domain,'call_destroy',[<<>>,
-                                                      CrmClient,
-                                                      CrmClient_Name,
-                                                      Duration,
-                                                      Cause,
-                                                      <<Cause_Txt/binary, " ", HUSource/binary>>,
-                                                      <<>>,
-                                                      Direction,
-                                                      Start,
-                                                      From,
-                                                      To,
-                                                      With_Full,
-                                                      <<>>,<<>>]),
-            case Status of
-                ok -> ok;
-                _ -> case cnd_utils:get_value(<<"debug">>,Param) of
-                         1 -> lager:info("Add Call Error: ~p , Answer: ~p ",[Status,Answer]);
-                         _ -> ok
-                     end
-            end;
-        _ -> ok
-    end,
-    Reminder_Interval = z_convert:to_integer(cnd_utils:get_value(<<"reminder">>,cnd_utils:get_client_parameters(Domain))),
-    case cnd_utils:get_value(<<"debug">>,Param) of
-        1 -> lager:info("Reminder: ~p",[Reminder_Interval]);
-        _ -> ok
-    end,
-    case Reminder_Interval of
-        0 -> ok;
-        _ when Reminder_Interval > 0 -> 
-            {{Y,M,D},{H,Min,S}} =
-                calendar:gregorian_seconds_to_datetime(calendar:datetime_to_gregorian_seconds(localtime:utc_to_local(calendar:universal_time(),
-                                                                                                                     "Europe/Moscow")) + Reminder_Interval*60),
-            Date_Start = <<(z_convert:to_binary(Y))/binary, "-",
-                           (z_convert:to_binary(M))/binary, "-",
-                           (z_convert:to_binary(D))/binary, " ",
-                           (z_convert:to_binary(H))/binary, ":",
-                           (z_convert:to_binary(Min))/binary, ":",
-                           (z_convert:to_binary(S))/binary>>,
-            {{Y1,M1,D1},{H1,Min1,S1}} = 
-                calendar:gregorian_seconds_to_datetime(calendar:datetime_to_gregorian_seconds(localtime:utc_to_local(calendar:universal_time(),
-                                                                                                                     "Europe/Moscow")) + Reminder_Interval + 3600),
-            Date_End = <<(z_convert:to_binary(Y1))/binary, "-",
-                         (z_convert:to_binary(M1))/binary, "-",
-                         (z_convert:to_binary(D1))/binary, " ",
-                         (z_convert:to_binary(H1))/binary, ":",
-                         (z_convert:to_binary(Min1))/binary, ":",
-                         (z_convert:to_binary(S1))/binary>>,
-            CrmUser_Id1 = case CrmUser_Id of
-                              <<>> -> get_searchCrmEntities_id(Domain,From);
-                              _ -> CrmUser_Id
+            case cnd_utils:get_value(<<"debug">>,Param) of
+                1 -> lager:info("~p  ~p ~p",[<<"call_destroy_no_answer">>,ets:select(calls,CallsSpec_U),Count]);
+                _ -> ok
+            end,
+            Cause2 = case Cause1 of
+                         <<"notfound">> -> Cause_Last;
+                         <<"no_cause_found">> -> Cause_Last;
+                         <<>> -> Cause_Last;
+                         <<"0">> -> Cause_Last;
+                         _ -> Cause1
+                     end,
+            Cause = crmflow:cause_sip_codes(Cause2),
+            [User_Phone,Who_Call] = case Direction of
+                                        <<"Inbound">> -> [To,From];
+                                        _ -> [From,To]
+                                    end,
+                                                        % User = case get_searchCrmEntities_phone(Domain,From) of
+            User = case Asign of
+                       _ when Asign == [] orelse Asign == <<>> ->
+                           case HUSource of
+                               <<>> ->
+                                   case WhoRing of
+                                       WR when WR == <<>> orelse WR == [] ->
+                                           cnd_utils:get_value(<<"def_number">>,Param);
+                                       _ -> lists:nth(rand:uniform(length(WhoRing)), WhoRing)
+                                   end;
+                               _ -> case get_user_by_phone(Domain,HUSource) of
+                                        {<<"-1">>,_} -> case get_user_by_phone(Domain,binary:part(HUSource, 1, byte_size(HUSource) -1)) of
+                                                            {<<"-1">>,_} ->
+                                                                case WhoRing of
+                                                                    WR when WR == <<>> orelse WR == [] ->
+                                                                        cnd_utils:get_value(<<"def_number">>,Param);
+                                                                    _ -> lists:nth(rand:uniform(length(WhoRing)), WhoRing)
+                                                                end;
+                                                            {HUID,_} -> {HUID1,_} = get_user_by_id(Domain,HUID),
+                                                                        HUID1
+                                                        end;
+                                        {HUID,_} -> {HUID1,_} = get_user_by_id(Domain,HUID),
+                                                    HUID1
+                                    end
+                           end;
+                       AsPhone -> case AsPhone == cnd_utils:get_value(<<"def_number">>,Param) of
+                                      true -> case HUSource of
+                                                  <<>> ->
+                                                      case WhoRing of
+                                                          WR when WR == <<>> orelse WR == [] -> AsPhone;
+                                                          _ -> lists:nth(rand:uniform(length(WhoRing)), WhoRing)
+                                                      end;
+                                                  _ -> case get_user_by_phone(Domain,HUSource) of
+                                                           {<<"-1">>,_} -> case get_user_by_phone(Domain,binary:part(HUSource,
+                                                                                                                     1, byte_size(HUSource) -1)) of
+                                                                               {<<"-1">>,_} -> case WhoRing of
+                                                                                                   WR when WR == <<>> orelse WR == [] -> AsPhone;
+                                                                                                   _ -> lists:nth(rand:uniform(length(WhoRing)), WhoRing)
+                                                                                               end;
+                                                                               {HUID,_} -> {HUID1,_} = get_user_by_id(Domain,HUID),
+                                                                                           HUID1
+                                                                           end;
+                                                           {HUID,_} -> {HUID1,_} = get_user_by_id(Domain,HUID),
+                                                                       HUID1
+                                                       end
+                                              end;
+                                      false -> AsPhone
+                                  end
+                   end,
+            case cnd_utils:get_value(<<"debug">>,Param) of
+                1 -> lager:info("~p: ~p ~p ~p ~p ~p",
+                                [<<"call_destroy_no_answer">>,User_Phone,Who_Call,User,ets:select(calls,CallsSpec_U),Count]);
+                _ -> ok
+            end,
+            Props_C = [{#calls.to, User}],
+            ets:update_element(calls, UniqueId, Props_C),
+                                                        %    ws_server_handler:send_to_ws_destroy(Domain,User_Phone,Direction,Who_Call),
+            With_Full = case Direction of
+                            <<"Inbound">> when With =/= <<>> -> 
+                                                        %     Name1 = binary:replace(With_Name,With,<<>>),
+                                                        %     Name = case Name1 of
+                                                        %                <<>> -> With;
+                                                        %                _ -> Name_Arr = binary:split(Name1,<<":">>),
+                                                        %                     case length(Name_Arr) of
+                                                        %                         1 -> <<>>;
+                                                        %                         0 -> <<>>;
+                                                        %                         _ -> [Name2|_] = Name_Arr,
+                                                        %                              Name2
+                                                        %                     end
+                                                        %            end,
+                                                        %    case cnd_utils:get_value(<<"debug">>,Param) of
+                                                        %        1 ->  lager:info("Call Destroy No Answer: ~p  ~p  ~p  ~p ",[With_Name,With,Name,From]);
+                                                        %        _ -> ok
+                                                        %    end,
+                                                        %     [Line_Name,_,_,_] = case get_line(Domain,With,Name) of
+                                                        %                            [Line_Name1,Line_Id1,_Source_Id1,Source1] -> 
+                                                        %                                [Line_Name1,Line_Id1,_Source_Id1,Source1];
+                                                        %                            [Line_Name1,Line_Id1] -> [Line_Name1,Line_Id1,<<>>,<<>>]
+                                                        %                        end,
+                                <<With/binary, " (", With_Name/binary, ") ">>;
+                            _ -> To
+                        end,
+            [Direct_Ru,Direct] = case Direction of
+                                     <<"Inbound">> -> [<<"Входящий"/utf8>>,1];
+                                     <<"Outbound">> -> [<<"Исходящий"/utf8>>,2];
+                                     <<"Internal">> -> [<<"Внутренний"/utf8>>,2];
+                                     <<"C2Call">> -> [<<"Исходящий"/utf8>>,2]
+                                 end,
+            Check_User_Phone = case WhoRing of
+                                   <<>> -> false;
+                                   _ -> lists:member(User_Phone,WhoRing)
+                               end,
+            [Text1,Text2] = case Check_User_Phone orelse Duration == <<"0">> of
+                                true -> [<<"Неотвеченный "/utf8>>,<<>>];
+                                false -> [<<"Отвеченный "/utf8>>,<<"Ответил: "/utf8, User_Phone/binary>>]
+                            end,
+            Text = <<%"Неотвеченный "/utf8,
+                     Text2/binary, ". ",
+                     Direct_Ru/binary,
+                     " звонок "/utf8, Start/binary,
+                     " <br />c номера "/utf8,
+                     From/binary,
+                     " на номер "/utf8,
+                     With_Full/binary,
+                     "<br />Статус завершения: "/utf8,
+                     Cause/binary,
+                                                        %    ": "/utf8,
+                     Cause_Txt/binary,
+                     " ",
+                     HUSource/binary>>,
+                                                        % Subject = <<"Неотвеченный "/utf8, Direct_Ru/binary, " звонок "/utf8, Start/binary,
+                                                        %                             " c номера "/utf8, From/binary, " на номер "/utf8, With_Full/binary>>,
+            Subject = <<Text1/binary, Direct_Ru/binary, " звонок "/utf8, % Start/binary,
+                        " c номера "/utf8, From/binary, " на номер "/utf8, With_Full/binary, ". ", Text2/binary>>,
+            [Own_Type1,Own_Id] = case NewClient of
+                                     <<"0">> -> case [CrmClientType,CrmClient] of
+                                                    [<<>>,<<>>] -> [CrmCreateType,CrmCreate];
+                                                    _ -> [CrmClientType,CrmClient]
+                                                end;
+                                     <<"1">> when CrmCreate =/= <<>> orelse CrmCreateType =/= <<>> -> [CrmCreateType,CrmCreate];
+                                     _ -> [CrmCreateType,CrmCreate]
+                                 end,
+            Own_Type = case Own_Type1 of
+                           <<"CONTACT">> -> 3;
+                           <<"COMPANY">> -> 4;
+                           <<"LEAD">> -> 1;
+                           <<"DEAL">> -> 2;
+                           _ -> case cnd_utils:get_value(<<"debug">>,Param) of
+                                    1 -> lager:info("Own_Type: ~p ",[Own_Type1]);
+                                    _ -> ok
+                                end,
+                                3
+                       end,
+            Client_Type = case CrmClientType of
+                              <<"CONTACT">> -> 3;
+                              <<"COMPANY">> -> 4;
+                              _ -> case cnd_utils:get_value(<<"debug">>,Param) of
+                                       1 -> lager:info("Client_Type: ~p ",[CrmClientType]);
+                                       _ -> ok
+                                   end,
+                                   3
                           end,
-            case Own_Id of
-                <<>> -> lager:info("Add Reminder Error: ~p",[<<"no_own_id">>]);
-                _ -> [Status1,Answer1] = 
-                         send_to_driver(Domain,'reminder_add',[CrmUser_Id1,Own_Type,Own_Id,Who_Call,CrmClient,
-                                                               Client_Type,Subject,Text,Date_Start,Date_End,Direct]),
-                     case Status1 of
-                         ok -> timer:sleep(5000), ets:delete(calls, UniqueId);
-                         _ -> lager:info("Add Reminder Error: ~p , Answer: ~p ",[Status1,Answer1])
-                     end
+            case Driver of
+                <<"bitrix24">> -> 
+                    case Count of
+                        _ when Count < 2 -> ringing(Domain,UniqueId,10),
+                                            timer:sleep(10000),
+                                            call_destroy(Domain,UniqueId,Count + 2);
+                        _ -> 'allready_runing'
+                    end;
+                <<"uon">> ->
+                    [Status,Answer] = 
+                        send_to_driver(Domain,'call_destroy',[<<>>,
+                                                              CrmClient,
+                                                              CrmClient_Name,
+                                                              Duration,
+                                                              Cause,
+                                                              <<Cause_Txt/binary, " ", HUSource/binary>>,
+                                                              <<>>,
+                                                              Direction,
+                                                              Start,
+                                                              From,
+                                                              To,
+                                                              With_Full,
+                                                              <<>>,<<>>]),
+                    case Status of
+                        ok -> ok;
+                        _ -> case cnd_utils:get_value(<<"debug">>,Param) of
+                                 1 -> lager:info("Add Call Error: ~p , Answer: ~p ",[Status,Answer]);
+                                 _ -> ok
+                             end
+                    end;
+                _ -> ok
+            end,
+            Reminder_Interval = z_convert:to_integer(cnd_utils:get_value(<<"reminder">>,cnd_utils:get_client_parameters(Domain))),
+            case cnd_utils:get_value(<<"debug">>,Param) of
+                1 -> lager:info("Reminder: ~p",[Reminder_Interval]);
+                _ -> ok
+            end,
+            case Reminder_Interval of
+                0 -> ok;
+                _ when Reminder_Interval > 0 -> 
+                    {{Y,M,D},{H,Min,S}} =
+                        calendar:gregorian_seconds_to_datetime(calendar:datetime_to_gregorian_seconds(localtime:utc_to_local(calendar:universal_time(),
+                                                                                                                             "Europe/Moscow")) + Reminder_Interval*60),
+                    Date_Start = <<(z_convert:to_binary(Y))/binary, "-",
+                                   (z_convert:to_binary(M))/binary, "-",
+                                   (z_convert:to_binary(D))/binary, " ",
+                                   (z_convert:to_binary(H))/binary, ":",
+                                   (z_convert:to_binary(Min))/binary, ":",
+                                   (z_convert:to_binary(S))/binary>>,
+                    {{Y1,M1,D1},{H1,Min1,S1}} = 
+                        calendar:gregorian_seconds_to_datetime(calendar:datetime_to_gregorian_seconds(localtime:utc_to_local(calendar:universal_time(),
+                                                                                                                             "Europe/Moscow")) + Reminder_Interval + 3600),
+                    Date_End = <<(z_convert:to_binary(Y1))/binary, "-",
+                                 (z_convert:to_binary(M1))/binary, "-",
+                                 (z_convert:to_binary(D1))/binary, " ",
+                                 (z_convert:to_binary(H1))/binary, ":",
+                                 (z_convert:to_binary(Min1))/binary, ":",
+                                 (z_convert:to_binary(S1))/binary>>,
+                    CrmUser_Id1 = case CrmUser_Id of
+                                      <<>> -> get_searchCrmEntities_id(Domain,From);
+                                      _ -> CrmUser_Id
+                                  end,
+                    case Own_Id of
+                        <<>> -> lager:info("Add Reminder Error: ~p",[<<"no_own_id">>]);
+                        _ -> [Status1,Answer1] = 
+                                 send_to_driver(Domain,'reminder_add',[CrmUser_Id1,Own_Type,Own_Id,Who_Call,CrmClient,
+                                                                       Client_Type,Subject,Text,Date_Start,Date_End,Direct]),
+                             case Status1 of
+                                 ok -> timer:sleep(5000), ets:delete(calls, UniqueId);
+                                 _ -> lager:info("Add Reminder Error: ~p , Answer: ~p ",[Status1,Answer1])
+                             end
+                    end
             end
     end.
 

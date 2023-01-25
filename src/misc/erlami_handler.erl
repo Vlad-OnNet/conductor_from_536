@@ -600,13 +600,6 @@ event_filter({ok,"Newstate"}, Event, Server) ->
                            _ -> {ok,LinkedId2} = erlami_message:get(Event, "linkedid"),
                                 <<(z_convert:to_binary(Server))/binary, "_", (z_convert:to_binary(LinkedId2))/binary>>
                        end,
-            C2Call_Ext = case binary:split(CalleridName,<<"_">>) of 
-                             [<<"c2call">>|[Ext|_]] -> Ext;
-                             _  -> case binary:split(ConnectedLineName,<<"_">>) of 
-                                       [<<"c2call">>|[Ext|_]] -> Ext;
-                                       _  -> ok
-                                   end
-                         end,
             MatchSpec_L = [{#linked{linkedid = LinkedId
                                    ,exten = '$1'
                                    ,callerid = '$2'
@@ -632,6 +625,14 @@ event_filter({ok,"Newstate"}, Event, Server) ->
                         end,
                         [[<<>>,<<>>,<<>>,<<>>]]
                 end,
+            C2Call_Ext = case binary:split(CalleridName,<<"_">>) of 
+                             [<<"c2call">>|[Ext|_]] -> Ext;
+                             _ when Direction == <<"C2Call">> -> case binary:split(ConnectedLineName,<<"_">>) of 
+                                       [<<"c2call">>|[Ext|_]] -> Ext;
+                                       _  -> ok
+                                   end;
+                             _ -> ok
+                         end,
             [ChannelType|[ChanA]] = binary:split(Channel2,<<"/">>),
             [ChanB|_] = binary:split(ChanA,<<"@">>),
             [Channel|Redirect1] = binary:split(ChanB,<<"-">>),
