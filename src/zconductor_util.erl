@@ -233,6 +233,7 @@ add_manager_doc(Domain, ManagerId, ManagerPhone, Mobile,Name,Last_Name,Email,Off
               ,{<<"manager_phone">>, ManagerPhone}
               ,{<<"mobile">>, Mobile}
               ,{<<"username">>, <<>>}
+              ,{<<"passwd">>, <<>>}
               ,{<<"token">>, <<>>}
               ,{<<"expire">>, kz_time:current_tstamp()}
               ,{<<"name">>, Name}

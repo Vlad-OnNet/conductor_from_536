@@ -96,6 +96,7 @@
                 ,email = <<"">> :: binary()
                 ,name = <<"">> :: binary()
                 ,username = <<"">> :: binary()
+                ,passwd = <<"">> :: binary()
                 ,last_name = <<"">> :: binary()
                 ,ip_internal_number = <<"">> :: binary()
                 ,office_id = <<"">> :: binary()

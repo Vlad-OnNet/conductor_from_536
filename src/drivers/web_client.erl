@@ -518,7 +518,7 @@ get(Domain,Access_Token,Refresh_Token,Token_Expires) ->
                                   [Name,SurName] =
                                       case Driver of
                                           <<"no_domain">> -> [<<>>,<<>>];
-                                          _ -> case crmflow:get_user_by_id(Domain,Manager_id) of
+                                          _ -> case cnd_utils:get_user_by_id(Domain,Manager_id) of
                                                    {_,[_,_,_,Name1,SurName1,_]} -> [Name1,SurName1];
                                                    {<<"-1">>,<<"no_user">>} -> [<<>>,<<>>]
                                                end
@@ -678,10 +678,15 @@ get_json(Acc_Id) ->
                     Managers = cnd_utils:get_managers_js(Domain),
                     New_Managers =
                         lists:map(fun(X) ->
-                                          {Manager_id,Manager_Data} = X,
+                                          {Manager_id,Manager_Data} =
+                                                case X of
+                                                    {Manager_id1,Manager_Data1} -> {Manager_id1,Manager_Data1};
+                                                    _ -> {cnd_utils:get_value(<<"manager_id">>,X),X}
+                                                end,
                                           Manager_phone1 = cnd_utils:get_value(<<"manager_phone">>,Manager_Data),
                                           Manager_mobile1 = cnd_utils:get_value(<<"mobile">>,Manager_Data),
                                           Manager_username = cnd_utils:get_value(<<"username">>,Manager_Data),
+                                          Manager_passwd = cnd_utils:get_value(<<"passwd">>,Manager_Data),
                                           Manager_token = cnd_utils:get_value(<<"token">>,Manager_Data),
                                           Manager_expire = cnd_utils:get_value(<<"expire">>,Manager_Data),
                                           Manager_parameters = cnd_utils:get_value(<<"parameters">>,Manager_Data),
@@ -689,7 +694,7 @@ get_json(Acc_Id) ->
                                           [Name,SurName] =
                                               case Driver of
                                                   <<"no_domain">> -> [<<>>,<<>>];
-                                                  _ -> case crmflow:get_user_by_id(Domain,Manager_id) of
+                                                  _ -> case cnd_utils:get_user_by_id(Domain,Manager_id) of
                                                            {_,[_,_,_,Name1,SurName1,_]} -> [Name1,SurName1];
                                                            {<<"-1">>,<<"no_user">>} -> [<<>>,<<>>]
                                                        end
@@ -715,15 +720,20 @@ get_json(Acc_Id) ->
                                           Manager_mobile = case Manager_mobile1 of
                                                                null -> <<"">>;
                                                                <<"null">> -> <<"">>;
-                                                               _ -> binary:replace(binary:replace(binary:replace(binary:replace(binary:replace(Manager_mobile1,
-                                                                                                                                               <<"+">>,<<>>),
-                                                                                                                                <<"-">>,<<>>,[global]),
-                                                                                                                 <<"(">>,<<>>,[global]),
-                                                                                                  <<")">>,<<>>,[global]),
-                                                                                   <<" ">>,<<>>,[global])
+                                                               _ -> binary:replace(
+                                                                        binary:replace(
+                                                                            binary:replace(
+                                                                                binary:replace(
+                                                                                    binary:replace(Manager_mobile1,
+                                                                                        <<"+">>,<<>>),
+                                                                                    <<"-">>,<<>>,[global]),
+                                                                                <<"(">>,<<>>,[global]),
+                                                                            <<")">>,<<>>,[global]),
+                                                                        <<" ">>,<<>>,[global])
                                                            end,
                                           {[{id,Manager_id},{name,Manager_Name},{phone,Manager_phone},
-                                           {mobile,Manager_mobile},{username,Manager_username},{token,Manager_token},{expire,Manager_expire},{transport,Transport},
+                                           {mobile,Manager_mobile},{username,Manager_username},{passwd,Manager_passwd},
+                                           {token,Manager_token},{expire,Manager_expire},{transport,Transport},
                                            {show,Show},{c2callreverse,C2Call_Reverse},{numbers,Numbers},{queues,Queues}]}
                                   end, Managers),
                     Parameters = cnd_utils:get_value([Domain,<<"parameters">>],Client_Js),
@@ -1028,6 +1038,7 @@ change_data_json(Acc_Id,Data_QS,Access_Token) ->
                                               X_Numbers = cnd_utils:get_value(<<"numbers">>,Param),
                                               X_Queues = cnd_utils:get_value(<<"queues">>,Param),
                                               X_Username = cnd_utils:get_value(<<"username">>,Param),
+                                              X_Passwd = cnd_utils:get_value(<<"passwd">>,Param),
                                               X_Show1 = cnd_utils:get_value(<<"show">>,Param),
                                               X_C2call_reverse1 = cnd_utils:get_value(<<"c2callreverse">>,Param),
                                               X_Show = case X_Show1 of
@@ -1048,6 +1059,7 @@ change_data_json(Acc_Id,Data_QS,Access_Token) ->
                                                       X_Req = "manager_phone = \"" ++ z_convert:to_list(X_Phone)
                                                           ++ "\", parameters = \'"  ++ z_convert:to_list(jiffy:encode(X_Param))
                                                           ++ "\', username = \""  ++ z_convert:to_list(X_Username)
+                                                          ++ "\', passwd = \""  ++ z_convert:to_list(X_Passwd)
                                                           ++ "\', mobile = \""  ++ z_convert:to_list(X_Mobile)
                                                           ++ "\"",
                                                       sql:sql(update,<<"managers">>,X_Req, "domain = \"" ++ z_convert:to_list(Domain)
@@ -1057,12 +1069,14 @@ change_data_json(Acc_Id,Data_QS,Access_Token) ->
                                                       zconductor_util:update_manager_kv(Domain, X_Id, <<"manager_phone">>, X_Phone),
                                                       zconductor_util:update_manager_kv(Domain, X_Id, <<"parameters">>, X_Param),
                                                       zconductor_util:update_manager_kv(Domain, X_Id, <<"username">>, X_Username),
+                                                      zconductor_util:update_manager_kv(Domain, X_Id, <<"passwd">>, X_Passwd),
                                                       zconductor_util:update_manager_kv(Domain, X_Id, <<"mobile">>, X_Mobile)
                                               end,
                                               Props_Manager = [{#drivers.ip_internal_number, X_Phone}
                                                               ,{#drivers.phone_mobile, X_Mobile}
                                                               ,{#drivers.parameters, X_Param}
                                                               ,{#drivers.username, X_Username}
+                                                              ,{#drivers.passwd, X_Passwd}
                                                               ],
                                               ets:update_element(z_convert:to_atom(Domain), X_Id, Props_Manager)
                                       end, Managers),

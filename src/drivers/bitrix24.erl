@@ -180,7 +180,7 @@ user_update_phone(Domain,[Id,Phone,Mobile]) ->
         1 -> lager:info("~p  ~p ",[<<"user_update_phone">>,[Id,Phone,Mobile]]);
         _ -> ok
     end,
-    case crmflow:get_user_by_id(Domain,Id) of
+    case cnd_utils:get_user_by_id(Domain,Id) of
         {Old_Phone,[_,_,_,_,_,Old_Mobile]} -> 
             Phone_Link = case Phone =/= Old_Phone
                              andalso Phone =/= 'NULL'
@@ -337,6 +337,7 @@ get_users(Domain,Start,Ids) ->
                                                    ,cnd_utils:get_value([<<"manager_phone">>],Js)
                                                    ,cnd_utils:get_value([<<"mobile">>],Js)
                                                    ,cnd_utils:get_value([<<"username">>],Js)
+                                                   ,cnd_utils:get_value([<<"passwd">>],Js)
                                                    ,cnd_utils:get_value([<<"name">>],Js)
                                                    ,cnd_utils:get_value([<<"last_name">>],Js)
                                                    ,cnd_utils:get_value([<<"email">>],Js)
@@ -349,6 +350,7 @@ get_users(Domain,Start,Ids) ->
                                                    ,cnd_utils:get_value([<<"manager_phone">>],JS)
                                                    ,cnd_utils:get_value([<<"mobile">>],JS)
                                                    ,cnd_utils:get_value([<<"username">>],JS)
+                                                   ,cnd_utils:get_value([<<"passwd">>],JS)
                                                    ,cnd_utils:get_value([<<"name">>],JS)
                                                    ,cnd_utils:get_value([<<"last_name">>],JS)
                                                    ,cnd_utils:get_value([<<"email">>],JS)
@@ -359,7 +361,7 @@ get_users(Domain,Start,Ids) ->
                                         end,
                               case Manager of
                                   [] -> 
-                                      case crmflow:get_user_by_id(Domain,ID) of
+                                      case cnd_utils:get_user_by_id(Domain,ID) of
                                           {<<"-1">>,<<"no_user">>} ->
                                               Jobj = #drivers{id = ID
                                                              ,type = <<"user">>
@@ -378,6 +380,7 @@ get_users(Domain,Start,Ids) ->
                                                              ,token = <<>>
                                                              ,expire = <<>>
                                                              ,username = <<>>
+                                                             ,passwd = <<>>
                                                              ,parameters = {[
                                                                                           {<<"show_notice">>, 1},
                                                                                           {<<"c2call_reverse">>, 0},
@@ -392,6 +395,7 @@ get_users(Domain,Start,Ids) ->
                                                        ,{#drivers.email, Email}
                                                        ,{#drivers.name, Name}
                                                        ,{#drivers.username, <<>>}
+                                                       ,{#drivers.passwd, <<>>}
                                                        ,{#drivers.last_name, Last_Name}
                                                        ,{#drivers.work_company, Work_Company}
                                                        ,{#drivers.work_position, Work_Position}
@@ -445,7 +449,7 @@ get_users(Domain,Start,Ids) ->
                                                                                      ,Office_Name)
                                               end
                                       end;
-                                  [Token,Expire,M_Phone,Mobile,Username,NameM,Last_NameM,EmailM,Office_NameM,Parameters] ->
+                                  [Token,Expire,M_Phone,Mobile,Username,Passwd,NameM,Last_NameM,EmailM,Office_NameM,Parameters] ->
                                       Name1 = case Name of
                                                   <<>> -> NameM;
                                                   _ -> Name
@@ -466,7 +470,7 @@ get_users(Domain,Start,Ids) ->
                                                          true -> Mobile;
                                                          _ -> Req_Phone_Mobile
                                                      end,
-                                      case crmflow:get_user_by_id(Domain,ID) of
+                                      case cnd_utils:get_user_by_id(Domain,ID) of
                                           {<<"-1">>,<<"no_user">>} ->
                                               Record = #drivers{id = ID
                                                                ,type = <<"user">>
@@ -486,6 +490,7 @@ get_users(Domain,Start,Ids) ->
                                                                ,token = Token
                                                                ,expire = Expire
                                                                ,username = Username
+                                                               ,passwd = Passwd
                                                                ,parameters = Parameters
                                                                },
                                               ets:insert_new(z_convert:to_atom(Domain), Record);
@@ -506,6 +511,8 @@ get_users(Domain,Start,Ids) ->
                                                        ,{#drivers.phone, M_Phone}
                                                        ,{#drivers.token, Token}
                                                        ,{#drivers.expire, Expire}
+                                                       ,{#drivers.username, Username}
+                                                       ,{#drivers.passwd, Passwd}
                                                        ,{#drivers.parameters, Parameters}
                                                        ],
                                                ets:update_element(z_convert:to_atom(Domain), ID, Props)
@@ -579,7 +586,7 @@ get_users(Domain,Start,Ids) ->
                                       end
                               end,
                               lists:delete(ID,Acc);
-                                  false -> case crmflow:get_user_by_id(Domain,ID) of
+                                  false -> case cnd_utils:get_user_by_id(Domain,ID) of
                                                {<<"-1">>,<<"no_user">>} -> ok;
                                                _ ->
                                                    ets:delete(z_convert:to_atom(Domain), ID),
@@ -1179,7 +1186,7 @@ add_client(Domain,[From,To,Direction,Line_Name,Source]) ->
                   <<"Inbound">> -> 
                       [_,_,_,Assign1] = get_searchCrmClientId(Domain,From),
                       Assign = case Assign1 of
-                                   <<>> -> {User,_} = crmflow:get_user_by_phone(Domain,cnd_utils:get_value(<<"def_number">>,Param)),
+                                   <<>> -> {User,_} = cnd_utils:get_user_by_phone(Domain,cnd_utils:get_value(<<"def_number">>,Param)),
                                            case User of
                                                <<"-1">> -> <<"1">>;
                                                _ -> User
@@ -1199,9 +1206,9 @@ add_client(Domain,[From,To,Direction,Line_Name,Source]) ->
                         {<<"params">>, {[{<<"REGISTER_SONET_EVENT">>, <<"N">>}]}}]};
                   _ when Direction == <<"Outbound">> orelse Direction == <<"C2Call">> -> 
                                                 % User_Id = get_searchCrmEntities(Domain,To),
-                      {Assign1,_} = crmflow:get_user_by_phone(Domain,From),
+                      {Assign1,_} = cnd_utils:get_user_by_phone(Domain,From),
                       Assign = case Assign1 of
-                                   <<"-1">> -> {User,_} = crmflow:get_user_by_phone(Domain,cnd_utils:get_value(<<"def_number">>,Param)),
+                                   <<"-1">> -> {User,_} = cnd_utils:get_user_by_phone(Domain,cnd_utils:get_value(<<"def_number">>,Param)),
                                                case User of
                                                    <<"-1">> -> <<"1">>;
                                                    _ -> User
@@ -1219,7 +1226,7 @@ add_client(Domain,[From,To,Direction,Line_Name,Source]) ->
                                 {<<"PHONE">>,[{[{<<"VALUE">>, To}, {<<"VALUE_TYPE">>, <<"WORK">>}]}]}]}
                              },
                              {<<"params">>, {[{<<"REGISTER_SONET_EVENT">>, <<"N">>}]}}]},
-                      {User_Id,_} = crmflow:get_user_by_phone(Domain,From),
+                      {User_Id,_} = cnd_utils:get_user_by_phone(Domain,From),
                       case User_Id of
                           <<"-1">> -> DB;
                           _ -> cnd_utils:set_value([<<"fields">>,<<"ASSIGNED_BY_ID">>],User_Id,DB)
@@ -1257,7 +1264,7 @@ add_lead(Domain,[From,_To,Direction,Line_Name,_Line,Source,Client_Id,Client_Type
                 _ -> <<>>
             end,
     Assign = case Assign1 of
-                 <<>> -> {User,_} = crmflow:get_user_by_phone(Domain,cnd_utils:get_value(<<"def_number">>,Param)),
+                 <<>> -> {User,_} = cnd_utils:get_user_by_phone(Domain,cnd_utils:get_value(<<"def_number">>,Param)),
                          case User of
                              <<"-1">> -> <<"1">>;
                              _ -> User
@@ -2110,16 +2117,16 @@ make_originate_call(Data) ->
     [From_Id,User_Phone,User_Params] = case Event of
                                            <<"ONEXTERNALCALLBACKSTART">> ->
                                                case get_searchCrmEntities_phone(Domain,To) of
-                                                   <<>> -> {From_Id1,User_Params1} = crmflow:get_user_by_phone(Domain,Callfromsite_number),
+                                                   <<>> -> {From_Id1,User_Params1} = cnd_utils:get_user_by_phone(Domain,Callfromsite_number),
                                                            [From_Id1,Callfromsite_number,User_Params1];
-                                                   User_Phone1 -> {From_Id1,User_Params1} = crmflow:get_user_by_phone(Domain,User_Phone1),
+                                                   User_Phone1 -> {From_Id1,User_Params1} = cnd_utils:get_user_by_phone(Domain,User_Phone1),
                                                                   [From_Id1,User_Phone1,User_Params1]
                                                end;
                                            _ -> From_Id1 = case Event of
                                                                <<"ONEXTERNALCALLSTARTAUTO">> -> cnd_utils:get_value([<<"USER_ID">>],Data);
                                                                _ -> cnd_utils:get_value([<<"data[USER_ID]">>],Data)
                                                            end,
-                                                {User_Phone1,User_Params1} = crmflow:get_user_by_id(Domain,From_Id1),
+                                                {User_Phone1,User_Params1} = cnd_utils:get_user_by_id(Domain,From_Id1),
                                                 [From_Id1,User_Phone1,User_Params1]
                                        end,
     C2call_reverse = cnd_utils:get_value(<<"c2call_reverse">>,Param),
@@ -2128,7 +2135,7 @@ make_originate_call(Data) ->
                               [Params|_] -> cnd_utils:get_value(<<"c2call_reverse">>,Params);
                               _ -> 0
                           end,
-    case crmflow:get_user_by_id(Domain,From_Id) of
+    case cnd_utils:get_user_by_id(Domain,From_Id) of
         {<<"-1">>,_} -> ok;
         {From,_} ->
             [Owner_id,Owner_Type] = 

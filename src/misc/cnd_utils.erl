@@ -27,6 +27,9 @@
         ,get_managers_js/1
         ,get_manager_js/2
         ,get_manager_parameters_js/2
+        ,get_user_by_phone/2
+        ,get_user_by_id/2
+        ,get_user_by_username/2
         ]).
 
 -include_lib("crm_conductor.hrl").
@@ -431,14 +434,15 @@ get_manager_js(Domain,Id) ->
                               ,ip_internal_number = '$1'
                               ,phone_mobile = '$2'
                               ,username = '$3'
-                              ,token = '$4'
-                              ,expire = '$5'
-                              ,active = '$6'
-                              ,parameters = '$7'
-                              ,name = '$8'
-                              ,last_name = '$9'
-                              ,email = '$10'
-                              ,office_name = '$11'
+                              ,passwd = '$4'
+                              ,token = '$5'
+                              ,expire = '$6'
+                              ,active = '$7'
+                              ,parameters = '$8'
+                              ,name = '$9'
+                              ,last_name = '$10'
+                              ,email = '$11'
+                              ,office_name = '$12'
                               ,_='_'
                               },[],['$$']}],
             case ets:select(z_convert:to_atom(Domain),Match) of
@@ -448,6 +452,7 @@ get_manager_js(Domain,Id) ->
                         [Manager_Phone,
                          Mobile,
                          Username,
+                         Passwd,
                          Token,
                          Expire,
                          Active,
@@ -463,6 +468,7 @@ get_manager_js(Domain,Id) ->
                                       {<<"manager_phone">>,Manager_Phone},
                                       {<<"mobile">>,Mobile},
                                       {<<"username">>,Username},
+                                      {<<"passwd">>,Passwd},
                                       {<<"token">>,Token},
                                       {<<"expire">>,Expire},
                                       {<<"name">>,Name},
@@ -498,6 +504,7 @@ get_manager_sql(Domain,Id) ->
     Managers = sql:sql(get,<<"managers">>,"manager_phone,
                                 mobile,
                        username,
+                       passwd,
                        token,
                        expire,
                        active,
@@ -513,6 +520,7 @@ get_manager_sql(Domain,Id) ->
                                [Manager_Phone,
                                 Mobile,
                                 Username,
+                                Passwd,
                                 Token,
                                 Expire,
                                 Active,
@@ -526,6 +534,7 @@ get_manager_sql(Domain,Id) ->
                                     {<<"manager_phone">>,Manager_Phone},
                                     {<<"mobile">>,Mobile},
                                     {<<"username">>,Username},
+                                    {<<"passwd">>,Passwd},
                                     {<<"token">>,Token},
                                     {<<"expire">>,Expire},
                                     {<<"name">>,Name},
@@ -557,14 +566,15 @@ get_managers_js(Domain) ->
                               ,ip_internal_number = '$2'
                               ,phone_mobile = '$3'
                               ,username = '$4'
-                              ,token = '$5'
-                              ,expire = '$6'
-                              ,active = '$7'
-                              ,parameters = '$8'
-                              ,name = '$9'
-                              ,last_name = '$10'
-                              ,email = '$11'
-                              ,office_name = '$12'
+                              ,passwd = '$5'
+                              ,token = '$6'
+                              ,expire = '$7'
+                              ,active = '$8'
+                              ,parameters = '$9'
+                              ,name = '$10'
+                              ,last_name = '$11'
+                              ,email = '$12'
+                              ,office_name = '$13'
                               ,_='_'
                               },[],['$$']}],
             case ets:select(z_convert:to_atom(Domain),Match) of
@@ -575,6 +585,7 @@ get_managers_js(Domain) ->
                          Manager_Phone,
                          Mobile,
                          Username,
+                         Passwd,
                          Token,
                          Expire,
                          Active,
@@ -590,6 +601,7 @@ get_managers_js(Domain) ->
                                       {<<"manager_phone">>,Manager_Phone},
                                       {<<"mobile">>,Mobile},
                                       {<<"username">>,Username},
+                                      {<<"passwd">>,Passwd},
                                       {<<"token">>,Token},
                                       {<<"expire">>,Expire},
                                       {<<"name">>,Name},
@@ -631,6 +643,7 @@ get_managers_sql(Domain) ->
                                 manager_phone,
                        mobile,
                        username,
+                       passwd,
                        token,
                        expire,
                        active,
@@ -647,6 +660,7 @@ get_managers_sql(Domain) ->
                                 Manager_Phone,
                                 Mobile,
                                 Username,
+                                Passwd,
                                 Token,
                                 Expire,
                                 Active,
@@ -658,8 +672,10 @@ get_managers_sql(Domain) ->
                                {[{Manager_Id,
                                   {[{<<"active">>,Active},
                                     {<<"manager_phone">>,Manager_Phone},
+                                    {<<"manager_phone">>,Manager_Phone},
                                     {<<"mobile">>,Mobile},
                                     {<<"username">>,Username},
+                                    {<<"passwd">>,Passwd},
                                     {<<"token">>,Token},
                                     {<<"expire">>,Expire},
                                     {<<"name">>,Name},
@@ -672,4 +688,115 @@ get_managers_sql(Domain) ->
                                 ]
                                }
                        end, Managers)
+    end.
+
+-spec get_user_by_phone(any(), any()) -> any().
+get_user_by_phone(Domain,Phone1) ->
+    Param = get_client_parameters(Domain),
+    Phone = z_convert:to_binary(Phone1),
+    Match_User = [{#drivers{ip_internal_number = '$99'
+                            ,type = <<"user">>
+                            ,phone = '$98'
+                            ,phone_mobile = '$97'
+                            ,id = '$1'
+                            ,parameters = '$2'
+                            ,active = '$3'
+                            ,email = '$4'
+                            ,name = '$5'
+                            ,last_name = '$6'
+                            ,_='_'
+                            }
+                  ,[{'or',{'==','$99',Phone},{'==','$98',Phone},{'==','$97',Phone}}]
+                  ,['$$']}],
+    case cnd_utils:get_value(<<"debug">>,Param) of
+        1 -> lager:info("~p~n\t~p~n\t~p~n\t~p",[<<"get_user_by_phone">>,Phone1,Match_User,ets:select(z_convert:to_atom(Domain),Match_User)]);
+        _ -> ok
+    end,
+    New_User = lists:map(fun(X) ->
+                    case X of
+                        null -> <<>>;
+                        _ -> X
+                    end
+                end, ets:select(z_convert:to_atom(Domain),Match_User)),
+    case New_User of
+        [] -> {<<"-1">>,<<"no_user">>};
+        [[Id|Tail]] -> {Id,Tail};
+        _ -> {<<"-1">>,<<"no_user">>}
+    end.
+
+-spec get_user_by_id(any(), any()) -> any().
+get_user_by_id(Domain,Id) ->
+    Param = get_client_parameters(Domain),
+    case cnd_utils:get_value(<<"debug">>,Param) of
+        1 -> lager:info("~p  ~p ",[<<"get_user_by_id">>,Id]);
+        _ -> ok
+    end,
+    Match_User = [{#drivers{id = z_convert:to_binary(Id)
+                            ,type = <<"user">>
+                            ,ip_internal_number = '$1'
+                            ,parameters = '$2'
+                            ,active = '$3'
+                            ,email = '$4'
+                            ,name = '$5'
+                            ,last_name = '$6'
+                            ,phone_mobile = '$7'
+                            ,_='_'
+                            }
+                  ,[]
+                  ,['$$']}],
+    New_User = lists:map(fun(X) ->
+                    case X of
+                        null -> <<>>;
+                        _ -> X
+                    end
+                end, ets:select(z_convert:to_atom(Domain),Match_User)),
+    case New_User of
+        [] -> {<<"-1">>,<<"no_user">>};
+        [[null|Tail]] -> {<<"-1">>,Tail};
+        [[Phone|Tail]] -> {Phone,Tail};
+        _ -> {<<"-1">>,<<"no_user">>}
+    end.
+
+-spec get_user_by_username(any(), any()) -> any().
+get_user_by_username(Domain,Username) ->
+    Param = get_client_parameters(Domain),
+    Match_User = [{#drivers{username = Username
+                            ,type = <<"user">>
+                            ,id = '$1'
+                            ,parameters = '$2'
+                            ,active = '$3'
+                            ,email = '$4'
+                            ,name = '$5'
+                            ,last_name = '$6'
+                            ,passwd = '$7'
+                            ,token = '$8'
+                            ,expire = '$9'
+                            ,_='_'
+                            }
+                %  ,[{'or',{'==','$99',Phone},{'==','$98',Phone},{'==','$97',Phone}}]
+                  ,[]
+                  ,['$$']}],
+    case cnd_utils:get_value(<<"debug">>,Param) of
+        1 -> lager:info("~p~n\t~p~n\t~p~n\t~p",[<<"get_user_by_username">>,Username,Match_User,ets:select(z_convert:to_atom(Domain),Match_User)]);
+        _ -> ok
+    end,
+    New_User = lists:map(fun(X) ->
+                    case X of
+                        null -> <<>>;
+                        _ -> X
+                    end
+                end, ets:select(z_convert:to_atom(Domain),Match_User)),
+    case New_User of
+        [] -> {<<"-1">>,<<"no_user">>};
+        [[Id|Tail]] -> [Parameters,Active,Email,Name,Last_Name,Passwd,Token,Expire] = Tail,
+                        {Id,
+                            {[{<<"parameters">>,Parameters},
+                              {<<"active">>,Active},
+                              {<<"email">>,Email},
+                              {<<"name">>,Name},
+                              {<<"last_name">>,Last_Name},
+                              {<<"passwd">>,Passwd},
+                              {<<"token">>,Token},
+                              {<<"expire">>,Expire}]}};
+        _ -> {<<"-1">>,<<"no_user">>}
     end.

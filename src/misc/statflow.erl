@@ -578,8 +578,11 @@ answer(Server,UniqueId,Count) ->
     case LinkedId of
         <<>> -> ok;
         _ -> timer:sleep(2000),
-             Props_HUSource = [{#calls.hangupsource, <<>>}],
-             ets:update_element(calls, LinkedId, Props_HUSource)
+            Props_HUSource = [{#calls.hangupsource, <<>>}],
+            case ?SERVER_TYPE_FILE of
+                <<"statflow">> -> ets:update_element(calls, LinkedId, Props_HUSource);
+                _ -> ok
+            end
     end.
 
 -spec destroy(any(), any()) -> any().
@@ -629,7 +632,10 @@ destroy(Server,UniqueId) ->
                      {with_name,With_Name}
                     ]}
                   ]),
-            ets:delete(calls, UniqueId)
+            case ?SERVER_TYPE_FILE of
+                <<"statflow">> -> ets:delete(calls, UniqueId);
+                _ -> ok
+            end
     end.
 
 -spec call_destroy_no_answer(any(), any()) -> any().
@@ -753,7 +759,10 @@ call_destroy(Server,UniqueId,Count) ->
                    }],
     LinkedId = UniqueId,
     case ets:select(calls,CallsSpec_U) of
-        [] -> ets:delete(calls, UniqueId);
+        [] -> case ?SERVER_TYPE_FILE of
+                  <<"statflow">> -> ets:delete(calls, UniqueId);
+                  _ -> ok
+              end;
         [[_Start,
           _EndTime,Cause1,
           Cause_Txt1,
@@ -809,7 +818,12 @@ call_destroy(Server,UniqueId,Count) ->
                      {to,To},
                      {with,With},
                      {with_name,With_Name}]}]),
-            timer:sleep(5000), ets:delete(calls, UniqueId)
+            case ?SERVER_TYPE_FILE of
+                <<"statflow">> -> 
+                    timer:sleep(5000),
+                    ets:delete(calls, UniqueId);
+                _ -> ok
+            end
     end.
 
 -spec make_same_call(any(), any(), any()) -> any().
@@ -989,7 +1003,10 @@ servers(Ip,Domain,Driver) ->
                       true -> ok;
                       false ->
                           Props = [{#servers.domain, Domain},{#servers.driver, Driver}],
-                          ets:update_element(servers, Ip, Props)
+                          case ?SERVER_TYPE_FILE of
+                              <<"statflow">> -> ets:update_element(servers, Ip, Props);
+                              _ -> ok
+                          end
                   end
     end.
 

@@ -115,7 +115,7 @@ user_update_phone(Domain,[Id,Phone,Mobile]) -> % Переделать под UON
         1 -> lager:info("~p ~p",[<<"user_update_phone">>,[Id,Phone,Mobile]]);
         _ -> ok
     end,
-    {Old_Phone,[_,_,_,_,_,Old_Mobile]} = crmflow:get_user_by_id(Domain,Id),
+    {Old_Phone,[_,_,_,_,_,Old_Mobile]} = cnd_utils:get_user_by_id(Domain,Id),
     Phone_Link = case Phone =/= Old_Phone
                      andalso Phone =/= 'NULL'
                      andalso Phone =/= null
@@ -220,7 +220,7 @@ get_users(Domain,Ids) ->
                                                          end,
                                                case Manager of
                                                    [] ->
-                                                       case crmflow:get_user_by_id(Domain,cnd_utils:get_value([<<"u_id">>],X)) of
+                                                       case cnd_utils:get_user_by_id(Domain,cnd_utils:get_value([<<"u_id">>],X)) of
                                                            {<<"-1">>,<<"no_user">>} ->
                                                                Record = #drivers{id = z_convert:to_binary(cnd_utils:get_value([<<"u_id">>],X))
                                                                                 ,type = <<"user">>
@@ -316,7 +316,7 @@ get_users(Domain,Ids) ->
                                                                                                          <<>> -> Office_NameM;
                                                                                                          _ -> Office_Name
                                                                                                      end,
-                                                                                      case crmflow:get_user_by_id(Domain,cnd_utils:get_value([<<"u_id">>],X)) of
+                                                                                      case cnd_utils:get_user_by_id(Domain,cnd_utils:get_value([<<"u_id">>],X)) of
                                                                                           {<<"-1">>,<<"no_user">>} ->
                                                                                               Record = #drivers{id = z_convert:to_binary(cnd_utils:get_value([<<"u_id">>],X))
                                                                                                                ,type = <<"user">>
@@ -423,7 +423,7 @@ get_users(Domain,Ids) ->
                                                                               end,
                                                                                lists:delete(cnd_utils:get_value([<<"u_id">>],X),Acc);
                                                                                    false ->
-                                                                                      case crmflow:get_user_by_id(Domain,cnd_utils:get_value([<<"u_id">>],X)) of
+                                                                                      case cnd_utils:get_user_by_id(Domain,cnd_utils:get_value([<<"u_id">>],X)) of
                                                                                           {<<"-1">>,<<"no_user">>} -> ok;
                                                                                           _ ->
                                                                                               ets:delete(z_convert:to_atom(Domain), cnd_utils:get_value([<<"u_id">>],X)),
@@ -923,7 +923,7 @@ get_searchCrmEntities_phone(Domain,Phone) ->
     case cnd_utils:get_value([<<"users">>],jiffy:decode(Answer1)) of
         [Answer|_] -> 
             Id = cnd_utils:get_value(<<"manager_id">>,Answer),
-            {User,_} = crmflow:get_user_by_id(Domain,Id),
+            {User,_} = cnd_utils:get_user_by_id(Domain,Id),
             User;
         [] -> <<>>
     end.
@@ -1166,7 +1166,7 @@ make_originate_call(Data) ->
     _Access_Token = get_access_token(Domain),
     [[Sip_Type]] = sql:sql(get,<<"clients">>,"sip_driver",
                            "domain = \"" ++ z_convert:to_list(Domain) ++ "\""),
-    case crmflow:get_user_by_id(Domain,From_Id) of
+    case cnd_utils:get_user_by_id(Domain,From_Id) of
         {<<"-1">>,_} -> ok;
         {From,User_Params} ->
             C2Call_Reverse_User = case User_Params of
@@ -1203,7 +1203,7 @@ make_originate_call(Data) ->
                                                            ++ z_convert:to_list(Domain) ++ "\""),
                     case cnd_utils:get_value(<<"debug">>,Param) of
                         1 -> lager:info("Make Call: ~p ~p ~p ~p ~p ~p",
-                                        [To,From,Domain,From_Id,crmflow:get_user_by_id(Domain,From_Id),
+                                        [To,From,Domain,From_Id,cnd_utils:get_user_by_id(Domain,From_Id),
                                          <<(z_convert:to_binary(Prefix))/binary, To/binary>>]);
                         _ -> ok
                     end,

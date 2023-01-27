@@ -16,7 +16,11 @@
 
 -spec init(any(), any()) -> any().
 init(Req, _Opts) ->
-    [S,A,N] = binary:split(maps:get(qs, Req),<<"&">>,[global]),
+    [S,A,N,T] =
+        case binary:split(maps:get(qs, Req),<<"&">>,[global]) of
+            [S1,A1,N1] -> [S1,A1,N1,<<"type=crm">>];
+            [S1,A1,N1,T1] -> [S1,A1,N1,T1]
+        end,
     Header = maps:get(headers, Req),
     Origin = case maps:get(<<"origin">>, Header) of
                  <<>> -> <<"null">>;
@@ -35,11 +39,7 @@ init(Req, _Opts) ->
     [<<"server">>,Domain] = binary:split(S,<<"=">>),
     [<<"authtoken">>,AuthToken] = binary:split(A,<<"=">>),
     [<<"number">>,Number] = binary:split(N,<<"=">>),
-                                                %   Client = sql:sql(get,<<"clients">>,"ws_authtoken,pbx_server","enabled=1 and (domain = \""
-                                                %                    ++ binary:bin_to_list(Domain)
-                                                %                    ++ "\" or domain = \""
-                                                %                    ++ binary:bin_to_list(Origin) ++ "\")"),
-                                                %   %                 lager:info("WS Incomming: ~p ~p ~p",[Client, <<S/binary, "_", Number/binary>>,AuthToken]),
+    [<<"type">>,Type] = binary:split(T,<<"=">>),
     Client =
         case os:getenv("KAZOO_NODE") of
             'false' ->
@@ -62,21 +62,75 @@ init(Req, _Opts) ->
     case Client of
         [[AuthTokenFile, Server]] -> 
             case AuthTokenFile == AuthToken of
-                true -> {cowboy_websocket, Req, <<Server/binary, "_", Number/binary>>, #{idle_timeout => 600000}};
-                false -> {ok, Req, <<"no_auth">>} 
+                true -> {cowboy_websocket, Req, <<Domain/binary, "_", Server/binary, "_", Number/binary, "_", Type/binary>>, #{idle_timeout => 600000}};
+                false -> case cnd_utils:get_user_by_username(Domain,Number) of
+                            {<<"-1">>,<<"no_user">>} -> {ok, Req, <<"no_user">>};
+                            {_,Js} -> Passwd = cnd_utils:get_value(<<"passwd">>,Js),
+                            lager:info("Auth: ~p ~p",[Js,AuthToken]),
+                                       case Passwd == AuthToken of
+                                            true -> {cowboy_websocket, Req,
+                                                        <<Domain/binary, "_",
+                                                          Server/binary, "_",
+                                                          Number/binary, "_",
+                                                          Type/binary>>, #{idle_timeout => 600000}};
+                                            false -> {ok, Req, <<"no_auth">>}
+                                        end;
+                            _ -> {ok, Req, <<"no_auth">>}
+                        end
             end;
         _ -> {ok, Req, <<"no_auth">>}
     end.
 
 -spec websocket_init(any()) -> any().
 websocket_init(State) ->
-    lager:info("Websocket Init: ~p",[State]),
-    case gproc:lookup_pids({'p', 'l', binary_to_atom(<<State/binary, "_handler">>, latin1)}) of
-        [] -> gproc:reg({'p', 'l', binary_to_atom(<<State/binary, "_handler">>, latin1)},State);
-        _ -> gproc:unreg({'p', 'l', binary_to_atom(<<State/binary, "_handler">>, latin1)}),
-             gproc:reg({'p', 'l', binary_to_atom(<<State/binary, "_handler">>, latin1)},State)
-    end,
-    {ok, State, hibernate}.
+    [Domain,Server,Number,Type] = binary:split(State, <<"_">>, [global]),
+    Token = cnd_utils:rand_hex_binary(32),
+    Expire = os:system_time() div 1000000000 + 86400,
+    case Type of
+        <<"crm">> -> 
+            gproc:reg({'p', 'l', binary_to_atom(<<Server/binary, "_",Number/binary, "_", Token/binary>>, latin1)},
+                                  {[{<<"domain">>,Domain},
+                                    {<<"server">>,Server},
+                                    {<<"type">>,<<"crm">>},
+                                    {<<"number">>,Number},
+                                    {<<"token">>,Token},
+                                    {<<"expire">>,Expire}]}),
+            lager:info("Websocket Init CRM: ~p",[[{'p', 'l', binary_to_atom(<<Server/binary, "_",Number/binary, "_", Token/binary>>, latin1)},
+                                  {[{<<"domain">>,Domain},
+                                    {<<"server">>,Server},
+                                    {<<"type">>,<<"crm">>},
+                                    {<<"number">>,Number},
+                                    {<<"token">>,Token},
+                                    {<<"expire">>,Expire}]}]]),
+    % gproc:select([{{'$99', '_', {[{<<"domain">>,Domain},{<<"server">>,Server},{<<"type">>,<<"crm">>},{<<"number">>,Number},{<<"token">>,'_'},{<<"expire">>,'$1'}]}}, [{'>', '$1',os:system_time() div 1000000000}], ['$99']}]),
+            {ok, State, hibernate};
+        <<"stat">> ->
+            case cnd_utils:get_user_by_username(Domain,Number) of
+                {<<"-1">>,<<"no_user">>} -> {ok, State, <<"no_user">>};
+                {Id,Js} -> lager:info("Init Stat: ~p",[Js]),
+                           gproc:reg({'p', 'l', binary_to_atom(<<Server/binary, "_",Number/binary, "_", Token/binary>>, latin1)},
+                                {[{<<"domain">>,Domain},
+                                 {<<"server">>,Server},
+                                 {<<"type">>,Type},
+                                 {<<"id">>,Id},
+                                 {<<"username">>,Number},
+                                 {<<"passwd">>,cnd_utils:get_value(<<"passwd">>,Js)},
+                                 {<<"token">>,Token},
+                                 {<<"expire">>,Expire},
+                                 {<<"parameters">>,cnd_utils:get_value(<<"parameters">>,Js)}]}),
+                            {ok, State, hibernate};
+    
+                _ -> {ok, State, <<"no_user">>}
+            end
+    end.
+    % gproc:select([{{'$99', '_', {[{<<"server">>,<<"1111.onnet.su">>},{<<"username">>,<<"megart">>},{<<"passwd">>,'$1'},{<<"token">>,'$2'},{<<"expire">>,'$3'},{<<"numbers">>,'$4'},{<<"queues">>,'$5'}]}}, [{'>', '$3',os:system_time() div 1000000000}], [['$99','$1','$2','$3','$4','$5']]}]),
+    
+  %  case gproc:lookup_pids({'p', 'l', binary_to_atom(<<State/binary, "_handler">>, latin1)}) of
+  %      [] -> gproc:reg({'p', 'l', binary_to_atom(<<State/binary, "_handler">>, latin1)},State);
+  %      _ -> gproc:unreg({'p', 'l', binary_to_atom(<<State/binary, "_handler">>, latin1)}),
+  %           gproc:reg({'p', 'l', binary_to_atom(<<State/binary, "_handler">>, latin1)},State)
+  %  end,
+  %  {ok, State, hibernate}.
 
 -spec terminate(any(), any(), any()) -> any().
 terminate(_Reason, _PartialReq, _State) -> 
@@ -123,40 +177,51 @@ send_to_ws_ringing(Domain,Number,Direction,To,From,With,Html1) ->
             Html2 = binary:replace(Html1, <<"<a href='/">>,<<"<a target='_blank' href='https://",
                                                              Domain/binary, "/">>,[global]),
             Html = binary:replace(Html2, <<"\n">>,<<>>,[global]),
-            Handler = binary_to_atom(<<Server/binary, "_", Number/binary, "_handler">>, latin1),
-            lager:info("Send From Ws_Server To Client: ~p ~p ~p ~p ~p ~p ~p ~p",[Domain,Number,Direction,To,From,With,gproc:lookup_pids({'p', 'l', Handler}),Handler]),
-            case gproc:lookup_pids({'p', 'l', Handler}) of
+            
+        %    Handler = binary_to_atom(<<Server/binary, "_", Number/binary, "_handler">>, latin1),
+            Handlers = 
+                gproc:select([{{'$99', '_', 
+                    {[{<<"domain">>,Domain},
+                      {<<"server">>,Server},
+                      {<<"type">>,<<"crm">>},
+                      {<<"number">>,Number},
+                      {<<"token">>,'_'},
+                      {<<"expire">>,'$1'}]}},
+                    [{'>', '$1',os:system_time() div 1000000000}], ['$99']}]),
+        %    case gproc:lookup_pids({'p', 'l', Handler}) of
+            case Handlers of
                 [] -> ok;
-                _ -> 
-                    case Direction of
-                        <<"Outbound">> ->
-                            Create_Outbound_Frame = {[{<<"action">>,<<"create_outbound">>},
-                                                      {<<"to">>, To},
-                                                      {<<"from">>, From},
-                                                      {<<"html">>,Html}]},
-                            gproc:send({p, l, Handler}, {text, jiffy:encode(Create_Outbound_Frame)});
-                        <<"Inbound">> ->
-                            Create_Inbound_Frame = {[{<<"action">>,<<"create_inbound">>},
-                                                     {<<"to">>, To},
-                                                     {<<"from">>, From},
-                                                     {<<"with_number">>, With},
-                                                     {<<"html">>,Html}]},
-                            gproc:send({p, l, Handler}, {text, jiffy:encode(Create_Inbound_Frame)});
-                        <<"Inbound_Redirect">> ->
-                            Create_Inbound_Redirect = {[{<<"action">>,<<"create_inbound_redirect">>},
+                _ -> lists:map(fun(Handler) ->
+                        case Direction of
+                            <<"Outbound">> ->
+                                Create_Outbound_Frame = {[{<<"action">>,<<"create_outbound">>},
                                                         {<<"to">>, To},
-                                                        {<<"from">>, From}, % Показывать при FollowMe
+                                                        {<<"from">>, From},
+                                                        {<<"html">>,Html}]},
+                                gproc:send(Handler, {text, jiffy:encode(Create_Outbound_Frame)});
+                            <<"Inbound">> ->
+                                Create_Inbound_Frame = {[{<<"action">>,<<"create_inbound">>},
+                                                        {<<"to">>, To},
+                                                        {<<"from">>, From},
                                                         {<<"with_number">>, With},
                                                         {<<"html">>,Html}]},
-                            gproc:send({p, l, Handler}, {text, jiffy:encode(Create_Inbound_Redirect)});
-                        <<"C2Call">> -> 
-                            Create_C2Call_Frame = {[{<<"action">>,<<"create_c2call">>},
-                                                    {<<"to">>, To},
-                                                    {<<"from">>, From},
-                                                    {<<"html">>,Html}]},
-                            gproc:send({p, l, Handler}, {text, jiffy:encode(Create_C2Call_Frame)});
-                        _ -> ok
-                    end
+                                gproc:send(Handler, {text, jiffy:encode(Create_Inbound_Frame)});
+                            <<"Inbound_Redirect">> ->
+                                Create_Inbound_Redirect = {[{<<"action">>,<<"create_inbound_redirect">>},
+                                                            {<<"to">>, To},
+                                                            {<<"from">>, From}, % Показывать при FollowMe
+                                                            {<<"with_number">>, With},
+                                                            {<<"html">>,Html}]},
+                                gproc:send(Handler, {text, jiffy:encode(Create_Inbound_Redirect)});
+                            <<"C2Call">> -> 
+                                Create_C2Call_Frame = {[{<<"action">>,<<"create_c2call">>},
+                                                        {<<"to">>, To},
+                                                        {<<"from">>, From},
+                                                        {<<"html">>,Html}]},
+                                gproc:send(Handler, {text, jiffy:encode(Create_C2Call_Frame)});
+                            _ -> ok
+                        end
+                    end, Handlers)
             end;
         _ -> ok
     end.
@@ -176,34 +241,43 @@ send_to_ws_destroy(Domain,Number,Direction,Who_Call) ->
         end,
     case Client of
         [[Server]] ->
-            Handler = binary_to_atom(<<Server/binary, "_", Number/binary, "_handler">>, latin1),
-            lager:info("Send 1 From Ws_Server To Driver: ~p ~p ~p ~p ~p ~p ~p",[Server,Handler,gproc:lookup_pids({'p', 'l', Handler}), Domain,Number,Direction,Who_Call]),
-            case gproc:lookup_pids({'p', 'l', Handler}) of
+          %  Handler = binary_to_atom(<<Server/binary, "_", Number/binary, "_handler">>, latin1),
+            Handlers = 
+                gproc:select([{{'$99', '_', 
+                    {[{<<"domain">>,Domain},
+                      {<<"server">>,Server},
+                      {<<"type">>,<<"crm">>},
+                      {<<"number">>,Number},
+                      {<<"token">>,'_'},
+                      {<<"expire">>,'$1'}]}},
+                    [{'>', '$1',os:system_time() div 1000000000}], ['$99']}]),
+            case Handlers of
                 [] -> ok;
-                _ -> 
-                    case Direction of
-                        <<"Outbound">> ->
-                            Dest_Outbound_Frame = {[{<<"action">>,<<"destroy_outbound">>},
-                                                    {<<"phone">>,Who_Call}]},
-                            gproc:send({p, l, Handler},  {text, jiffy:encode(Dest_Outbound_Frame)});
-                        <<"Inbound_Call">> ->
-                            Dest_Inbound_Frame = {[{<<"action">>,<<"destroy_call_inbound">>},
-                                                   {<<"phone">>,Who_Call}]},
-                            gproc:send({p, l, Handler},  {text, jiffy:encode(Dest_Inbound_Frame)});
-                        <<"Inbound">> ->
-                            Dest_Inbound_Frame = {[{<<"action">>,<<"destroy_inbound">>},
-                                                   {<<"phone">>,Who_Call}]},
-                            gproc:send({p, l, Handler},  {text, jiffy:encode(Dest_Inbound_Frame)});
-                        <<"Inbound_Redirect">> ->
+                _ -> lists:map(fun(Handler) ->
+                        case Direction of
+                            <<"Outbound">> ->
+                                Dest_Outbound_Frame = {[{<<"action">>,<<"destroy_outbound">>},
+                                                        {<<"phone">>,Who_Call}]},
+                                gproc:send({p, l, Handler},  {text, jiffy:encode(Dest_Outbound_Frame)});
+                            <<"Inbound_Call">> ->
+                                Dest_Inbound_Frame = {[{<<"action">>,<<"destroy_call_inbound">>},
+                                                        {<<"phone">>,Who_Call}]},
+                                gproc:send({p, l, Handler},  {text, jiffy:encode(Dest_Inbound_Frame)});
+                            <<"Inbound">> ->
+                                Dest_Inbound_Frame = {[{<<"action">>,<<"destroy_inbound">>},
+                                                        {<<"phone">>,Who_Call}]},
+                                gproc:send({p, l, Handler},  {text, jiffy:encode(Dest_Inbound_Frame)});
+                            <<"Inbound_Redirect">> ->
                             Dest_Red_Inbound_Frame = {[{<<"action">>,<<"destroy_redirect_inbound">>},
                                                        {<<"phone">>,Who_Call}]},
-                            gproc:send({p, l, Handler},  {text, jiffy:encode(Dest_Red_Inbound_Frame)});
-                        <<"C2Call">> ->
-                            Dest_C2Call_Frame = {[{<<"action">>,<<"destroy_c2call">>},
+                                gproc:send({p, l, Handler},  {text, jiffy:encode(Dest_Red_Inbound_Frame)});
+                            <<"C2Call">> ->
+                                Dest_C2Call_Frame = {[{<<"action">>,<<"destroy_c2call">>},
                                                   {<<"phone">>,Who_Call}]},
-                            gproc:send({p, l, Handler},  {text, jiffy:encode(Dest_C2Call_Frame)});
-                        _ -> ok
-                    end
+                                gproc:send({p, l, Handler},  {text, jiffy:encode(Dest_C2Call_Frame)});
+                            _ -> ok
+                        end
+                    end, Handlers)
             end;
         _ -> lager:info("No Server: ~p", [Domain])
     end.
@@ -211,13 +285,35 @@ send_to_ws_destroy(Domain,Number,Direction,Who_Call) ->
 -spec send_to_ws(any(), any(), any()) -> any().
 send_to_ws(Server,Do,Calls) ->
     lager:info("Send From Ws_Server To Client: ~p ~p ~p",[Server,Do,Calls]),
-                                                %Handler = binary_to_atom(<<Server/binary, "_", Number/binary, "_handler">>, latin1),
-    Handler = binary_to_atom(<<(z_convert:to_binary(Server))/binary, "_", "100", "_handler">>, latin1),
-    case gproc:lookup_pids({'p', 'l', Handler}) of
-        [] -> ok;
-        _  -> Create_Frame = {[{<<"action">>,z_convert:to_binary(Do)},
-                               {<<"calls">>,Calls}]},
-              gproc:send({p, l, Handler}, {text, jiffy:encode(Create_Frame)})
+    Match = [{#servers{ip = z_convert:to_binary(Server)
+                      ,domain = '$1'
+                      ,_='_'
+                      },[],['$$']}],
+    case ets:select(servers,Match) of
+        [] -> lager:info("No Server Found: ~p",[Match]);
+        [[Domain]] -> 
+            Param = cnd_utils:get_client_parameters(Domain),
+            case cnd_utils:get_value(<<"debug">>,Param) of
+                1 -> ok; %lager:info("Send From Ws_Server To Client: ~p ~p ~p",[Server,Do,Calls]);
+                _ -> ok
+            end,
+            Handlers = 
+                gproc:select([{{'$99', '_', 
+                    {[{<<"domain">>,Domain},
+                      {<<"server">>,Server},
+                      {<<"type">>,<<"crm">>},
+                      {<<"number">>,'_'},
+                      {<<"token">>,'_'},
+                      {<<"expire">>,'$1'}]}},
+                    [{'>', '$1',os:system_time() div 1000000000}], ['$99']}]),
+            case Handlers of
+                [] -> ok;
+                _  -> lists:map(fun(Handler) ->
+                        Create_Frame = {[{<<"action">>,z_convert:to_binary(Do)},
+                                         {<<"calls">>,Calls}]},
+                        gproc:send(Handler, {text, jiffy:encode(Create_Frame)})
+                    end,Handlers)
+            end
     end.
 
 -spec send_to_ws_stat(any(), any(), any()) -> any().
@@ -233,15 +329,30 @@ send_to_ws_stat(Server,Do,Calls) ->
             case cnd_utils:get_value(<<"debug">>,Param) of
                 1 -> ok; %lager:info("Send From Ws_Server To Client: ~p ~p ~p",[Server,Do,Calls]);
                 _ -> ok
+            end,
+            Handlers = gproc:select([{{'$99', '_', 
+                                        {[{<<"domain">>,Domain},
+                                         {<<"server">>,Server},
+                                         {<<"type">>,<<"stat">>},
+                                         {<<"id">>,'_'},
+                                         {<<"username">>,'_'},
+                                         {<<"passwd">>,'_'},
+                                         {<<"token">>,'_'},
+                                         {<<"expire">>,'$3'},
+                                         {<<"parameters">>,'$4'}]}},
+                                    [{'>', '$3',os:system_time() div 1000000000}], [['$99','$4']]}]),
+            case Handlers of
+                [] -> ok;
+                _  -> lists:map(fun(Js) ->
+                        [Handler,Parameters] = Js,
+                        Numbers = cnd_utils:get_value(<<"numbers">>,Parameters),
+                        Queues = cnd_utils:get_value(<<"queues">>,Parameters),
+                        lager:info("WS Send: Handler: ~p, Numbers: ~p, Queues: ~p~n~p",[Handler,Numbers,Queues,Handlers]),
+                        Create_Frame = {[{<<"action">>,z_convert:to_binary(Do)},
+                                         {<<"calls">>,Calls}]},
+                        gproc:send(Handler, {text, jiffy:encode(Create_Frame)})
+                    end, Handlers)
             end
-    end,
-                                                %Handler = binary_to_atom(<<Server/binary, "_", Number/binary, "_handler">>, latin1),
-    Handler = binary_to_atom(<<(z_convert:to_binary(Server))/binary, "_", "100", "_handler">>, latin1),
-    case gproc:lookup_pids({'p', 'l', Handler}) of
-        [] -> ok;
-        _  -> Create_Frame = {[{<<"action">>,z_convert:to_binary(Do)},
-                               {<<"calls">>,Calls}]},
-              gproc:send({p, l, Handler}, {text, jiffy:encode(Create_Frame)})
     end.
 
 -spec send_to_driver(any(), any(), any()) -> any().
