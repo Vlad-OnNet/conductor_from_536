@@ -9,6 +9,8 @@ init(Req, _Opts) ->
     Cow_Req = cowboy_req:read_body(Req),
     QS = maps:get(qs, Req),
     {ok,Body,_} = Cow_Req,
+    lager:info("Post QS: ~p ~p",[<<"init">>,QS]),
+    lager:info("Post Body: ~p ~p",[<<"init">>,Body]),
     Data_Body = case Body of
                     <<>> -> <<>>;
                     _ ->  case length(binary:split(Body,<<"&">>,[global])) > 1 of
@@ -16,7 +18,11 @@ init(Req, _Opts) ->
                                                  binary:split(binary:replace(binary:replace(Body,<<"%5B">>,<<"[">>,[global]),
                                                                              <<"%5D">>,<<"]">>,[global]),
                                                               <<"&">>,[global]))};
-                              false -> jiffy:decode(Body)
+                              false -> Body_JS = jiffy:decode(Body),
+                                       case cnd_utils:get_value(<<"data">>,Body_JS) of
+                                            undefined -> Body_JS;
+                                            Data_JS -> Data_JS
+                                       end
                           end
                 end,
     Data_QS = case QS of
