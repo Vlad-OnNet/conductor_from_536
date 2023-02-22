@@ -75,10 +75,10 @@ user_update_phone(Domain,Id,Phone,Mobile) ->
 -spec get_offices(any(), any()) -> any().
 get_offices(Domain,local) ->
     Param = cnd_utils:get_client_parameters(Domain),
-    case cnd_utils:get_value(<<"debug">>,Param) of
-        1 -> lager:info("~p  ~p ",[<<"get_offices">>,local]);
-        _ -> ok
-    end,
+%    case cnd_utils:get_value(<<"debug">>,Param) of
+%        1 -> lager:info("~p  ~p ",[<<"get_offices">>,local]);
+%        _ -> ok
+%    end,
     Match = [{#drivers{type = <<"offices">>
                       ,offices = '$1'
                       ,_='_'
@@ -108,10 +108,10 @@ get_source_id_by_domain(Domain,<<"CALL">>,<<"Звонок"/utf8>>) ->
 -spec get_office(any(), any()) -> any().
 get_office(Domain,Id) ->
     Param = cnd_utils:get_client_parameters(Domain),
-    case cnd_utils:get_value(<<"debug">>,Param) of
-        1 -> lager:info("~p  ~p ",[<<"get_office">>,Id]);
-        _ -> ok
-    end,
+%    case cnd_utils:get_value(<<"debug">>,Param) of
+%        1 -> lager:info("~p  ~p ",[<<"get_office">>,Id]);
+%        _ -> ok
+%    end,
     Offices = get_offices(Domain,local),
     Filter = lists:filter(fun(X) ->
                                   {[{<<"id">>,Id_Local},{<<"name">>,_}]} = X,
@@ -247,12 +247,12 @@ create_call(Domain,UniqueId) ->
                                         end,
             case Status1 of
                                                 %  ok -> Asign_New = get_searchCrmEntities_phone(Domain,To),
-                ok -> Asign_New = get_searchCrmEntities_phone(Domain,From),
+                ok -> Asign_New = get_searchCrmEntities_id(Domain,From),
                       Create_Client = cnd_utils:get_value(<<"create_client">>,Param),
                       [Status2,Client2] = case Asign_New of
-                                              <<>> when Create_Client == 1 -> send_to_driver(Domain,'add_client',
+                                              _ when Create_Client == 1 -> send_to_driver(Domain,'add_client',
                                                                                              [From,To,Direction,Line_Name,Source]);
-                                              <<>> when Create_Client =/= 1 -> [ok,<<>>];
+                                              _ when Create_Client =/= 1 -> [ok,<<>>];
                                               _ -> [ok,ok]
                                           end,
                       Client_New = case Client2 of
@@ -263,6 +263,7 @@ create_call(Domain,UniqueId) ->
                       Props_Calls1 = [{#calls.crmcreate, Answer1},
                                       {#calls.crmcreatetype, Type},
                                       {#calls.crmclientid, Client_New},
+                                      {#calls.crmclient_name, From},
                                       {#calls.crmclienttype, <<"CONTACT">>},
                                       {#calls.crmasign, Asign_New},
                                       {#calls.with_name, cnd_utils:check_binary_utf(Line_Name)},
@@ -288,15 +289,18 @@ create_call(Domain,UniqueId) ->
                                end,
             case Status2 of
                 ok -> 
+                    Asign_New = get_searchCrmEntities_id(Domain,From),
                     case get_searchCrmClientId(Domain,Check_Number) of
                         [<<>>,<<>>,<<>>,<<>>] -> Props_Calls = [{#calls.crmclientid, Answer},
                                                                 {#calls.crmclienttype, <<"Contact">>},
+                                                                {#calls.crmasign, Asign_New},
                                                                 {#calls.newclient,<<"1">>}],
                                                  ets:update_element(calls, UniqueId, Props_Calls);
-                        [Client_Id,Id_Type,Client_Name,_] ->
+                        [Client_Id,Id_Type,Client_Name,Asign] ->
                             Props_Calls = [{#calls.crmclientid, Client_Id},
                                            {#calls.crmclienttype, Id_Type},
                                            {#calls.crmclient_name, Client_Name},
+                                           {#calls.crmasign, Asign},
                                            {#calls.with_name, cnd_utils:check_binary_utf(Line_Name)},
                                            {#calls.source_id, Source_Id},
                                            {#calls.source, Source},
@@ -792,7 +796,7 @@ ringing(Domain,UniqueId,Acc) ->
                                                         (z_convert:to_binary(CrmCreateType))/binary, "</a><br />
                                      <a href='https://"/utf8, Domain/binary, "/request_add.php'>Создать Заявку</a>"/utf8>>;
                                                 % /crm/lead/details/0/?contact_id=22
-                            <<>> when Driver == <<"bitrix24">> -> 
+                        <<>> when Driver == <<"bitrix24">> -> 
                                                               [TypeDo,TypeDo_Name] = case bitrix24:get_crm_mode(Domain) of
                                                                                          1 -> [<<"lead">>,<<"Лид"/utf8>>];
                                                                                          2 -> [<<"deal">>,<<"Сделку"/utf8>>];
@@ -800,7 +804,7 @@ ringing(Domain,UniqueId,Acc) ->
                                                                                      end,
                                                               <<"<a href='https://"/utf8, Domain/binary, "/crm/", TypeDo/binary, "/details/0/?contact_id="/utf8,
                                                                 (z_convert:to_binary(CrmClientId))/binary, "'>Создать "/utf8, TypeDo_Name/binary, "</a>">>;
-                                                        _ when Driver == <<"bitrix24">> -> <<"<a href='https://"/utf8, Domain/binary, "/crm/",
+                        _ when Driver == <<"bitrix24">> -> <<"<a href='https://"/utf8, Domain/binary, "/crm/",
                                                                                              (z_convert:to_binary(CrmCreateType))/binary, "/details/"/utf8,
                                                                                              (z_convert:to_binary(CrmCreateId))/binary, "'>"/utf8,
                                                                                              (z_convert:to_binary(CrmCreateType))/binary, "</a>">>;
@@ -811,9 +815,9 @@ ringing(Domain,UniqueId,Acc) ->
                                                         case CrmClientId of
                                                             <<>> when Acc < 5 andalso Create_Client == 1 -> timer:sleep(400),
                                                                                                             ringing(Domain,UniqueId,Acc + 1);
-                                                            <<>> when Acc >= 10 andalso Acc < 15  andalso Create_Client == 1 -> timer:sleep(400),
+                        <<>> when Acc >= 10 andalso Acc < 15  andalso Create_Client == 1 -> timer:sleep(400),
                                                                                                                                 ringing(Domain,UniqueId,Acc + 1);
-                                                            _ when Direction =/= <<"Internal">> andalso User =/= <<"-1">> ->
+                        _ when Direction =/= <<"Internal">> andalso User =/= <<"-1">> ->
                                                                 case Driver of %%Исправить, поменять тексты на правильные для драйверов!!!
                                                                     <<"uon">> when Acc < 10 -> ws_server_handler:send_to_ws_ringing(Domain,Internal,Direction,To,From,With,Text);
                                                                     _ when Acc < 10 -> ws_server_handler:send_to_ws_ringing(Domain,Internal,Direction,To,From,With,Text);
@@ -834,13 +838,13 @@ ringing(Domain,UniqueId,Acc) ->
                                                                                                                    User,
                                                                                                                    Text]),
                                                                 WhoRing_New = case WhoRing of
-                                                                                  <<>> -> [Internal];
-                                                                                  [] -> [Internal];
-                                                                                  WR when is_list(WR) -> case lists:member(Internal,WR) of
+                                                                                  <<>> -> [{Internal,cnd_utils:get_value(<<"CALL_ID">>,Answer)}];
+                                                                                  [] -> [{Internal,cnd_utils:get_value(<<"CALL_ID">>,Answer)}];
+                                                                                  WR when is_list(WR) -> case lists:keymember(Internal,1,WR) of
                                                                                                              true -> WR;
                                                                                                              false -> lists:append(WR,[Internal])
                                                                                                          end;
-                                                                                  _ -> [Internal]
+                                                                                  _ -> [{Internal,cnd_utils:get_value(<<"CALL_ID">>,Answer)}]
                                                                               end,
                                                                 case Status of
                                                                     ok -> Props_Calls1 = [{#calls.crmcallid, cnd_utils:get_value(<<"CALL_ID">>,Answer)},
@@ -863,16 +867,16 @@ ringing(Domain,UniqueId,Acc) ->
                                                                          Props_Calls1 = [{#calls.with_name,With_Name},{#calls.who_ring,WhoRing_New}],
                                                                          ets:update_element(calls, LinkedId, Props_Calls1)
                                                                 end;
-                                                            _ when Direction =/= <<"Internal">> andalso User == <<"-1">> ->
+                        _ when Direction =/= <<"Internal">> andalso User == <<"-1">> ->
                                                                 Props_Calls1 = [{#calls.with_name,With_Name}],
                                                                 ets:update_element(calls, UniqueId, Props_Calls1);
                                                             _ -> <<"Internal">>
                                                         end;
-                                                        _ -> case cnd_utils:get_value(<<"debug">>,Param) of
+                        _ -> case cnd_utils:get_value(<<"debug">>,Param) of
                                                                  1 -> lager:info("Ringing ETS error: ~p ~p",[<<"ringing">>,[UniqueId,Acc,ets:select(calls,MatchSpec_calls_U)]]);
                                                                  _ -> ok
-                                                             end
-                                                      end.
+                end
+        end.
 
 -spec c2call_answer(any(), any()) -> any().
 c2call_answer(Domain,UniqueId) ->
@@ -1107,6 +1111,7 @@ call_destroy_no_answer(Domain,UniqueId,Count) ->
         [[CrmClient,CrmUser_Id,Cause1,Cause_Txt,Duration,Cause_Last,
           HUSource,Start,From,To,Direction,With_Name1,CrmClient_Name,
           CrmClientType,CrmCreate,CrmCreateType,NewClient,With,Asign,WhoRing]] ->
+            {Asign_Phone,_} = cnd_utils:get_user_by_id(Domain,Asign),
             With_Name = case With_Name1 of
                             <<>> -> <<>>;
                             _ -> Name_Arr = binary:split(With_Name1,<<":">>),
@@ -1134,13 +1139,13 @@ call_destroy_no_answer(Domain,UniqueId,Count) ->
                                         _ -> [From,To]
                                     end,
                                                         % User = case get_searchCrmEntities_phone(Domain,From) of
-            User = case Asign of
-                       _ when Asign == [] orelse Asign == <<>> ->
+            {User,CrmCallId_WR} = case Asign of
+                       <<"-1">> ->
                            case HUSource of
                                <<>> ->
                                    case WhoRing of
                                        WR when WR == <<>> orelse WR == [] ->
-                                           cnd_utils:get_value(<<"def_number">>,Param);
+                                           {cnd_utils:get_value(<<"def_number">>,Param),<<>>};
                                        _ -> lists:nth(rand:uniform(length(WhoRing)), WhoRing)
                                    end;
                                _ -> case cnd_utils:get_user_by_phone(Domain,HUSource) of
@@ -1148,38 +1153,44 @@ call_destroy_no_answer(Domain,UniqueId,Count) ->
                                                             {<<"-1">>,_} ->
                                                                 case WhoRing of
                                                                     WR when WR == <<>> orelse WR == [] ->
-                                                                        cnd_utils:get_value(<<"def_number">>,Param);
+                                                                        {cnd_utils:get_value(<<"def_number">>,Param),<<>>};
                                                                     _ -> lists:nth(rand:uniform(length(WhoRing)), WhoRing)
                                                                 end;
                                                             {HUID,_} -> {HUID1,_} = cnd_utils:get_user_by_id(Domain,HUID),
-                                                                        HUID1
+                                                                        {HUID1,<<>>}
                                                         end;
                                         {HUID,_} -> {HUID1,_} = cnd_utils:get_user_by_id(Domain,HUID),
-                                                    HUID1
+                                                    {HUID1,<<>>}
                                     end
                            end;
                        AsPhone -> case AsPhone == cnd_utils:get_value(<<"def_number">>,Param) of
                                       true -> case HUSource of
                                                   <<>> ->
                                                       case WhoRing of
-                                                          WR when WR == <<>> orelse WR == [] -> AsPhone;
+                                                          WR when WR == <<>> orelse WR == [] -> {AsPhone,<<>>};
                                                           _ -> lists:nth(rand:uniform(length(WhoRing)), WhoRing)
                                                       end;
                                                   _ -> case cnd_utils:get_user_by_phone(Domain,HUSource) of
                                                            {<<"-1">>,_} -> case cnd_utils:get_user_by_phone(Domain,binary:part(HUSource,
                                                                                                                      1, byte_size(HUSource) -1)) of
                                                                                {<<"-1">>,_} -> case WhoRing of
-                                                                                                   WR when WR == <<>> orelse WR == [] -> AsPhone;
+                                                                                                   WR when WR == <<>> orelse WR == [] -> {AsPhone,<<>>};
                                                                                                    _ -> lists:nth(rand:uniform(length(WhoRing)), WhoRing)
                                                                                                end;
                                                                                {HUID,_} -> {HUID1,_} = cnd_utils:get_user_by_id(Domain,HUID),
-                                                                                           HUID1
+                                                                                           {HUID1,<<>>}
                                                                            end;
                                                            {HUID,_} -> {HUID1,_} = cnd_utils:get_user_by_id(Domain,HUID),
-                                                                       HUID1
+                                                                       {HUID1,<<>>}
                                                        end
                                               end;
-                                      false -> AsPhone
+                                      false -> case WhoRing of
+                                                    WR when WR == <<>> orelse WR == [] -> {AsPhone,<<>>};
+                                                    _ -> case lists:keymember(AsPhone,1,WhoRing) of
+                                                            true -> lists:keyfind(AsPhone,1,WhoRing);
+                                                            false -> {AsPhone,<<>>}
+                                                        end
+                                                end
                                   end
                    end,
             case cnd_utils:get_value(<<"debug">>,Param) of
@@ -1187,7 +1198,11 @@ call_destroy_no_answer(Domain,UniqueId,Count) ->
                                 [<<"call_destroy_no_answer">>,User_Phone,Who_Call,User,ets:select(calls,CallsSpec_U),Count]);
                 _ -> ok
             end,
-            Props_C = [{#calls.to, User}],
+            User_Id = case cnd_utils:get_user_by_phone(Domain,User) of
+                        {<<"-1">>,_} -> <<"1">>;
+                        {Id1,_} -> Id1
+                      end,
+            Props_C = [{#calls.to, User},{#calls.crmuser_id, User_Id}],
             ets:update_element(calls, UniqueId, Props_C),
                                                         %    ws_server_handler:send_to_ws_destroy(Domain,User_Phone,Direction,Who_Call),
             With_Full = case Direction of
@@ -1278,8 +1293,12 @@ call_destroy_no_answer(Domain,UniqueId,Count) ->
             case Driver of
                 <<"bitrix24">> -> 
                     case Count of
-                        _ when Count < 2 -> ringing(Domain,UniqueId,10),
-                                            timer:sleep(10000),
+                        _ when Count < 2 -> case CrmCallId_WR of
+                                                <<>> -> ringing(Domain,UniqueId,10),
+                                                        timer:sleep(5000),;
+                                                _ -> Props_CWr = [{#calls.crmcallid, CrmCallId_WR}],
+                                                    ets:update_element(calls, UniqueId, Props_CWr)
+                                            end,
                                             call_destroy(Domain,UniqueId,Count + 2);
                         _ -> 'allready_runing'
                     end;
@@ -1489,7 +1508,15 @@ call_destroy(Domain,UniqueId,Count) ->
                                      Domain/binary, "^no_record^no_record.wav">>
                           end,
                     [Name,SurName] = case cnd_utils:get_user_by_id(Domain,CrmUser_Id) of
-                                         {_,[_,_,_,Name3,SurName1,_]} -> [Name3,SurName1];
+                                         {_,[_,_,_,Name3,SurName3,_]} -> case [Name3,SurName3] of
+                                                                                           [null,null] -> [<<>>,<<>>];
+                                                                                           [null,_] -> [<<>>,SurName3];
+                                                                                           [_,null] -> [Name3,<<>>];
+                                                                                           [undefined,undefined] -> [<<>>,<<>>];
+                                                                                           [undefined,_] -> [<<>>,SurName3];
+                                                                                           [_,undefined] -> [Name3,<<>>];
+                                                                                           [_,_] -> [Name3,SurName3]
+                                                                                       end;;
                                          {<<"-1">>,<<"no_user">>} -> [<<>>,<<>>]
                                      end,
                     Manager = <<Name/binary, " "/utf8, SurName/binary, "("/utf8, (z_convert:to_binary(CrmUser_Id))/binary, ")"/utf8>>,

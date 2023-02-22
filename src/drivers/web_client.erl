@@ -519,7 +519,15 @@ get(Domain,Access_Token,Refresh_Token,Token_Expires) ->
                                       case Driver of
                                           <<"no_domain">> -> [<<>>,<<>>];
                                           _ -> case cnd_utils:get_user_by_id(Domain,Manager_id) of
-                                                   {_,[_,_,_,Name1,SurName1,_]} -> [Name1,SurName1];
+                                                   {_,[_,_,_,Name1,SurName1,_]} -> case [Name1,SurName1] of
+                                                                                           [null,null] -> [<<>>,<<>>];
+                                                                                           [null,_] -> [<<>>,SurName1];
+                                                                                           [_,null] -> [Name1,<<>>];
+                                                                                           [undefined,undefined] -> [<<>>,<<>>];
+                                                                                           [undefined,_] -> [<<>>,SurName1];
+                                                                                           [_,undefined] -> [Name1,<<>>];
+                                                                                           [_,_] -> [Name1,SurName1]
+                                                                                       end;;
                                                    {<<"-1">>,<<"no_user">>} -> [<<>>,<<>>]
                                                end
                                       end,
@@ -695,7 +703,15 @@ get_json(Acc_Id) ->
                                               case Driver of
                                                   <<"no_domain">> -> [<<>>,<<>>];
                                                   _ -> case cnd_utils:get_user_by_id(Domain,Manager_id) of
-                                                           {_,[_,_,_,Name1,SurName1,_]} -> [Name1,SurName1];
+                                                           {_,[_,_,_,Name1,SurName1,_]} -> case [Name1,SurName1] of
+                                                                                           [null,null] -> [<<>>,<<>>];
+                                                                                           [null,_] -> [<<>>,SurName1];
+                                                                                           [_,null] -> [Name1,<<>>];
+                                                                                           [undefined,undefined] -> [<<>>,<<>>];
+                                                                                           [undefined,_] -> [<<>>,SurName1];
+                                                                                           [_,undefined] -> [Name1,<<>>];
+                                                                                           [_,_] -> [Name1,SurName1]
+                                                                                       end;
                                                            {<<"-1">>,<<"no_user">>} -> [<<>>,<<>>]
                                                        end
                                               end,

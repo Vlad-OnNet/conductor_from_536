@@ -44,19 +44,28 @@ listen_to(Server) ->
 -spec send_custom_command(any(), any(), any()) -> any().
 send_custom_command(Server,Action,Data1) ->
     Passthrough = cnd_utils:rand_hex_binary(8),
-                                                %    Passthrough = <<(z_convert:to_binary(Server))/binary, "_", Passthrough1/binary>>,
-    ets:insert(processes,{Passthrough,{Server,Action}}),
     Channel0 = <<>>,
-    Data = case Data1 == [0] of
-               true -> [{"actionid", z_convert:to_list(Passthrough)}
-                       ,{"variable", "CDR(linkedid)"}
-                       ,{"channel",z_convert:to_list(Channel0)}
-                       ];
-               false -> Data2 = lists:map(fun(X) ->
-                                                  {A,B} = X,
-                                                  {z_convert:to_list(A),z_convert:to_list(B)}
-                                          end, Data1), 
-                        lists:append([{"actionid", z_convert:to_list(Passthrough)}],Data2)
+    Data = case Data1 of
+               [0] -> ets:insert(processes,{Passthrough,{Server,Action}}),
+                      [{"actionid", z_convert:to_list(Passthrough)}
+                                                ,{"variable", "CDR(linkedid)"}
+                                                ,{"channel",z_convert:to_list(Channel0)}
+                                                ];
+               [to,ChannelTo,Event] ->
+                    ets:insert(processes,{Passthrough,
+                                             {Server,
+                                                 lists:append([{<<"action">>,Action}],
+                                                              [{<<"event">>,Event}])}}),
+                    [{"actionid", z_convert:to_list(Passthrough)}
+                                                ,{"variable", "FROM_DID"}
+                                                ,{"channel",z_convert:to_list(ChannelTo)}
+                                                ];
+               _ -> ets:insert(processes,{Passthrough,{Server,Action}}),
+                    Data2 = lists:map(fun(X) ->
+                                    {A,B} = X,
+                                    {z_convert:to_list(A),z_convert:to_list(B)}
+                                end, Data1), 
+                       lists:append([{"actionid", z_convert:to_list(Passthrough)}],Data2)
            end,
     lager:info("Send Data: ~p",[Data]),
     erlami_client:send_action(
@@ -162,6 +171,15 @@ event_filter(Response,_Events) ->
                 <<"queuesummary">> -> erlami_actions:queuesummary(Server,Events_Json);
                 <<"coreshowchannels">> -> erlami_actions:coreshowchannels(Server,Events_Json);
                 <<"extensionstatelist">> -> erlami_actions:extensionstatelist(Server,Events_Json);
+                [{<<"action">>,getvar},{<<"event">>,Old_Event}] ->
+                    case cnd_utils:get_value(<<"variable">>,{Data_Bin}) == <<"FROM_DID">>
+                         andalso cnd_utils:get_value(<<"value">>,{Data_Bin}) =/= <<>> 
+                        of
+                        true -> From_Did = z_convert:to_list(cnd_utils:get_value(<<"value">>,{Data_Bin})),
+                                event_filter(erlami_message:get(Old_Event, "event"),
+                                                erlami_message:set(Old_Event, "exten", From_Did), Server);
+                        false ->lager:info("~p Answer: ~p",[Event,Data_Bin])
+                    end;
                 _ -> 
                     case LinkedId of 
                         undefined -> lager:info("~p Answer: ~p",[Event,Data_Bin]);
@@ -296,6 +314,10 @@ event_filter({ok,"Newchannel"}, Event, Server) ->
                      end,
                      spawn('erlami_handler','send_to_driver',[Server,'create_call',UniqueId])
             end;
+        [true,true,false,true,false,false,true] when Exten == <<"s">> -> % Входящий звонок на НЕИЗВЕСТНЫЙ городской номер 
+          %  spawn('erlami_handler','forward_event',[Event, Server]),
+            timer:sleep(100),
+            send_custom_command(Server,getvar,[to,Channel1,Event]);
         [true,true,true,false,true,true,true] -> % Простой Исходящий звонок с внутреннего номера
             ets:insert_new(uniquetab, JObj),
             ets:insert_new(linkedtab, JObj_L),

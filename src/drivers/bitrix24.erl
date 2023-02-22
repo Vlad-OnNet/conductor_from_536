@@ -467,7 +467,7 @@ get_users(Domain,Start,Ids) ->
                                                          _ -> Office_Name
                                                      end,
                                       Mobile1 = case is_binary(Mobile) of
-                                                         true -> Mobile;
+                                                         true when Mobile =/= <<>> -> Mobile;
                                                          _ -> Req_Phone_Mobile
                                                      end,
                                       case cnd_utils:get_user_by_id(Domain,ID) of
@@ -645,7 +645,13 @@ add_source(Domain,Line,Name1) ->
         1 -> lager:info("~p  ~p ",[<<"add_source">>,[Line,Name]]);
         _ -> ok
     end,
-    [Id,Status_Id,NAME] = get_source_id_by_domain(Domain,[Line,Name]),
+    [Id,Status_Id,NAME1] = get_source_id_by_domain(Domain,[Line,Name]),
+    NAME = case NAME1 of
+                null -> <<>>;
+                <<"">> -> <<>>;
+                _ when is_binary(NAME1) -> NAME1;
+                _ -> <<>>
+           end,
     case cnd_utils:get_value(<<"debug">>,Param) of
         1 -> lager:info("Get Source Id By Domain: ~p  ~p  ~p  ~p ",[Id,Status_Id,Name,NAME]);
         _ -> ok
@@ -1323,14 +1329,23 @@ add_lead(Domain,[From,_To,Direction,Line_Name,_Line,Source,Client_Id,Client_Type
             case Result of
                 undefined -> [error,cnd_utils:get_value([<<"error">>],jiffy:decode(Answer)),error];
                 _ -> 
-                    DataBag_Get = {[{<<"id">>,cnd_utils:get_value([<<"result">>],jiffy:decode(Answer))}]},
-                    Link1 = "https://" ++ z_convert:to_list(Domain) ++ "/rest/crm." ++ Mode ++ ".get.json?" ++
-                        "access_token=" ++ z_convert:to_list(Access_Token),
-                    Answer12 = httpc:request(post, {Link1, [], "application/json", jiffy:encode(DataBag_Get)},
-                                             [{ssl,[{verify,0}]}], []),
+                    DataBag_Get = {[{<<"ID">>,cnd_utils:get_value([<<"result">>],jiffy:decode(Answer))},
+                                    {<<"id">>,cnd_utils:get_value([<<"result">>],jiffy:decode(Answer))}]},
+                    Link1 = "https://" ++ z_convert:to_list(Domain) ++ "/rest/crm." ++ Mode ++ ".get.json?"
+                                ++ "access_token=" ++ z_convert:to_list(Access_Token)
+                                ++ "&ID=" ++ z_convert:to_list(cnd_utils:get_value([<<"result">>],jiffy:decode(Answer)))
+                                ++ "&id=" ++ z_convert:to_list(cnd_utils:get_value([<<"result">>],jiffy:decode(Answer))),
+                %    Answer12 = httpc:request(post, {Link1, [], "application/json", jiffy:encode(DataBag_Get)},
+                %                                            [{ssl,[{verify,0}]}], []),
+                    Answer12 = httpc:request(get, {Link1, []}, [{ssl,[{verify,0}]}], []),
                     Answer1 = cnd_utils:check_answer(Answer12),
+                    case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
+                        1 -> lager:info("Answer: ~p ~p ~p",[Link1, DataBag_Get, Answer1]);
+                        _ -> ok
+                    end,
+                %    Lead_Id = cnd_utils:get_value([<<"result">>,<<"ID">>],jiffy:decode(Answer1)),
+                    Lead_Id = cnd_utils:get_value([<<"result">>],jiffy:decode(Answer)),
                     Contact_Id = cnd_utils:get_value([<<"result">>,<<"CONTACT_ID">>],jiffy:decode(Answer1)),
-                    Lead_Id = cnd_utils:get_value([<<"result">>,<<"ID">>],jiffy:decode(Answer1)),
                     Assign_New = cnd_utils:get_value([<<"result">>,<<"ASSIGNED_BY_ID">>],jiffy:decode(Answer1)),
                     case cnd_utils:get_value(<<"debug">>,Param) of
                         1 -> lager:info("~p  ~p",[<<"add_lead">>,[Assign,Assign_New]]);
@@ -1383,11 +1398,14 @@ ringing(Domain,[Internal,External,CrmCreate,Type,Line,Line_Num,CrmClient,CrmClie
                  "SHOW=" ++ z_convert:to_list(Show) ++ "&" ++
                  "TYPE=" ++ Type, % Исходящий
                                                 %Add CRM_SOURCE
-             Link2 = case CrmClientId of
-                         <<"no">> -> Link1 ++ "&CRM_ENTITY_TYPE=" ++ z_convert:to_list(CrmClient_Type) ++ "&" ++
-                                         "CRM_ENTITY_ID=" ++ z_convert:to_list(CrmClient);
-                         _ -> Link1 ++ "&CRM_ENTITY_TYPE=" ++ z_convert:to_list(<<"CONTACT">>) ++ "&" ++
-                                  "CRM_ENTITY_ID=" ++ z_convert:to_list(CrmClientId)
+             Link2 = case CrmClient of
+                         <<>> -> case CrmClientId of
+                                    <<>> -> Link1;
+                                    _ -> Link1 ++ "&CRM_ENTITY_TYPE=" ++ z_convert:to_list(<<"CONTACT">>) ++
+                                                "&CRM_ENTITY_ID=" ++ z_convert:to_list(CrmClientId)
+                                end;
+                         _ -> Link1 ++ "&CRM_ENTITY_TYPE=" ++ z_convert:to_list(CrmClient_Type) ++
+                                       "&CRM_ENTITY_ID=" ++ z_convert:to_list(CrmClient)
                      end,
              Link = case Line of
                         <<"no line">> -> Link2;
