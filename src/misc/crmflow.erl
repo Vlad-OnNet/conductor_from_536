@@ -107,7 +107,7 @@ get_source_id_by_domain(Domain,<<"CALL">>,<<"Звонок"/utf8>>) ->
 
 -spec get_office(any(), any()) -> any().
 get_office(Domain,Id) ->
-    Param = cnd_utils:get_client_parameters(Domain),
+%    Param = cnd_utils:get_client_parameters(Domain),
 %    case cnd_utils:get_value(<<"debug">>,Param) of
 %        1 -> lager:info("~p  ~p ",[<<"get_office">>,Id]);
 %        _ -> ok
@@ -1125,7 +1125,7 @@ call_destroy_no_answer(Domain,UniqueId,Count) ->
         [[CrmClient,CrmUser_Id,Cause1,Cause_Txt,Duration,Cause_Last,
           HUSource,Start,From,To,Direction,With_Name1,CrmClient_Name,
           CrmClientType,CrmCreate,CrmCreateType,NewClient,With,Asign,WhoRing]] ->
-            {Asign_Phone,_} = cnd_utils:get_user_by_id(Domain,Asign),
+        %    {Asign_Phone,_} = cnd_utils:get_user_by_id(Domain,Asign),
             With_Name = case With_Name1 of
                             <<>> -> <<>>;
                             _ -> Name_Arr = binary:split(With_Name1,<<":">>),
@@ -1309,7 +1309,7 @@ call_destroy_no_answer(Domain,UniqueId,Count) ->
                     case Count of
                         _ when Count < 2 -> case CrmCallId_WR of
                                                 <<>> -> ringing(Domain,UniqueId,10),
-                                                        timer:sleep(5000),;
+                                                        timer:sleep(5000);
                                                 _ -> Props_CWr = [{#calls.crmcallid, CrmCallId_WR}],
                                                     ets:update_element(calls, UniqueId, Props_CWr)
                                             end,
@@ -1531,7 +1531,7 @@ call_destroy(Domain,UniqueId,Count) ->
                                                                                            [undefined,_] -> [<<>>,SurName3];
                                                                                            [_,undefined] -> [Name3,<<>>];
                                                                                            [_,_] -> [Name3,SurName3]
-                                                                                       end;;
+                                                                                       end;
                                          {<<"-1">>,<<"no_user">>} -> [<<>>,<<>>]
                                      end,
                     Manager = <<Name/binary, " "/utf8, SurName/binary, "("/utf8, (z_convert:to_binary(CrmUser_Id))/binary, ")"/utf8>>,

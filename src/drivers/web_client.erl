@@ -527,7 +527,7 @@ get(Domain,Access_Token,Refresh_Token,Token_Expires) ->
                                                                                            [undefined,_] -> [<<>>,SurName1];
                                                                                            [_,undefined] -> [Name1,<<>>];
                                                                                            [_,_] -> [Name1,SurName1]
-                                                                                       end;;
+                                                                                       end;
                                                    {<<"-1">>,<<"no_user">>} -> [<<>>,<<>>]
                                                end
                                       end,
