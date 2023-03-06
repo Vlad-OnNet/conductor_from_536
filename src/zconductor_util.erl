@@ -3,6 +3,7 @@
 -include("zconductor.hrl").
 
 -export([db_classify/1
+        ,check_db/1
         ,maybe_add_design_doc/2
         ,clients_docs/0
         ,aster_clients_docs/0
@@ -26,6 +27,16 @@ db_classify(?ZCONDUCTOR_DB) ->
     'aggregate';
 db_classify(_) ->
     'undefined'.
+
+-spec check_db(kz_term:ne_binary()) -> 'ok'.
+check_db(Db) when is_binary(Db) ->
+    do_check_db(Db, kz_datamgr:db_exists(Db)).
+
+-spec do_check_db(kz_term:ne_binary(), boolean()) -> 'ok'.
+do_check_db(_Db, 'true') -> 'ok';
+do_check_db(Db, 'false') ->
+    lager:debug("create Db ~p", [Db]),
+    _ = kz_datamgr:db_create(Db).
 
 -spec maybe_add_design_doc(kz_term:ne_binary(), kz_term:ne_binary()) -> 'ok' | {'error', 'not_found'}.
 maybe_add_design_doc(DbName, ViewName) ->

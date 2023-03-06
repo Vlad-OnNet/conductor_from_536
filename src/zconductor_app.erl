@@ -20,6 +20,7 @@
 start(_Type, _Args) ->
     io:setopts([{encoding, unicode}]),
     _ = declare_exchanges(),
+    zconductor_util:check_db(?ZCONDUCTOR_DB),
     kzs_util:bind_db_classify(<<"*">>, 'zconductor_util', 'db_classify'),
     zconductor_util:maybe_add_design_doc(?ZCONDUCTOR_DB, <<"zconductor">>),
     cnd_cowboy:setup(),

@@ -34,13 +34,19 @@ setup() ->
                                      ]),
 
                                                 % {ok, _} = cowboy:start_clear(http, [{port, 7000}], #{env => #{dispatch => Dispatch}}),
-    {ok, _} = cowboy:start_tls(https
-                              ,[{port, 7443}
-                               ,{cacertfile, "/etc/ssl/crm_conductor/fullchain.pem"}
-                               ,{certfile, "/etc/ssl/crm_conductor/cert.pem"}
-                               ,{keyfile, "/etc/ssl/crm_conductor/privkey.pem"}
-                               ]
-                              ,#{env => #{dispatch => Dispatch}
-                                ,middlewares => [cowboy_router, options_header_middleware, cowboy_handler]
-                                }
-                              ).
+    case
+        cowboy:start_tls(https
+                        ,[{port, 7443}
+                         ,{cacertfile, "/etc/ssl/crm_conductor/fullchain.pem"}
+                         ,{certfile, "/etc/ssl/crm_conductor/cert.pem"}
+                         ,{keyfile, "/etc/ssl/crm_conductor/privkey.pem"}
+                         ]
+                        ,#{env => #{dispatch => Dispatch}
+                          ,middlewares => [cowboy_router, options_header_middleware, cowboy_handler]
+                          }
+                        )
+    of
+        {ok, _} -> 'ok';
+        E ->
+            lager:info("Cowboy start attempt: ~p", [E])
+    end.
