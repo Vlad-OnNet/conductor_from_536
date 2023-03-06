@@ -623,6 +623,16 @@ ringing(Domain,UniqueId,Acc) ->
         _ -> ok
     end,
     case ets:select(calls,MatchSpec_calls_U) of
+        [[undefined,_,_,_,_,_]] ->
+            case cnd_utils:get_value(<<"debug">>,Param) of
+                1 -> lager:info("Ringing ETS error From undefined: ~p ~p",[<<"ringing">>,[UniqueId,Acc,ets:select(calls,MatchSpec_calls_U)]]);
+                _ -> ok
+            end;
+        [[_,undefined,_,_,_,_]] ->
+            case cnd_utils:get_value(<<"debug">>,Param) of
+                1 -> lager:info("Ringing ETS error To undefined: ~p ~p",[<<"ringing">>,[UniqueId,Acc,ets:select(calls,MatchSpec_calls_U)]]);
+                _ -> ok
+            end;
         [[From,To,With_Name1,Direction,LinkedId,First_Run]] ->
             With_Name = case With_Name1 of
                             <<>> -> <<>>;
@@ -837,15 +847,19 @@ ringing(Domain,UniqueId,Acc) ->
                                                                                                                    Show,
                                                                                                                    User,
                                                                                                                    Text]),
+                                                                Answer_Call_Id = case cnd_utils:get_value(<<"CALL_ID">>,Answer) of
+                                                                                    undefined -> <<>>;
+                                                                                    ACI -> ACI
+                                                                                end,
                                                                 WhoRing_New = case WhoRing of
-                                                                                  <<>> -> [{Internal,cnd_utils:get_value(<<"CALL_ID">>,Answer)}];
-                                                                                  [] -> [{Internal,cnd_utils:get_value(<<"CALL_ID">>,Answer)}];
-                                                                                  WR when is_list(WR) -> case lists:keymember(Internal,1,WR) of
-                                                                                                             true -> WR;
-                                                                                                             false -> lists:append(WR,[Internal])
-                                                                                                         end;
-                                                                                  _ -> [{Internal,cnd_utils:get_value(<<"CALL_ID">>,Answer)}]
-                                                                              end,
+                                                                    <<>> -> [{Internal,Answer_Call_Id}];
+                                                                    [] -> [{Internal,Answer_Call_Id}];
+                                                                    WR when is_list(WR) -> case lists:keymember(Internal,1,WR) of
+                                                                                                true -> WR;
+                                                                                                false -> lists:append(WR,[{Internal,Answer_Call_Id}])
+                                                                                            end;
+                                                                    _ -> [{Internal,Answer_Call_Id}]
+                                                                end,
                                                                 case Status of
                                                                     ok -> Props_Calls1 = [{#calls.crmcallid, cnd_utils:get_value(<<"CALL_ID">>,Answer)},
                                                 %{#calls.crmcreate, CrmCreateId)},
@@ -1438,6 +1452,7 @@ call_destroy(Domain,UniqueId,Count) ->
                 1 -> lager:info("Call Destroy ~p ",[ets:select(calls,CallsSpec_U)]);
                 _ -> ok
             end,
+            _Def_Num = cnd_utils:get_value(<<"def_number">>,Param),
             CrmUser_Id = case CrmAsign of
                              <<>> -> CrmUser_Id1;
                              [] -> CrmUser_Id1;

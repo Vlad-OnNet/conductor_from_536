@@ -694,34 +694,42 @@ get_managers_sql(Domain) ->
 get_user_by_phone(Domain,Phone1) ->
     Param = get_client_parameters(Domain),
     Phone = z_convert:to_binary(Phone1),
-    Match_User = [{#drivers{ip_internal_number = '$99'
-                            ,type = <<"user">>
-                            ,phone = '$98'
-                            ,phone_mobile = '$97'
-                            ,id = '$1'
-                            ,parameters = '$2'
-                            ,active = '$3'
-                            ,email = '$4'
-                            ,name = '$5'
-                            ,last_name = '$6'
-                            ,_='_'
-                            }
-                  ,[{'or',{'==','$99',Phone},{'==','$98',Phone},{'==','$97',Phone}}]
-                  ,['$$']}],
-    case cnd_utils:get_value(<<"debug">>,Param) of
-        1 -> lager:info("~p~n\t~p~n\t~p~n\t~p",[<<"get_user_by_phone">>,Phone1,Match_User,ets:select(z_convert:to_atom(Domain),Match_User)]);
-        _ -> ok
-    end,
-    New_User = lists:map(fun(X) ->
-                    case X of
-                        null -> <<>>;
-                        _ -> X
-                    end
-                end, ets:select(z_convert:to_atom(Domain),Match_User)),
-    case New_User of
-        [] -> {<<"-1">>,<<"no_user">>};
-        [[Id|Tail]] -> {Id,Tail};
-        _ -> {<<"-1">>,<<"no_user">>}
+    case Phone of
+        <<>> -> {<<"-1">>,<<"no_user">>};
+        _ -> Match_User = [{#drivers{ip_internal_number = '$99'
+                                    ,type = <<"user">>
+                                    ,phone = '$98'
+                                    ,phone_mobile = '$97'
+                                    ,id = '$1'
+                                    ,parameters = '$2'
+                                    ,active = '$3'
+                                    ,email = '$4'
+                                    ,name = '$5'
+                                    ,last_name = '$6'
+                                    ,_='_'
+                                    }
+                        ,[{'or',{'==','$99',Phone},{'==','$98',Phone},{'==','$97',Phone}}]
+                        ,['$$']}],
+            case cnd_utils:get_value(<<"debug">>,Param) of
+                1 -> lager:info("~p~n\t~p~n\t~p~n\t~p",[<<"get_user_by_phone">>,Phone1,Match_User,ets:select(z_convert:to_atom(Domain),Match_User)]);
+                _ -> ok
+            end,
+            New_User = lists:map(fun(X) ->
+                            case X of
+                                null -> <<>>;
+                                _ -> X
+                            end
+                    end, ets:select(z_convert:to_atom(Domain),Match_User)),
+            case New_User of
+                [] -> %get_users(Domain),
+                    %case ets:select(z_convert:to_atom(Domain),Match_User) of
+                    %    [] ->
+                            {<<"-1">>,<<"no_user">>};
+                    %    [[Id|Tail]] -> {Id,Tail}
+                    %end;
+                [[Id|Tail]] -> {Id,Tail};
+                _ -> {<<"-1">>,<<"no_user">>}
+            end
     end.
 
 -spec get_user_by_id(any(), any()) -> any().

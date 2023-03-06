@@ -53,7 +53,7 @@ queuestatus(Server,Data) ->
                      timer:sleep(5000),
                      ets:delete(z_convert:to_atom(Domain),ActionId)
             end;
-        _ -> lager:info("QueueStatus Error: ~p ~p",[Server,Data])
+        _ -> ok %lager:info("QueueStatus Error: ~p ~p",[Server,Data])
     end.
 
 -spec queuesummary(any(), any()) -> any().
