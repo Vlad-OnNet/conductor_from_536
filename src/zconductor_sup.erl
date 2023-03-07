@@ -16,7 +16,7 @@
 
 %% Helper macro for declaring children of supervisor
 -define(CHILDREN, [?CACHE(?CACHE_NAME)
-                  ,?WORKER('zconductor_listener')
+                                               %     ,?WORKER('zconductor_listener')
                   ,?WORKER('crawl_bitrix24_clients') 
                   ,?WORKER('crawl_uon_clients')
                                                 %     ,?WORKER('crawl_amocrm_clients') 

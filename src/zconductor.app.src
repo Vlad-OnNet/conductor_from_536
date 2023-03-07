@@ -7,9 +7,9 @@
                   ,kazoo_data
                   ,kernel
 
-                  ,tasks
-                  ,blackhole
-                  ,crossbar
+%%                  ,tasks
+%%                  ,blackhole
+%%                  ,crossbar
 
 %%                  ,mysql
 %%                  ,mysql_poolboy
