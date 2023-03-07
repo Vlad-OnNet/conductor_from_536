@@ -7,13 +7,6 @@
                   ,kazoo_data
                   ,kernel
 
-%%                  ,tasks
-%%                  ,blackhole
-%%                  ,crossbar
-
-%%                  ,mysql
-%%                  ,mysql_poolboy
-
                   ,erlami
 
                   ,lager
