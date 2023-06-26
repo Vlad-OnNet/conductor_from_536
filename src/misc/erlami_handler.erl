@@ -33,13 +33,13 @@ prefix_remove(Prefix_Int,Exten) ->
 
 -spec listen_to(any()) -> any().
 listen_to(Server) ->
-    lager:info("erlami_handler:listen_to/1 Listen_To: ~p",[Server]),
+    lager:info("zconductor_~p: erlami_handler:listen_to/1 Listen_To: ~p",[Server,Server]),
     A = erlami_client:register_listener(
           Server
          ,{fun event_callback/2, fun(Event) -> {ok, Value} = erlami_message:get(Event, "event"), Value =/= "DTMF" end}
          ),
 
-    lager:info("erlami_handler:listen_to/1 ErlAmi: ~p",[A]).
+    lager:info("zconductor_~p: erlami_handler:listen_to/1 ErlAmi: ~p",[Server,A]).
 
 -spec send_custom_command(any(), any(), any()) -> any().
 send_custom_command(Server,Action,Data1) ->
@@ -67,7 +67,7 @@ send_custom_command(Server,Action,Data1) ->
                                 end, Data1), 
                        lists:append([{"actionid", z_convert:to_list(Passthrough)}],Data2)
            end,
-    lager:info("Send Data: ~p",[Data]),
+    lager:info("~nzconductor_~p: Send Data: ~p",[Server,Data]),
     erlami_client:send_action(
       z_convert:to_atom(Server)
      ,erlami_message:new_action(z_convert:to_list(Action)
@@ -79,7 +79,7 @@ send_custom_command(Server,Action,Data1) ->
 
 -spec response_callback(any(), any()) -> any().
 response_callback(Response, Data) ->
-    lager:info("Function: response_callback",[]),
+%    lager:info("zconductor: Function: response_callback",[]),
     A_Id = case erlami_message:get(Response, "actionid") of
                {ok,A_Id1} -> A_Id1;
                _ -> notfound
@@ -89,26 +89,26 @@ response_callback(Response, Data) ->
                                         [] -> response_callback(Action,Server,Response,ActionId);
                                         _ -> response_callback(Action,Server,Data,ActionId)
                                     end;
-        _ -> lager:info("Response: ~p",[erlami_message:to_list(Response)])
+        _ -> lager:info("~nzconductor: Response: ~p",[erlami_message:to_list(Response)])
     end.
 
 response_callback(<<"ping">>,_Server,Data,_ActionId) ->
     {ok,_} = erlami_message:get(Data, "ping");
-response_callback(<<"sippeers">>,_Server,Data,_ActionId) ->
+response_callback(<<"sippeers">>,Server,Data,_ActionId) ->
     lists:map(fun(X) ->
                       case erlami_message:get(X, "objectname") of
                           {ok,Name} -> {ok,Status1} = erlami_message:get(X, "status"),
                                        {ok,ChType} = erlami_message:get(X, "channeltype"),
                                        [Status|_] = binary:split(z_convert:to_binary(Status1),<<" ">>),
                                        case lists:member(Status,[<<"OK">>, <<"Ok">>, <<"ok">>]) of
-                                           'true' -> lager:info("Phones: ~p ~p ~p",[Name,ChType,Status]);
+                                           'true' -> lager:info("~nzconductor_~p: Phones: ~p ~p ~p",[Server,Name,ChType,Status]);
                                            'false' -> 'ok'
                                        end;
                           _ -> ok
                       end
               end, lists:sublist(Data,2,1000));
-response_callback(_,_Server,Data,_ActionId) ->
-    lager:info("Response: ~p",[erlami_message:to_list(Data)]).
+response_callback(_,Server,Data,_ActionId) ->
+    lager:info("~nzconductor_~p: Response: ~p",[Server,erlami_message:to_list(Data)]).
 
 event_callback(Server, Event) ->
     event_callback(Server, Event, erlami_message:get(Event, "event")).
@@ -144,8 +144,7 @@ event_callback(Server, Event, {ok, Event_Type}) ->
             event_filter(erlami_message:get(Event, "event"), Event, Server)
     end;
 event_callback(Server, Event, _) ->
-    io:format("Unknown event from ~p type: ~p", [Server, Event]),
-    lager:info("Unknown event from ~p type: ~p", [Server, Event]).
+    lager:info("~nzconductor_~p: Unknown event from ~p type: ~p", [Server,Server, Event]).
 
 events_to_json(Events) ->
     lists:map(fun(Z) -> 
@@ -178,11 +177,11 @@ event_filter(Response,_Events) ->
                         true -> From_Did = z_convert:to_list(cnd_utils:get_value(<<"value">>,{Data_Bin})),
                                 event_filter(erlami_message:get(Old_Event, "event"),
                                                 erlami_message:set(Old_Event, "exten", From_Did), Server);
-                        false ->lager:info("~p Answer: ~p",[Event,Data_Bin])
+                        false ->lager:info("~nzconductor_~p: ~p Answer: ~p",[Server,Event,Data_Bin])
                     end;
                 _ -> 
                     case LinkedId of 
-                        undefined -> lager:info("~p Answer: ~p",[Event,Data_Bin]);
+                        undefined -> lager:info("~nzconductor_~p: ~p Answer: ~p",[Server,Event,Data_Bin]);
                         _ -> event_filter(erlami_message:get(Event, "event"),
                                           erlami_message:set(Event, "linkedid", LinkedId), Server)
                     end
@@ -191,11 +190,11 @@ event_filter(Response,_Events) ->
              [{_,{Server,Event}}] = ets:lookup(processes,z_convert:to_binary(ActionId)),
              ets:delete(processes,z_convert:to_binary(ActionId)),
              event_filter(erlami_message:get(Event, "event"), Event, Server);
-        _ -> lager:info("Error Message: ~p",[Data])
+        _ -> lager:info("~nzconductor: Error Message: ~p",[Data])
     end.
 
 event_filter({ok,"Newchannel"}, Event, Server) ->
-                                                %spawn('erlami_handler','forward_event',[Event, Server]),
+    %spawn('erlami_handler','forward_event',[Event, Server]),
     LinkedId1 = case erlami_message:get(Event, "linkedid") of
                     notfound -> <<"notfound">>;
                     _ -> {ok,LinkedId2} = erlami_message:get(Event, "linkedid"),
@@ -281,14 +280,15 @@ event_filter({ok,"Newchannel"}, Event, Server) ->
         [LinkedId == UniqueId
         ,ChannelStateCheck
                                                 %   ,_Exten_Match =/= nomatch
-        ,Calleridnum_Match =/= nomatch
+    %    ,Calleridnum_Match =/= nomatch
         ,length(Calleridnum1) >=5
         ,length(Exten1) >= 5
         ,Exten =/= <<>> andalso Exten =/= <<"s">>
         ,Calleridnum =/= <<>>
         ]
     of
-        [true,true,false,true,true,true,true] -> % Входящий звонок на городской номер
+       % [true,true,false,true,true,true,true] -> % Входящий звонок на городской номер
+        [true,true,true,true,true,true] -> % Входящий звонок на городской номер
             ets:insert_new(uniquetab, JObj),
             ets:insert_new(linkedtab, JObj_L),
             ets:insert_new(calls
@@ -305,20 +305,27 @@ event_filter({ok,"Newchannel"}, Event, Server) ->
                           ),
             Props = [{#linked.direction, <<"Inbound">>}],
             ets:update_element(linkedtab, UniqueId, Props),
-            case cnd_utils:get_value(<<"no_inbound">>,Param) of
+            Param_Number = cnd_utils:get_client_parameters_for_number(Domain,Exten),
+            case cnd_utils:get_value(<<"no_inbound">>,Param_Number) of
                 1 -> not_send;
                 _ -> case cnd_utils:get_value(<<"debug">>,Param) of
-                         1 -> lager:info("~nNewChannel Inbound Call.~n\t LinkedId: ~p,~n\t From: ~p,~n\t To: ~p~n",
-                                         [LinkedId,Calleridnum,Exten]);
+                         1 -> lager:info("
+zconductor_~p: NewChannel Inbound Call.
+zconductor:\tLinkedId: ~p,
+zconductor:\tFrom: ~p,
+zconductor:\tTo: ~p
+zconductor. ", [<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,LinkedId,Calleridnum,Exten]);
                          _ -> ok
                      end,
                      spawn('erlami_handler','send_to_driver',[Server,'create_call',UniqueId])
             end;
-        [true,true,false,true,false,false,true] when Exten == <<"s">> -> % Входящий звонок на НЕИЗВЕСТНЫЙ городской номер 
+      %  [true,true,false,true,false,false,true] when Exten == <<"s">> -> % Входящий звонок на НЕИЗВЕСТНЫЙ городской номер 
+        [true,true,true,false,false,true] when Exten == <<"s">> -> % Входящий звонок на НЕИЗВЕСТНЫЙ городской номер 
           %  spawn('erlami_handler','forward_event',[Event, Server]),
             timer:sleep(100),
             send_custom_command(Server,getvar,[to,Channel1,Event]);
-        [true,true,true,false,true,true,true] -> % Простой Исходящий звонок с внутреннего номера
+      %  [true,true,true,false,true,true,true] -> % Простой Исходящий звонок с внутреннего номера
+        [true,true,false,true,true,true] -> % Простой Исходящий звонок с внутреннего номера
             ets:insert_new(uniquetab, JObj),
             ets:insert_new(linkedtab, JObj_L),
             Exten_Real = prefix_remove(Prefix,Exten),
@@ -343,22 +350,32 @@ event_filter({ok,"Newchannel"}, Event, Server) ->
             ets:update_element(uniquetab, UniqueId, Props_Unique),
             Props_Calls = [{#calls.answer_internal, Calleridnum}],
             ets:update_element(calls, LinkedId, Props_Calls),
-            case cnd_utils:get_value(<<"no_outbound">>,Param) of
+            Param_Number = cnd_utils:get_client_parameters_for_number(Domain,Calleridnum),
+            case cnd_utils:get_value(<<"no_outbound">>,Param_Number) of
                 1 -> not_send;
                 _ -> case cnd_utils:get_value(<<"debug">>,Param) of
                          0 -> ok;
                          1 -> case cnd_utils:get_value(<<"debug">>,Param) of
                                   1 -> spawn('erlami_handler','send_to_driver',[Server,'create_call',UniqueId]),
-                                       lager:info("~nNewChannel Simple Outbound Call.~n\t LinkedId: ~p,~n\t From: ~p,~n\t To: ~p~n"
-                                                 ,[LinkedId,Calleridnum, cnd_utils:number_change(Exten_Real)]),
-                                       lager:info("~nRinging Internal number for Outbound Call:~n\t LinkedId: ~p,~n\t From: ~p,~n\t To: ~p~n"
-                                                 ,[LinkedId,Calleridnum,cnd_utils:number_change(Exten_Real)]);
+                                       lager:info("
+zconductor_~p: NewChannel Simple Outbound Call.
+zconductor:\tLinkedId: ~p,
+zconductor:\tFrom: ~p,
+zconductor:\tTo: ~p
+zconductor. ", [<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,LinkedId,Calleridnum, cnd_utils:number_change(Exten_Real)]),
+                                       lager:info("
+zconductor_~p: Ringing Internal number for Outbound Call:
+zconductor:\tLinkedId: ~p,
+zconductor:\tFrom: ~p,
+zconductor:\tTo: ~p
+zconductor. ", [<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,LinkedId,Calleridnum,cnd_utils:number_change(Exten_Real)]);
                                   _ -> ok
                               end;
                          _ -> ok
                      end
             end;
-        [true,true,true,false,false,true,true] -> % Внутренний звонок
+      %  [true,true,true,false,false,true,true] -> % Внутренний звонок
+        [true,true,false,false,true,true] -> % Внутренний звонок
             ets:insert_new(uniquetab, JObj),
             ets:insert_new(linkedtab, JObj_L),
             ets:insert_new(calls
@@ -374,13 +391,14 @@ event_filter({ok,"Newchannel"}, Event, Server) ->
                           ),
             Props = [{#linked.direction, <<"Internal">>},{#linked.answer, Calleridnum}],
                                                 %    case cnd_utils:get_value(<<"debug">>,Param) of
-                                                %        1 -> lager:info("~nNewChannel Internal Call.~n\t LinkedId: ~p,~n\t From: ~p,~n\t To: ~p~n",
+                                                %        1 -> lager:info("~nNewChannel Internal Call.~n\t LinkedId: ~p,~n\t From: ~p,~n\t To: ~p
                                                 %               [LinkedId,Calleridnum,Exten]);
                                                 %        _ -> ok
                                                 %    end,
             ets:update_element(linkedtab, UniqueId, Props),
             spawn('erlami_handler','send_to_driver',[Server,'create_call',UniqueId]);
-        [true,true,true,false,false,false,true] -> % C2Call Внутренний вызов на SIP/PJSIP
+      %  [true,true,true,false,false,false,true] -> % C2Call Внутренний вызов на SIP/PJSIP
+        [true,true,false,false,false,true] -> % C2Call Внутренний вызов на SIP/PJSIP
             MatchSpec_C2calls = [{#c2calls{domain = Domain
                                           ,from = Calleridnum
                                           ,to = '$1'
@@ -418,18 +436,27 @@ event_filter({ok,"Newchannel"}, Event, Server) ->
                             ,{#linked.answer, Calleridnum}
                             ],
                     ets:update_element(linkedtab, UniqueId, Props),
-                    case cnd_utils:get_value(<<"debug">>,Param) of
-                        1 -> lager:info("~nNewChannel C2Call Internal Call With Standard Mode.~n\t LinkedId: ~p,~n\t From: ~p,~n\t To: ~p~n",
-                                        [LinkedId,Calleridnum,To]);
-                        _ -> ok
-                    end,
-                    spawn('erlami_handler','send_to_driver',[Server,'create_call',UniqueId]);
+                    Param_Number = cnd_utils:get_client_parameters_for_number(Domain,Calleridnum),
+                    case cnd_utils:get_value(<<"no_outbound">>,Param_Number) of
+                        1 -> not_send;
+                        _ -> case cnd_utils:get_value(<<"debug">>,Param) of
+                                1 -> lager:info("
+zconductor_~p: NewChannel C2Call Internal Call With Standard Mode.
+zconductor:\tLinkedId: ~p,
+zconductor:\tFrom: ~p,
+zconductor:\tTo: ~p
+zconductor. ", [<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,LinkedId,Calleridnum,To]);
+                                _ -> ok
+                            end,
+                            spawn('erlami_handler','send_to_driver',[Server,'create_call',UniqueId])
+                    end;
                 _ -> case cnd_utils:get_value(<<"debug_erlami_unknown">>,Param) of
                          1 -> spawn('erlami_handler','forward_event',[Event, Server]);
                          _ -> ok
                      end
             end;
-        [true,false,false,true,false,true,true] -> % C2Call Внутренний вызов на Local
+      %  [true,false,false,true,false,true,true] -> % C2Call Внутренний вызов на Local
+        [true,false,true,false,true,true] -> % C2Call Внутренний вызов на Local
             MatchSpec_C2calls = [{#c2calls{domain = Domain
                                           ,from = '$99'
                                           ,to = '$1'
@@ -467,15 +494,28 @@ event_filter({ok,"Newchannel"}, Event, Server) ->
                             ,{#linked.answer, Calleridnum}
                             ],
                     ets:update_element(linkedtab, UniqueId, Props),
-                    case cnd_utils:get_value(<<"debug">>,Param) of
-                        1 -> lager:info("~nNewChannel C2Call Internal Call With Standard Mode.~n\t LinkedId: ~p,~n\t From: ~p,~n\t To: ~p~n",
-                                        [LinkedId,From,To]);
-                        _ -> ok
-                    end,
-                    spawn('erlami_handler','send_to_driver',[Server,'create_call',UniqueId]);
+                    Param_Number = cnd_utils:get_client_parameters_for_number(Domain,Calleridnum),
+                    case cnd_utils:get_value(<<"no_outbound">>,Param_Number) of
+                        1 -> not_send;
+                        _ -> case cnd_utils:get_value(<<"debug">>,Param) of
+                                1 -> lager:info("
+zconductor_~p: NewChannel C2Call Internal Call With Standard Mode.
+zconductor:\tLinkedId: ~p,
+zconductor:\tFrom: ~p,
+zconductor:\tTo: ~p
+zconductor. ", [<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,LinkedId,From,To]);
+                                _ -> ok
+                            end,
+                            spawn('erlami_handler','send_to_driver',[Server,'create_call',UniqueId])
+                    end;
                 _ -> case cnd_utils:get_value(<<"debug">>,Param) of
-                         1 -> lager:info("~nError In NewChannel C2Call Internal Call Local With Standard Mode.~n\t LinkedId: ~p,~n\t From: ~p,~n\t From_NoChenge: ~p,~n\t~p~n",
-                                         [LinkedId,Exten,Exten_NoChange,ets:select(c2calls,MatchSpec_C2calls)]);
+                         1 -> lager:info("
+zconductor_~p: Error In NewChannel C2Call Internal Call Local With Standard Mode.
+zconductor:\tLinkedId: ~p,
+zconductor:\tFrom: ~p,
+zconductor:\tFrom_NoChenge: ~p,
+zconductor:\t~p
+zconductor. ", [<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,LinkedId,Exten,Exten_NoChange,ets:select(c2calls,MatchSpec_C2calls)]);
                          _ -> ok
                      end,
                      case cnd_utils:get_value(<<"debug_erlami_unknown">>,Param) of
@@ -483,7 +523,8 @@ event_filter({ok,"Newchannel"}, Event, Server) ->
                          _ -> ok
                      end
             end;
-        [true,false,false,true,true,true,true] when ChannelType == <<"Local">> -> % C2Call сначала на внешний номер
+      %  [true,false,false,true,true,true,true] when ChannelType == <<"Local">> -> % C2Call сначала на внешний номер
+        [true,false,true,true,true,true] when ChannelType == <<"Local">> -> % C2Call сначала на внешний номер
             MatchSpec_C2calls = [{#c2calls{domain = Domain
                                           ,to = '$99'
                                           ,from = '$1'
@@ -531,23 +572,38 @@ event_filter({ok,"Newchannel"}, Event, Server) ->
                     ],
             ets:update_element(linkedtab, UniqueId, Props),
             case cnd_utils:get_value(<<"debug">>,Param) of
-                1 -> lager:info("~nNewChannel C2Call External Call With Revers Mode.~n\t LinkedId: ~p,~n\t From: ~p,~n\t To: ~p~n",
-                                [LinkedId,From,Exten_NoChange]);
+                1 -> lager:info("
+zconductor: NewChannel C2Call External Call With Revers Mode.
+zconductor:\tLinkedId: ~p,
+zconductor:\tFrom: ~p,
+zconductor:\tTo: ~p
+zconductor. ", [LinkedId,From,Exten_NoChange]);
                 _ -> ok
             end,
             spawn('erlami_handler','send_to_driver',[Server,'create_call',UniqueId]);
-        [true,_,_,_,_,_,_] ->
+      %  [true,_,_,_,_,_,_] ->
+        [true,_,_,_,_,_] ->
             case cnd_utils:get_value(<<"debug_erlami_unknown">>,Param) of
                 1 -> spawn('erlami_handler','forward_event',[Event, Server]),
-                     lager:info("NewChannel UnNown Call: ~p",
-                                [[LinkedId == UniqueId
-                                 ,ChannelStateCheck
-                                 ,Calleridnum_Match =/= nomatch
-                                 ,length(Calleridnum1) >=5
-                                 ,length(Exten1) >= 5
-                                 ,Exten =/= <<>> andalso Exten =/= <<"s">>
-                                 ,Calleridnum =/= <<>>
-                                 ]]);
+                     lager:info("
+zconductor_~p: NewChannel UnNown Call:,
+zconductor:\tLinkedId == UniqueId: ~p,
+zconductor:\tChannelStateCheck: ~p,
+zconductor:\tCalleridnum_Match =/= nomatch: ~p,
+zconductor:\tlength(Calleridnum1) >=5: ~p,
+zconductor:\tlength(Exten1) >= 5: ~p,
+zconductor:\tExten =/= <<>> andalso Exten =/= <<\"s\">>: ~p,
+zconductor:\tCalleridnum =/= <<>>: ~p
+zconductor. ", [<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>
+                           ,LinkedId == UniqueId
+                           ,ChannelStateCheck
+                           ,Calleridnum_Match =/= nomatch
+                           ,length(Calleridnum1) >=5
+                           ,length(Exten1) >= 5
+                           ,Exten =/= <<>> andalso Exten =/= <<"s">>
+                           ,Calleridnum =/= <<>>
+                           ]),
+                     spawn('erlami_handler','forward_event',[Event, Server]);
                 _ -> ok
             end,
             ets:insert_new(uniquetab, JObj),
@@ -558,8 +614,97 @@ event_filter({ok,"Newchannel"}, Event, Server) ->
             ets:insert_new(uniquetab, JObj)
     end;
 
+
+event_filter({ok,"UserEvent"}, Event, Server) ->
+    spawn('erlami_handler','forward_event',[Event, Server]),
+    LinkedId1 = case erlami_message:get(Event, "linkedid") of
+                    notfound -> <<"notfound">>;
+                    _ -> {ok,LinkedId2} = erlami_message:get(Event, "linkedid"),
+                         z_convert:to_binary(LinkedId2)
+                end,
+    
+
+    {ok,UserEvent1} = erlami_message:get(Event, "userevent"),
+    {ok,UniqueId1} = erlami_message:get(Event, "uniqueid"),
+    {ok,Calleridnum1} = erlami_message:get(Event, "calleridnum"),
+    {ok,Calleridname1} = erlami_message:get(Event, "calleridname"),
+    {ok,Exten1} = erlami_message:get(Event, "exten"),
+    {ok,Lastevent1} = erlami_message:get(Event, "userevent"),
+    {ok,Context1} = erlami_message:get(Event, "context"),
+    {ok,ChannelState1} = erlami_message:get(Event, "channelstate"),
+    {ok,Channel1} = erlami_message:get(Event, "channel"),
+    {ok,FromDid1} = erlami_message:get(Event, "fromdid"),
+    %{[{fromdid,<<"78124906719">>},{event,<<"UserEvent">>},{privilege,<<"user,all">>},{exten,<<"401">>},{connectedlinename,<<"<unknown>">>},{userevent,<<"voicemail">>},{connectedlinenum,<<"400">>},{accountcode,<<>>},{calleridnum,<<"78123634500">>},{context,<<"from-internal">>},{priority,<<"2">>},{channelstate,<<"4">>},{linkedid,<<"1686387797.252693">>},{uniqueid,<<"1686387798.252695">>},{language,<<"en">>},{calleridname,<<"HotLine:no_manager">>},{channelstatedesc,<<"Ring">>},{channel,<<"Local/401@from-internal-0000c099;2">>}]}
+
+    UserEvent = z_convert:to_binary(UserEvent1),
+    LinkedId = <<(z_convert:to_binary(Server))/binary, "_", LinkedId1/binary>>,
+    UniqueId = <<(z_convert:to_binary(Server))/binary, "_", (z_convert:to_binary(UniqueId1))/binary>>,
+    CallerIdNum = binary:replace(z_convert:to_binary(Calleridnum1), <<"+">>, <<"">>),
+    Calleridname = cnd_utils:utb(Calleridname1),
+    Exten = binary:replace(z_convert:to_binary(Exten1), <<"+">>, <<"">>),
+    _Lastevent = z_convert:to_binary(Lastevent1),
+    _Context = z_convert:to_binary(Context1),
+    _ChannelState = z_convert:to_binary(ChannelState1),
+    Channel2 = z_convert:to_binary(Channel1),
+    FromDid = z_convert:to_binary(FromDid1),
+    [_ChannelType|[ChanA]] = binary:split(Channel2,<<"/">>),
+    [ChanB|_] = binary:split(ChanA,<<"@">>),
+    [_Channel|_] = binary:split(ChanB,<<"-">>),
+    MatchSpec_D = [{#servers{ip = z_convert:to_binary(Server)
+                            ,domain = '$1'
+                            ,driver = '$2'
+                            ,_='_'
+                            }
+                       ,[]
+                       ,['$$']
+                  }],
+    [[Domain,Driver]] = ets:select(servers,MatchSpec_D),
+    Param = cnd_utils:get_client_parameters(Domain),
+    case UserEvent of
+        <<"voicemail">> ->
+            Props = [{#linked.lastevent, <<"VoiceMail">>},{#linked.connectedlinename, FromDid},{#linked.answer, Exten}],
+            ets:update_element(linkedtab, LinkedId, Props),
+            Props_Unique = [{#unique.dialstatus, <<"VoiceMail">>}],
+            ets:update_element(uniquetab, UniqueId, Props_Unique),
+            ets:update_element(linkedtab, LinkedId, Props),
+            ets:insert_new(calls
+                ,#calls{id = UniqueId
+                       ,linkedid = LinkedId
+                       ,main = <<"0">>
+                       ,domain = Domain
+                       ,driver = Driver
+                       ,from = CallerIdNum
+                       ,to = Exten
+                       ,answer_internal = Exten
+                       ,with = FromDid
+                       ,with_name = Calleridname
+                       ,direction = <<"Inbound">>
+                       }
+                       ),
+            case cnd_utils:get_value(<<"debug">>,Param) of
+                1 -> lager:info("
+zconductor_~p: VoiceMail UserEvent Ringing + Answer Internal number for Inbound Call:
+zconductor:\tLinkedId: ~p,
+zconductor:\tUniqueId: ~p,
+zconductor:\tFrom: ~p,
+zconductor:\tTo: ~p,
+zconductor:\tWith: ~ts (~p)
+zconductor. ", [<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,
+                                         LinkedId,UniqueId,CallerIdNum,Exten,Calleridname,FromDid]);
+                                         _ -> ok
+            end,
+            Props_Calls = [{#calls.answer_internal, Exten}
+                          ,{#calls.to, Exten}
+                          ],
+            ets:update_element(calls, LinkedId, Props_Calls),
+            spawn('erlami_handler','send_to_driver',[Server,'voicemail',UniqueId]);
+           % spawn('erlami_handler','send_to_driver',[Server,'ringing',UniqueId]),
+           % spawn('erlami_handler','send_to_driver',[Server,'answer',UniqueId]);
+        _ -> spawn('erlami_handler','forward_event',[Event, Server])
+    end;
+
 event_filter({ok,"Newstate"}, Event, Server) ->
-                                                % spawn('erlami_handler','forward_event',[Event, Server]),
+   % spawn('erlami_handler','forward_event',[Event, Server]),
     {ok,UniqueId1} = erlami_message:get(Event, "uniqueid"),
     {ok,ChannelState1} = erlami_message:get(Event, "channelstatedesc"),
     {ok,Calleridnum1} = erlami_message:get(Event, "calleridnum"), 
@@ -600,7 +745,7 @@ event_filter({ok,"Newstate"}, Event, Server) ->
         true ->
             LinkedId = case erlami_message:get(Event, "linkedid") of
                            notfound -> case cnd_utils:get_value(<<"debug">>,Param) of
-                                           1 -> lager:info("LinkedId Not Found in NewChannel: ~p",[Server]),
+                                           1 -> lager:info("zconductor_~p: LinkedId Not Found in NewChannel: ~p",[<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,Server]),
                                                 case cnd_utils:get_value(<<"debug_erlami_unknown">>,Param) of
                                                     1 -> spawn('erlami_handler','forward_event',[Event, Server]);
                                                     _ -> ok
@@ -638,7 +783,7 @@ event_filter({ok,"Newstate"}, Event, Server) ->
                         [[Exten1,CallerIdNum1,Direction1,ConnLineNum1]];
                     _ ->
                         case cnd_utils:get_value(<<"debug">>,Param) of
-                            1 -> lager:info("NewState Linked table Problem: ~p ~p ~p",[Server,LinkedId, ets:lookup(linkedtab,LinkedId)]),
+                            1 -> lager:info("zconductor_~p: NewState Linked table Problem: ~p ~p ~p",[<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,Server,LinkedId, ets:lookup(linkedtab,LinkedId)]),
                                  case cnd_utils:get_value(<<"debug_erlami_unknown">>,Param) of
                                      1 -> spawn('erlami_handler','forward_event',[Event, Server]);
                                      _ -> ok
@@ -684,18 +829,20 @@ event_filter({ok,"Newstate"}, Event, Server) ->
                                          ,direction = <<"Inbound">>
                                          }
                                   ),
-                    case cnd_utils:get_value(<<"no_inbound">>,Param) of
+                    Param_Number = cnd_utils:get_client_parameters_for_number(Domain,Exten),
+                    case cnd_utils:get_value(<<"no_inbound">>,Param_Number) of
                         1 -> not_send;
                         _ -> case cnd_utils:get_value(<<"debug">>,Param) of
                                  1 ->
-                                     lager:info("~nRinging Internal number for Inbound Call:
-\t LinkedId: ~p,
-                                                \t UniqueId: ~p,
-                                                \t From: ~p,
-                                                \t To: ~p,
-                                                \t With: ~ts (~p)~n"
-                            ,[LinkedId,UniqueId,CallerIdNum,Channel,ConnectedLineName,Exten]
-                                               );
+                                     lager:info("
+zconductor_~p: Ringing Internal number for Inbound Call:
+zconductor:\tLinkedId: ~p,
+zconductor:\tUniqueId: ~p,
+zconductor:\tFrom: ~p,
+zconductor:\tTo: ~p,
+zconductor:\tWith: ~ts (~p)
+zconductor. ", [<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,
+                                 LinkedId,UniqueId,CallerIdNum,Channel,ConnectedLineName,Exten]);
                                  _ -> ok
                              end,
                              spawn('erlami_handler','send_to_driver',[Server,'ringing',UniqueId])
@@ -712,8 +859,12 @@ event_filter({ok,"Newstate"}, Event, Server) ->
                     ets:update_element(uniquetab, UniqueId, Props_Unique),
                     spawn('erlami_handler','send_to_driver',[Server,'ringing',UniqueId]),
                     case cnd_utils:get_value(<<"debug">>,Param) of
-                        1 -> lager:info("~nRinging Internal number for Internal Call:~n\t LinkedId: ~p,~n\t From: ~p,~n\t To: ~p~n"
-                                       ,[LinkedId,CallerIdNum,Channel]);
+                        1 -> lager:info("
+zconductor_~p: Ringing Internal number for Internal Call:
+zconductor:\t LinkedId: ~p,
+zconductor:\t From: ~p,
+zconductor:\t To: ~p
+zconductor. ", [<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,LinkedId,CallerIdNum,Channel]);
                         _ -> ok
                     end;
                 <<"Up">> when Direction == <<"Outbound">>
@@ -730,12 +881,17 @@ event_filter({ok,"Newstate"}, Event, Server) ->
                                   ,{#calls.answer_external, cnd_utils:number_change(Exten_Real)}
                                   ],
                     ets:update_element(calls, LinkedId, Props_Calls),
-                    case cnd_utils:get_value(<<"no_outbound">>,Param) of
+                    Param_Number = cnd_utils:get_client_parameters_for_number(Domain,[CallerIdNum,Calleridnum]),
+                    case cnd_utils:get_value(<<"no_outbound">>,Param_Number) of
                         1 -> not_send;
                         _ -> case cnd_utils:get_value(<<"debug">>,Param) of
-                                 1 -> lager:info("~nAnswer External number for Outbound Call:~n\t LinkedId: ~p,~n\t From: ~p,~n\t To: ~p,~n\t With: ~p~n"
-                                                ,[LinkedId,CallerIdNum,cnd_utils:number_change(Exten_Real),Calleridnum]
-                                                );
+                                 1 -> lager:info("
+zconductor_~p: Answer External number for Outbound Call:
+zconductor:\t LinkedId: ~p,
+zconductor:\t From: ~p,
+zconductor:\t To: ~p,
+zconductor:\t With: ~p
+zconductor. ", [<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,LinkedId,CallerIdNum,cnd_utils:number_change(Exten_Real),Calleridnum]);
                                  _ -> ok
                              end,
                              spawn('erlami_handler','send_to_driver',[Server,'answer',UniqueId])
@@ -744,10 +900,6 @@ event_filter({ok,"Newstate"}, Event, Server) ->
                               andalso LinkedId =/= UniqueId
                               andalso C2Call_Ext =/= ok
                               andalso CallerIdNum =/= <<"<unknown>">> -> % Ringing C2Call Outbound
-                    case cnd_utils:get_value(<<"debug">>,Param) of
-                        1 -> spawn('erlami_handler','forward_event',[Event, Server]);
-                        _ -> ok
-                    end,
                                                 %MatchSpec_C2calls = [{#c2calls{domain = Domain
                                                 %                              ,from = CallerIdNum
                                                 %                              ,to = C2Call_Ext
@@ -768,13 +920,20 @@ event_filter({ok,"Newstate"}, Event, Server) ->
                                          ,to = C2Call_Ext
                                          ,direction = <<"C2Call">>
                                          }),
-                    case cnd_utils:get_value(<<"debug">>,Param) of
-                        1 ->
-                            lager:info("~nAnswer External number for C2Call:~n\t LinkedId: ~p,~n\t From: ~p,~n\t To: ~p~n"
-                                      ,[LinkedId,CallerIdNum, C2Call_Ext]);
+                    Param_Number = cnd_utils:get_client_parameters_for_number(Domain,CallerIdNum),
+                    case cnd_utils:get_value(<<"no_outbound">>,Param_Number) of
+                        1 -> not_send;
+                        _ -> case cnd_utils:get_value(<<"debug">>,Param) of
+                                1 -> lager:info("
+zconductor_~p: Answer External number for C2Call:
+zconductor:\t LinkedId: ~p,
+zconductor:\t From: ~p,
+zconductor;\t To: ~p
+zconductor. ", [<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,LinkedId,CallerIdNum, C2Call_Ext]);
                         _ -> ok
-                    end,
-                    spawn('erlami_handler','send_to_driver',[Server,'c2call_answer',UniqueId]);
+                            end,
+                            spawn('erlami_handler','send_to_driver',[Server,'c2call_answer',UniqueId])
+                    end;
                 <<"Up">> when Direction == <<"C2Call">>
                               andalso LinkedId == UniqueId
                               andalso C2Call_Ext =/= ok -> % Ringing C2Call With Revers Mode
@@ -802,13 +961,21 @@ event_filter({ok,"Newstate"}, Event, Server) ->
                                          ,to = C2Call_Ext
                                          ,direction = <<"C2Call">>
                                          }),
-                    case cnd_utils:get_value(<<"debug">>,Param) of
-                        1 ->
-                            lager:info("~nAnswer External number for C2Call With Revers Mode:~n\t LinkedId: ~p,~n\t UniqueId: ~p,~n\t From: ~p,~n\t To: ~p~n"
-                                      ,[LinkedId,UniqueId,Calleridnum, C2Call_Ext]);
-                        _ -> ok
-                    end,
-                    spawn('erlami_handler','send_to_driver',[Server,'c2call_answer',UniqueId]);
+                    Param_Number = cnd_utils:get_client_parameters_for_number(Domain,Calleridnum),
+                    case cnd_utils:get_value(<<"no_outbound">>,Param_Number) of
+                        1 -> not_send;
+                        _ -> case cnd_utils:get_value(<<"debug">>,Param) of
+                                1 -> lager:info("
+zconductor_~p: Answer External number for C2Call With Revers Mode:
+zconductor:\t LinkedId: ~p,
+zconductor:\t UniqueId: ~p,
+zconductor:\t From: ~p,
+zconductor:\t To: ~p
+zconductor. ", [<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,LinkedId,UniqueId,Calleridnum, C2Call_Ext]);
+                                _ -> ok
+                            end,
+                            spawn('erlami_handler','send_to_driver',[Server,'c2call_answer',UniqueId])
+                    end;
                 <<"Up">> when LinkedId =/= UniqueId
                               andalso
                               Direction == <<"Inbound">>
@@ -828,17 +995,18 @@ event_filter({ok,"Newstate"}, Event, Server) ->
                                   ],
                     ets:update_element(calls, UniqueId, Props_Calls),
                     ets:update_element(calls, LinkedId, Props_Calls),
-                    case cnd_utils:get_value(<<"no_inbound">>,Param) of
+                    Param_Number = cnd_utils:get_client_parameters_for_number(Domain,Exten),
+                    case cnd_utils:get_value(<<"no_inbound">>,Param_Number) of
                         1 -> not_send;
                         _ -> case cnd_utils:get_value(<<"debug">>,Param) of
                                  1 ->
-                                     lager:info("~nAnswer Internal number for Inbound Call:
-\t LinkedId: ~p,
-                                                \t UniqueId: ~p,
-                                                \t From: ~p,
-                                                \t To: ~p,
-                                                \t With: ~ts (~p)\n"
-                                    ,[LinkedId,UniqueId,CallerIdNum,Channel,ConnLineNum,Exten]);
+                                     lager:info("
+zconductor_~p: Answer Internal number for Inbound Call:
+zconductor:\t LinkedId: ~p,
+zconductor:\t UniqueId: ~p,
+zconductor:\t From: ~p,
+zconductor:\t To: ~p,
+zconductor:\t With: ~ts (~p)\n", [<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,LinkedId,UniqueId,CallerIdNum,Channel,ConnLineNum,Exten]);
                                  _ -> ok
                              end,
                              spawn('erlami_handler','send_to_driver',[Server,'answer',UniqueId])
@@ -870,17 +1038,17 @@ event_filter({ok,"Newstate"}, Event, Server) ->
                     Props_Calls = [{#calls.answer_redirect, cnd_utils:number_change(Calleridnum)},{#calls.to, cnd_utils:number_change(Req_Exten)}],
                     ets:update_element(calls, UniqueId, Props_Calls),
                     ets:update_element(calls, LinkedId, Props_Calls),
-                    case cnd_utils:get_value(<<"no_inbound">>,Param) of
+                    Param_Number = cnd_utils:get_client_parameters_for_number(Domain,Exten),
+                    case cnd_utils:get_value(<<"no_inbound">>,Param_Number) of
                         1 -> not_send;
                         _ -> case cnd_utils:get_value(<<"debug">>,Param) of
-                                 1 -> lager:info("~nAnswer Inbound Call with Redirect:
-\t LinkedId: ~p,
-                                                 \t UniqueId: ~p,
-                                                 \t From: ~p,
-                                                 \t To: ~p,
-                                                 \t With: ~ts (~p)\n"
-                        ,[LinkedId,UniqueId,CallerIdNum,cnd_utils:number_change(Channel),ConnectedLineName,Exten]
-                                                );
+                                 1 -> lager:info("
+zconductor_~p: Answer Inbound Call with Redirect:
+zconductor:\t LinkedId: ~p,
+zconductor:\t UniqueId: ~p,
+zconductor:\t From: ~p,
+zconductor:\t To: ~p,
+zconductor:\t With: ~ts (~p)\n", [<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,LinkedId,UniqueId,CallerIdNum,cnd_utils:number_change(Channel),ConnectedLineName,Exten]);
                                  _ -> ok
                              end,
                              spawn('erlami_handler','send_to_driver',[Server,'answer_redirect',UniqueId])
@@ -904,10 +1072,22 @@ event_filter({ok,"Newstate"}, Event, Server) ->
                                   ],
                     ets:update_element(calls, UniqueId, Props_Calls),
                     ets:update_element(calls, LinkedId, Props_Calls),
-                    lager:info("Answer Internal number for Internal Call: LinkedId: ~p, UniqueId: ~p, From: ~p, To: ~p"
-                              ,[LinkedId,UniqueId,CallerIdNum,Channel]
-                              ),
-                    spawn('erlami_handler','send_to_driver',[Server,'answer',{[{status,<<"Answer">>},{direction,<<"Internal">>},{linkedid,LinkedId},{from,CallerIdNum},{to,Channel},{with,<<>>},{with_name,<<>>}]}]);
+                    lager:info("
+zconductor_~p: Answer Internal number for Internal Call:
+zconductor:\tLinkedId: ~p,
+zconductor:\tUniqueId: ~p,
+zconductor:\tFrom: ~p,
+zconductor:\tTo: ~p
+zconductor. ", [<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,LinkedId,UniqueId,CallerIdNum,Channel]),
+                    spawn('erlami_handler','send_to_driver',[Server,'answer',{[{status,<<"Answer">>},
+                                                                               {direction,<<"Internal">>},
+                                                                               {linkedid,LinkedId},
+                                                                               {from,CallerIdNum},
+                                                                               {to,Channel},
+                                                                               {with,<<>>},
+                                                                               {with_name,<<>>}
+                                                                             ]}
+                                                            ]);
                 <<"Up">> when LinkedId == UniqueId
                               andalso
                               Direction == <<"Inbound">>
@@ -945,19 +1125,22 @@ event_filter({ok,"Newstate"}, Event, Server) ->
                                          ,direction = <<"Inbound">>
                                          }
                                   ),
-                    case cnd_utils:get_value(<<"no_inbound">>,Param) of
+                    Param_Number = cnd_utils:get_client_parameters_for_number(Domain,ConnectedLineName),
+                    case cnd_utils:get_value(<<"no_inbound">>,Param_Number) of
                         1 -> not_send;
                         _ -> case cnd_utils:get_value(<<"debug">>,Param) of
                                  1 ->
-                                     lager:info("~nRinging External number for Inbound Call with Redirection:
-\t LinkedId: ~p,
-                                                \t UniqueId: ~p, 
-                                                \t From: ~p,
-                                                \t To: ~p
-                                                \t With: ~ts,
-                                                \t Calleridnum: ~p,
-                                                \t Req_Exten: ~p"
-                              ,[LinkedId,
+                                     lager:info("
+zconductor_~p: Ringing External number for Inbound Call with Redirection:
+zconductor:\tLinkedId: ~p,
+zconductor:\tUniqueId: ~p, 
+zconductor:\tFrom: ~p,
+zconductor:\tTo: ~p
+zconductor:\tWith: ~ts,
+zconductor:\tCalleridnum: ~p,
+zconductor:\tReq_Exten: ~p
+zconductor. ", [<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,
+                                LinkedId,
                                 UniqueId,
                                 ConnectedLineNum,
                                 Redirect,
@@ -987,12 +1170,6 @@ event_filter({ok,"Cdr"}, Event, Server) ->
                    }],
     [[Domain]] = ets:select(servers,MatchSpec_D),
     Param = cnd_utils:get_client_parameters(Domain),
-    case cnd_utils:get_value(<<"debug_erlami">>,Param) of
-        1 ->
-                                                %   spawn('erlami_handler','forward_event',[Event, Server])
-            ok;
-        _ -> ok
-    end,
                                                 % forward_event(Event, Server),
     {ok,UniqueId1} = erlami_message:get(Event, "uniqueid"),
     {ok,LinkedId1} = erlami_message:get(Event, "linkedid"),
@@ -1014,6 +1191,16 @@ event_filter({ok,"Cdr"}, Event, Server) ->
                   end,
     LinkedId = <<(z_convert:to_binary(Server))/binary, "_", (z_convert:to_binary(LinkedId1))/binary>>,
     UniqueId = <<(z_convert:to_binary(Server))/binary, "_", (z_convert:to_binary(UniqueId1))/binary>>,
+    case cnd_utils:get_value(<<"debug">>,Param) of
+        1 -> lager:info("
+zconductor_~p: CDR:
+zconductor:\tLinkedId: ~p,
+zconductor:\tUniqueId: ~p,
+zconductor:\tEvent: ~p
+zconductor. ", [<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,LinkedId,UniqueId,Event]),
+             spawn('erlami_handler','forward_event',[Event, Server]);
+        _ -> ok
+    end,
     MatchSpec = [{#linked{linkedid = LinkedId
                          ,cdrs = '$1'
                          ,answer = '$2'
@@ -1131,8 +1318,13 @@ event_filter({ok,"HangupRequest"}, Event, Server) ->
     [[Domain]] = ets:select(servers,MatchSpec_D),
     Param = cnd_utils:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
-        1 -> lager:info("HangUpSource:~nLinkedId: ~p,~nUniqueId: ~p,~nEts_Match: ~p~nEvent: ~p"
-                       ,[LinkedId,UniqueId,ets:select(calls,MatchSpec_U),Event]),
+        1 -> lager:info("
+zconductor_~p: HangUpSource:
+zconductor:\tLinkedId: ~p,
+zconductor:\tUniqueId: ~p,
+zconductor:\tEts_Match: ~p
+zconductor:\tEvent: ~p
+zconductor. ", [<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,LinkedId,UniqueId,ets:select(calls,MatchSpec_U),Event]),
              spawn('erlami_handler','forward_event',[Event, Server]);
         _ -> ok
     end,
@@ -1161,7 +1353,7 @@ event_filter({ok,"Registry"}, Event, Server) ->
     spawn(statflow,registry,[z_convert:to_binary(Server),event_to_json(Event)]);
 
 event_filter(_, _Event, _Server) ->
-                                                %   spawn('erlami_handler','forward_event',[_Event, _Server]),
+    %spawn('erlami_handler','forward_event',[_Event, _Server]),
     'undefined'.
 
 event_filter({ok,"Hangup"}, Event, Server, Acc) ->
@@ -1241,12 +1433,30 @@ event_filter({ok,"Hangup"}, Event, Server, Acc) ->
     Direction_check = case Dir_Ch = ets:select(linkedtab,MatchSpec_L) of
                           [[_,_,Direction_check1]] -> Direction_check1;
                           _ -> case cnd_utils:get_value(<<"debug">>,Param) of
-                                   1 -> lager:info("No LinkedId ~p In Ets; ~p",
-                                                   [LinkedId, Dir_Ch]);
+                                   1 -> lager:info("
+zconductor_~p: No LinkedId ~p In:
+zconductor:\tEts: ~p
+zconductor. ", [<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,LinkedId, Dir_Ch]);
                                    _ -> ok
                                end,
                                <<>>
                       end,
+    CallsSpec_U = [{#calls{id = UniqueId
+                          ,with = '$1'
+                          ,from = '$2'
+                          ,direction = '$3'
+                          ,_='_'
+                          }
+                    ,[]
+                    ,['$$']
+                    }],
+    Param_Number = case ets:select(calls,CallsSpec_U) of
+                       [] -> Param;
+                       [[WithP,FromP,DirectP]] when DirectP == <<"Outbound">> orelse DirectP == <<"C2Call">> -> 
+                            cnd_utils:get_client_parameters_for_number(Domain,[FromP,WithP]);
+                       [[WithP,_,_]] -> cnd_utils:get_client_parameters_for_number(Domain,WithP);
+                       _ -> Param
+                   end,
     case LinkedId =/= UniqueId of
         true -> % Отключение одного из каналов
             case ets:select(uniquetab,MatchSpec_U) of
@@ -1257,13 +1467,18 @@ event_filter({ok,"Hangup"}, Event, Server, Acc) ->
                                                 %    forward_event(Event, Server),
                     Props = [{#unique.cause, Cause},{#unique.cause_txt, Cause_Txt}],
                     ets:update_element(uniquetab, UniqueId, Props),
-                    case (cnd_utils:get_value(<<"no_inbound">>,Param) == 1 andalso Direction_check == <<"Inbound">>)
+                    case (cnd_utils:get_value(<<"no_inbound">>,Param_Number) == 1 andalso Direction_check == <<"Inbound">>)
                         orelse
-                        (cnd_utils:get_value(<<"no_outbound">>,Param) == 1 andalso Direction_check == <<"Outbound">>) of
+                        (cnd_utils:get_value(<<"no_outbound">>,Param_Number) == 1 andalso
+                        (Direction_check == <<"Outbound">> orelse Direction_check == <<"C2Call">>)) of
                         true -> not_send;
                         _ -> case cnd_utils:get_value(<<"debug">>,Param) of
-                                 1 -> lager:info("~nDestroy One Channel:~n\t UniqueId ~p,~n\t Channel: ~p~n",
-                                                 [UniqueId,Channel]);
+                                 1 -> lager:info("
+zconductor_~p: Destroy One Channel:
+zconductor:\tLinkedId ~p,
+zconductor:\tUniqueId ~p,
+zconductor:\tChannel: ~p
+zconductor. ", [<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,LinkedId,UniqueId,Channel]);
                                  _ -> ok
                              end,
                              spawn('erlami_handler','send_to_driver',[Server,'destroy',UniqueId])
@@ -1284,13 +1499,18 @@ event_filter({ok,"Hangup"}, Event, Server, Acc) ->
                 case ets:select(linkedtab,MatchSpec_L) of
                     [[Exten1,CallerIdNum1,Direction1]] -> [[Exten1,CallerIdNum1,Direction1]];
                     _ ->
-                        case (cnd_utils:get_value(<<"no_inbound">>,Param) == 1 andalso Direction_check == <<"Inbound">>)
+                        case (cnd_utils:get_value(<<"no_inbound">>,Param_Number) == 1 andalso Direction_check == <<"Inbound">>)
                             orelse
-                            (cnd_utils:get_value(<<"no_outbound">>,Param) == 1 andalso Direction_check == <<"Outbound">>) of
+                            (cnd_utils:get_value(<<"no_outbound">>,Param_Number) == 1 andalso
+                            (Direction_check == <<"Outbound">> orelse Direction_check == <<"C2Call">>)) of
                             true -> not_send;
                             _ -> case cnd_utils:get_value(<<"debug">>,Param) of
-                                     1 -> lager:info("HangUp Linked table Problem net_takogo_zvonka_v_base_ets: ~p ~p"
-                                                    ,[UniqueId,ets:lookup(linkedtab,LinkedId)]),
+                                     1 -> lager:info("
+zconductor_~p: HangUp Linked table Problem net_takogo_zvonka_v_base_ets:
+zconductor:\tLinkedId: ~p,
+zconductor:\tUniqueId: ~p,
+zconductor:\tEts: ~p
+zconductor. ",[<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,LinkedId,UniqueId,ets:lookup(linkedtab,LinkedId)]),
                                           case cnd_utils:get_value(<<"debug_erlami_unknown">>,Param) of
                                               1 -> spawn('erlami_handler','forward_event',[Event, Server]);
                                               _ -> ok
@@ -1320,10 +1540,14 @@ event_filter({ok,"Hangup"}, Event, Server, Acc) ->
                              (z_convert:to_binary(S))/binary>>,
                     case Cdr_Link of
                         <<>> -> timer:sleep(1000), % Нет CDR
-                                case cnd_utils:get_value(<<"no_inbound">>,Param) == 1 of
+                                case cnd_utils:get_value(<<"no_inbound">>,Param_Number) == 1 of
                                     true -> not_send;
                                     _ -> case cnd_utils:get_value(<<"debug">>,Param) of
-                                             1 -> lager:info("No CDRS, Answer = <<>>, Acc: ~p",[Acc]);
+                                             1 -> lager:info("
+zconductor_~p: No CDRS:
+zconductor:\tLinkedId: ~p,
+zconductor:\tAnswer = <<>>,
+zconductor:\tAcc: ~p", [<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,LinkedId,Acc]);
                                              _ -> ok
                                          end
                                 end,
@@ -1377,6 +1601,16 @@ event_filter({ok,"Hangup"}, Event, Server, Acc) ->
                                                             {<<"duration">>,<<"0">>},
                                                             {<<"uniqueid">>,UniqueId}]},
                                                    New_Cdr = cnd_utils:set_value(UniqueId,Cdr2,Cdr1),
+                                                   case cnd_utils:get_value(<<"debug">>,Param) of
+                                                        1 -> lager:info("
+zconductor_~p: undefined UniqueId CDRS:
+zconductor:\tLinkedId: ~p,
+zconductor:\tCdr1: ~p,
+zconductor:\tCdr_1: ~p,
+zconductor:\tCdr2: ~p,
+zconductor:\tNew_Cdr: ~p", [<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,LinkedId,Cdr1,Cdr_1,Cdr2,New_Cdr]);
+                                                        _ -> ok
+                                                   end,
                                                    Props_Cdr = [{#linked.cdrs, jiffy:encode(New_Cdr)}],
                                                    ets:update_element(linkedtab, UniqueId, Props_Cdr),
                                                    New_Cdr;
@@ -1403,11 +1637,16 @@ event_filter({ok,"Hangup"}, Event, Server, Acc) ->
                                        {#calls.endtime, EndTime},
                                        {#calls.record, cnd_utils:get_value(<<"recordingfile">>,Cdr_1)}],
                             ets:update_element(calls, LinkedId, Props_C),
-                            case cnd_utils:get_value(<<"no_inbound">>,Param) of
+                            case cnd_utils:get_value(<<"no_inbound">>,Param_Number) of
                                 1 -> not_send;
                                 _ -> case cnd_utils:get_value(<<"debug">>,Param) of
-                                         1 -> lager:info("Destroy No Answer Call: ~p ~p ~p"
-                                                        ,[UniqueId,CallerIdNum,Props_C]);
+                                         1 -> lager:info("
+zconductor_~p: Destroy No Answer Call:
+zconductor:\tLinkedId: ~p,
+zconductor:\tUniqueId: ~p,
+zconductor:\tCalleridNum: ~p,
+zconductor:\tProps_C: ~p
+zconductor. ", [<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,LinkedId,UniqueId,CallerIdNum,Props_C]);
                                          _ -> ok
                                      end,
                                      spawn('erlami_handler','send_to_driver',[Server,'call_destroy_no_answer',UniqueId])
@@ -1436,12 +1675,17 @@ event_filter({ok,"Hangup"}, Event, Server, Acc) ->
                 [[Cdrs_Link,Answer]] -> % Окончательная обработка звонка
                     case Cdrs_Link of
                         <<>> -> timer:sleep(500), % Нет CDR
-                                case (cnd_utils:get_value(<<"no_inbound">>,Param) == 1 andalso Direction == <<"Inbound">>)
+                                case (cnd_utils:get_value(<<"no_inbound">>,Param_Number) == 1 andalso Direction == <<"Inbound">>)
                                     orelse
-                                    (cnd_utils:get_value(<<"no_outbound">>,Param) == 1 andalso Direction == <<"Outbound">>) of
+                                    (cnd_utils:get_value(<<"no_outbound">>,Param_Number) == 1 andalso
+                                    (Direction_check == <<"Outbound">> orelse Direction_check == <<"C2Call">>)) of
                                     true -> not_send;
                                     _ -> case cnd_utils:get_value(<<"debug">>,Param) of
-                                             1 -> lager:info("No CDRS, Answer: ~p, Acc: ~p",[Answer,Acc]);
+                                             1 -> lager:info("
+zconductor_~p: No CDRS:
+zconductor:\tLinkedId: ~p,
+zconductor:\tAnswer: ~p,
+zconductor:\tAcc: ~p", [<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,LinkedId,Answer,Acc]);
                                              _ -> ok
                                          end
                                 end,
@@ -1457,16 +1701,19 @@ event_filter({ok,"Hangup"}, Event, Server, Acc) ->
                                                  (z_convert:to_binary(S))/binary>>,
                                         Props_C = [{#calls.starttime, Date}],
                                         ets:update_element(calls, LinkedId, Props_C),
-                                        case (cnd_utils:get_value(<<"no_inbound">>,Param) == 1 andalso Direction == <<"Inbound">>)
+                                        case (cnd_utils:get_value(<<"no_inbound">>,Param_Number) == 1 andalso Direction == <<"Inbound">>)
                                             orelse
-                                            (cnd_utils:get_value(<<"no_outbound">>,Param) == 1 andalso Direction == <<"Outbound">>) of
+                                            (cnd_utils:get_value(<<"no_outbound">>,Param_Number) == 1 andalso
+                                            (Direction_check == <<"Outbound">> orelse Direction_check == <<"C2Call">>)) of
                                             true -> not_send;
                                             _ -> case cnd_utils:get_value(<<"debug">>,Param) of
-                                                     1 -> lager:info("~nDestroy No Answer Call:
-\t UniqueId: ~p,
-                                                                     \t CallerIdNum: ~p,
-                                                                     \t Props_C: ~p~n",
-                                                    [UniqueId,CallerIdNum,Props_C]);
+                                                     1 -> lager:info("
+zconductor_~p: Destroy No Answer Call:
+zconductor:\tLinkedId: ~p,
+zconductor:\tUniqueId: ~p,
+zconductor:\tCallerIdNum: ~p,
+zconductor:\tProps_C: ~p
+zconductor. ", [<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,LinkedId,UniqueId,CallerIdNum,Props_C]);
                                                      _ -> ok
                                                  end,
                                                  spawn('erlami_handler','send_to_driver',[Server,'call_destroy_no_answer',UniqueId])
@@ -1513,7 +1760,12 @@ event_filter({ok,"Hangup"}, Event, Server, Acc) ->
                                      ets:update_element(linkedtab, LinkedId, Props),
                                      {CDRS} = Cdrs,
                                      case cnd_utils:get_value(<<"debug">>,Param) of
-                                         1 -> lager:info("~nCdrs All: ~p~n~p",[UniqueId,CDRS]);
+                                         1 -> lager:info("
+zconductor_~p: Cdrs All:
+zconductor:\tLinkedId: ~p,
+zconductor:\tUniqueId: ~p,
+zconductor:\tCDRS: ~p
+zconductor. ",[<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,LinkedId,UniqueId,CDRS]);
                                          _ -> ok
                                      end,
                                      Cdr = case length(CDRS) == 1 of
@@ -1536,19 +1788,32 @@ event_filter({ok,"Hangup"}, Event, Server, Acc) ->
                                                                    Rec2;
                                                              _ -> <<"no_record">>
                                                          end,
-                                                   [{_,AAA}|_] = lists:filter(fun(X) ->
+                                                   AAAA = lists:filter(fun(X) ->
                                                                                       {_,Y} = X,
                                                                                       cnd_utils:get_value(<<"destination">>,Y) == Answer
                                                                               end, CDRS),
-                                                   cnd_utils:set_value(<<"recordingfile">>,
-                                                                       cnd_utils:get_value(<<"recordingfile">>,Rec),AAA);
+                                                   case AAAA of
+                                                        [{_,AAA}|_] -> cnd_utils:set_value(<<"recordingfile">>,
+                                                                        cnd_utils:get_value(<<"recordingfile">>,Rec),AAA);
+                                                        _ -> [{_,AAA}|_] = lists:filter(fun(X) ->
+                                                                                      {_,Y} = X,
+                                                                                      cnd_utils:get_value(<<"uniqueid">>,Y) == LinkedId
+                                                                              end, CDRS),
+                                                                              cnd_utils:set_value(<<"recordingfile">>,
+                                                                                cnd_utils:get_value(<<"recordingfile">>,Rec),AAA)
+                                                   end;
                                                false when Direction == <<"Outbound">> ->
                                                    [{_,AAA}|_] = lists:filter(fun(X) ->
                                                                                       {_,Y} = X,
                                                                                       cnd_utils:get_value(<<"uniqueid">>,Y) == LinkedId
                                                                               end, CDRS), AAA;
                                                _ -> case cnd_utils:get_value(<<"debug">>,Param) of
-                                                        1 -> lager:info("~nCdrs More 1 position:~n\t ~p",[CDRS]);
+                                                        1 -> lager:info("
+zconductor_~p: Cdrs More 1 position:
+zconductor:\tLinkedId: ~p,
+zconductor:\tUniqueId: ~p,
+zconductor:\tCDRS: ~p
+zconductor. ",[<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,LinkedId,UniqueId,CDRS]);
                                                         _ -> ok
                                                     end,
                                                     case Direction of
@@ -1641,20 +1906,28 @@ event_filter({ok,"Hangup"}, Event, Server, Acc) ->
                                              end;
                                          _ -> ok
                                      end,
-                                     case (cnd_utils:get_value(<<"no_inbound">>,Param) == 1 andalso Direction == <<"Inbound">>)
+                                     case (cnd_utils:get_value(<<"no_inbound">>,Param_Number) == 1 andalso Direction == <<"Inbound">>)
                                          orelse
-                                         (cnd_utils:get_value(<<"no_outbound">>,Param) == 1 andalso Direction == <<"Outbound">>) of
+                                         (cnd_utils:get_value(<<"no_outbound">>,Param_Number) == 1 andalso
+                                         (Direction_check == <<"Outbound">> orelse Direction_check == <<"C2Call">>)) of
                                          true -> not_send;
                                          _ -> case cnd_utils:get_value(<<"debug">>,Param) of
-                                                  1 -> lager:info("~nDestroy Call:
-\t LinkedId ~p,
-                                                                  \t Cdr: ~p,
-                                                                  \t Answer: ~p,
-                                                                  \t Cause: ~p ~p,
-                                                                  \t Duration: ~p,
-                                                                  \t Endtime: ~p",
-                                                [LinkedId,Cdr,Answer,Cause,Cause_Txt,
-                                                 cnd_utils:get_value(<<"duration">>,Cdr),cnd_utils:get_value(<<"endtime">>,Cdr)]);
+                                                  1 -> lager:info("
+zconductor_~p: Destroy Call:
+zconductor:\tLinkedId ~p,
+zconductor:\tCdr: ~p,
+zconductor:\tAnswer: ~p,
+zconductor:\tCause: ~p ~p,
+zconductor:\tDuration: ~p,
+zconductor:\tEndtime: ~p",[<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>
+                          ,LinkedId
+                          ,Cdr
+                          ,Answer
+                          ,Cause
+                          ,Cause_Txt
+                          ,cnd_utils:get_value(<<"duration">>,Cdr)
+                          ,cnd_utils:get_value(<<"endtime">>,Cdr)
+                          ]);
                                                   _ -> ok
                                               end,
                                               spawn('erlami_handler','send_to_driver',[Server,'call_destroy',UniqueId])
@@ -1689,9 +1962,10 @@ event_filter({ok,"Hangup"}, Event, Server, Acc) ->
                              end
 
                     end;
-                _ -> case (cnd_utils:get_value(<<"no_inbound">>,Param) == 1 andalso Direction == <<"Inbound">>)
+                _ -> case (cnd_utils:get_value(<<"no_inbound">>,Param_Number) == 1 andalso Direction == <<"Inbound">>)
                          orelse
-                         (cnd_utils:get_value(<<"no_outbound">>,Param) == 1 andalso Direction == <<"Outbound">>) of
+                         (cnd_utils:get_value(<<"no_outbound">>,Param_Number) == 1 andalso
+                         (Direction_check == <<"Outbound">> orelse Direction_check == <<"C2Call">>)) of
                          true -> not_send;
                          _ -> case cnd_utils:get_value(<<"debug">>,Param) of
                                   1 -> lager:info("Strange situation In HangUp: ~p",[Server]),
@@ -1724,7 +1998,11 @@ forward_event(Event, Server) ->
     Param = cnd_utils:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
         1 ->
-            lager:info("forward_event Server: ~p JObj: ~p",[Server,JObj]);
+            lager:info("
+zconductor_~p: forward_event:
+zconductor:\tServer: ~p,
+zconductor:\tJObj: ~p
+zconductor. ",[<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,Server,JObj]);
         _ -> ok
     end,
     JObj.%,
@@ -1755,27 +2033,32 @@ send_to_driver(Server,Do,Data) ->
                         1 -> ok;%lager:info("Send to Driver: ~p ~p ~p ~p",[Domain,Server,Do,Data]);
                         _ -> ok
                     end,
-                    Match = [{#servers{ip = z_convert:to_binary(Server)
-                                      ,domain = '$1'
-                                                %                      ,driver = '$2'
-                                      ,_='_'
-                                      },[],['$$']}],
+            %        Match = [{#servers{ip = z_convert:to_binary(Server)
+            %                          ,domain = '$1'
+            %                                    %                      ,driver = '$2'
+            %                          ,_='_'
+            %                          },[],['$$']}],
 
 
 
-                                                %          <<"statflow">>
-                                                %          <<"crmflow">>
-                    case ets:select(servers,Match) of
-                        [] -> lager:info("No Server Found: ~p",[Match]);
-                        [[Domain]] -> spawn(z_convert:to_atom(?SERVER_TYPE_FILE),z_convert:to_atom(Do),[Domain,Data]);
-                        _ -> ok
-                    end;
+            %                                    %          <<"statflow">>
+            %                                    %          <<"crmflow">>
+            %        case ets:select(servers,Match) of
+            %            [] -> lager:info("zconductor_~p: No Server Found: ~p",[<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,Match]);
+            %            [[Domain]] -> spawn(z_convert:to_atom(?SERVER_TYPE_FILE),z_convert:to_atom(Do),[Domain,Data]);
+                    spawn(z_convert:to_atom(?SERVER_TYPE_FILE),z_convert:to_atom(Do),[Domain,Data]);
+            %            _ -> ok
+            %        end;
                 _E ->
-                    lager:info("No Domain found for Server: ~p (Do: ~p, Data: ~p)", [Server, Do, Data])
+                    lager:info("
+zconductor_~p_'': No Domain found for Server:
+zconductor:\tServer: ~p,
+zconductor:\tDo: ~p,
+zconductor:\tData: ~p
+zconductor. ", [z_convert:ti_binary(Server), z_convert:to_binary(Server), Do, Data])
             end;
         <<"statflow">> -> spawn(z_convert:to_atom(?SERVER_TYPE_FILE),z_convert:to_atom(Do),[z_convert:to_binary(Server),Data]);
         <<"mix">> ->
-            spawn(statflow,z_convert:to_atom(Do),[z_convert:to_binary(Server),Data]),
             MatchSpec_D = [{#servers{ip = z_convert:to_binary(Server)
                                     ,domain = '$1'
                                     ,_='_'
@@ -1785,28 +2068,41 @@ send_to_driver(Server,Do,Data) ->
                            }],
             case ets:select(servers,MatchSpec_D) of
                 [[Domain]] ->
+                    lager:info("
+zconductor_~p: SendToDriver Server:
+zconductor:\tServer: ~p,
+zconductor:\tDo: ~p,
+zconductor:\tData: ~p
+zconductor. ", [<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,z_convert:to_binary(Server), Do, Data]),
+                    spawn(statflow,z_convert:to_atom(Do),[z_convert:to_binary(Server),Data]),
                     Param = cnd_utils:get_client_parameters(Domain),
                     case cnd_utils:get_value(<<"debug">>,Param) of
                         1 -> ok;%lager:info("Send to Driver: ~p ~p ~p ~p",[Domain,Server,Do,Data]);
                         _ -> ok
                     end,
-                    Match = [{#servers{ip = z_convert:to_binary(Server)
-                                      ,domain = '$1'
-                                                %                      ,driver = '$2'
-                                      ,_='_'
-                                      },[],['$$']}],
+        %            Match = [{#servers{ip = z_convert:to_binary(Server)
+        %                              ,domain = '$1'
+        %                                        %                      ,driver = '$2'
+        %                              ,_='_'
+        %                              },[],['$$']}],
 
 
 
-                                                %          <<"statflow">>
-                                                %          <<"crmflow">>
-                    case ets:select(servers,Match) of
-                        [] -> lager:info("No Server Found: ~p",[Match]);
-                        [[Domain]] -> spawn(crmflow,z_convert:to_atom(Do),[Domain,Data]);
-                        _ -> ok
-                    end;
+        %                                        %          <<"statflow">>
+        %                                        %          <<"crmflow">>
+        %            case ets:select(servers,Match) of
+        %                [] -> lager:info("No Server Found: ~p",[Match]);
+        %                [[Domain]] -> spawn(crmflow,z_convert:to_atom(Do),[Domain,Data]);
+                     spawn(crmflow,z_convert:to_atom(Do),[Domain,Data]);
+        %                _ -> ok
+        %            end;
                 _E ->
-                    lager:info("No Domain found for Server: ~p (Do: ~p, Data: ~p)", [Server, Do, Data])
+                    lager:info("
+zconductor_~p_'': No Domain found for Server:
+zconductor:\tServer: ~p,
+zconductor:\tDo: ~p,
+zconductor:\tData: ~p
+zconductor. ", [Server, Server, Do, Data])
             end;
         _ -> ok
     end.

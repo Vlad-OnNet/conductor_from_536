@@ -16,6 +16,7 @@
         ,ringing_redirect/2
         ,ringing/2
         ,answer_redirect/2
+        ,voicemail/2
         ,answer/2
         ,c2call_answer/2
         ,destroy/2
@@ -180,7 +181,7 @@ create_call(Server,UniqueId) ->
                                    {with_name,<<>>}
                                   ]}
                                 ]),
-                          ringing(Domain,UniqueId);
+                          ringing(Server,UniqueId);
         <<"Internal">> -> spawn('statflow','send_to_driver',
                                 [Domain,Server,'create',
                                  {[{status,<<"New Call">>},
@@ -250,7 +251,7 @@ ringing_redirect(Server,UniqueId) ->
                          }],
     [[With_L,With_Name_L]] = ets:select(calls,MatchSpec_calls_L),
     case cnd_utils:get_value(<<"debug">>,Param) of
-        1 -> lager:info("~p ~ts",
+        1 -> lager:info("~p ~p ~ts",
                         [<<"ringing_redirect">>,With_L,With_Name_L]);
         _ -> ok
     end,
@@ -452,7 +453,7 @@ c2call_answer(Server,UniqueId) ->
         1 -> lager:info("~p  ~p ~p ~p",[<<"c2call_answer">>,UniqueId,ets:select(calls,MatchSpec_calls_L),ets:select(c2calls,MatchSpec_C2calls)]);
         _ -> ok
     end,
-    answer(Domain,UniqueId).
+    answer(Server,UniqueId).
 
 -spec answer_redirect(any(), any()) -> any().
 answer_redirect(Server,UniqueId) ->
@@ -480,6 +481,10 @@ answer_redirect(Server,UniqueId) ->
         _ -> ok
     end,
     answer(Domain,UniqueId,0).
+
+-spec voicemail(any(), any()) -> any().
+voicemail(_Domain,_UniqueId) ->
+    ok.
 
 -spec answer(any(), any()) -> any().
 answer(Server,UniqueId) ->

@@ -64,7 +64,9 @@ get_offices(Domain) ->
     Access_Token = get_access_token(Domain),
     Param = cnd_utils:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
-        1 -> lager:info("~p",[<<"get_offices">>]);
+        1 -> lager:info("
+zconductor_~p: get_offices
+zconductor. ",[Domain]);
         _ -> ok
     end,
     Match = [{#drivers{type = <<"offices">>
@@ -77,15 +79,27 @@ get_offices(Domain) ->
     Link1 = "https://api.u-on.ru/"
         ++ binary:bin_to_list(Access_Token) ++ "/company-office.json",
     {_,{_,_,Answer1}} = httpc:request(get, {Link1, []}, [{ssl,[{verify,0}]}], []),
+    case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
+        1 -> lager:info("
+zconductor_~p: Answer company-office Get:
+zconductor:\tLink1: ~p,
+zconductor:\tAnswer1: ~p
+zconductor. ",[Domain,Link1,Answer1]);
+        _ -> ok
+    end,
     Answer = cnd_utils:get_value([<<"records">>],jiffy:decode(Answer1)),
     case Answer of
         undefined -> case cnd_utils:get_value(<<"debug">>,Param) of
-                         1 -> lager:info("~p",[<<"no_offices">>]);
+                         1 -> lager:info("
+zconductor_~p: get_offices: No_Offices
+zconductor. ",[Domain]);
                          _ -> ok
                      end,
                      [];
         [] -> case cnd_utils:get_value(<<"debug">>,Param) of
-                  1 -> lager:info("~p",[<<"no_offices">>]);
+                  1 -> lager:info("
+zconductor_~p: get_offices: No_Offices
+zconductor. ",[Domain]);
                   _ -> ok
               end,
               [];
@@ -111,7 +125,12 @@ get_offices(Domain) ->
 user_update_phone(Domain,[Id,Phone,Mobile]) -> % Переделать под UON если появится такая возможность у UON
     Param = cnd_utils:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
-        1 -> lager:info("~p ~p",[<<"user_update_phone">>,[Id,Phone,Mobile]]);
+        1 -> lager:info("
+zconductor_~p: user_update_phone:
+zconductor:\tId: ~p,
+zconductor:\t:Phone: ~p,
+zconductor:\tMobile: ~p
+zconductor. ",[Domain,Id,Phone,Mobile]);
         _ -> ok
     end,
     {Old_Phone,[_,_,_,_,_,Old_Mobile]} = cnd_utils:get_user_by_id(Domain,Id),
@@ -133,13 +152,20 @@ user_update_phone(Domain,[Id,Phone,Mobile]) -> % Переделать под UON
     case Full_Link of
         <<>> -> number_no_change;
         _ -> ok %Access_Token = get_access_token(Domain),
-                                                %       Link = "https://" ++ binary:bin_to_list(Domain)
-                                                %                 ++ "/rest/user.update.json?access_token=" ++ binary:bin_to_list(Access_Token)
-                                                %                   ++ z_convert:to_list(Full_Link)
-                                                %                ++ "&ID=" ++ z_convert:to_list(Id),
-                                                %       {_,{_,_,Answer}} = httpc:request(post, {Link, [], "application/json", []},
-                                                %                                                           [{ssl,[{verify,0}]}], []),
-                                                %    lager:info("Answer User Change: ~p ~p",[Link,Answer])
+                %       Link = "https://" ++ binary:bin_to_list(Domain)
+                %                 ++ "/rest/user.update.json?access_token=" ++ binary:bin_to_list(Access_Token)
+                %                   ++ z_convert:to_list(Full_Link)
+                %                ++ "&ID=" ++ z_convert:to_list(Id),
+                %       {_,{_,_,Answer}} = httpc:request(post, {Link, [], "application/json", []},
+                %                                                           [{ssl,[{verify,0}]}], []),
+                %    case cnd_utils:get_value(<<"debug">>,Param) of
+                %         1 -> lager:info("
+%zconductor_~p: Answer User Change:
+%zconductor:\tLink: ~p,
+%zconductor:\tAnswer: ~p
+%zconductor. ",[Domain,Link,Answer]);
+%                         _ -> ok
+%                     end
     end.
 
 -spec get_users(any()) -> any().
@@ -152,13 +178,12 @@ get_users(Domain) ->
              ,[]
              ,['$1']
              }],
-    case cnd_utils:get_value(<<"debug">>,Param) of
-        1 -> lager:info("~p ~p",[<<"get_users">>, ets:select(z_convert:to_atom(Domain),Match)]);
-        _ -> ok
-    end,
     Get = get_users(Domain,ets:select(z_convert:to_atom(Domain),Match)),
     case cnd_utils:get_value(<<"debug">>,Param) of
-        1 -> lager:info("~p",[<<"get_users">>]);
+        1 -> lager:info("
+zconductor_~p: get_users:
+zconductor:\tGet: ~p
+zconductor. ",[Domain,Get]);
         _ -> ok
     end,
     lists:map(fun(X) -> ets:delete(z_convert:to_atom(Domain), X) end, Get).
@@ -166,11 +191,15 @@ get_users(Domain) ->
 get_users(Domain,Ids) ->
     Access_Token = get_access_token(Domain),
     Param = cnd_utils:get_client_parameters(Domain),
-    Link1 = "https://api.u-on.ru/"
+    Link = "https://api.u-on.ru/"
         ++ binary:bin_to_list(Access_Token) ++ "/manager.json",
-    {_,{_,_,Answer1}} = httpc:request(get, {Link1, []}, [{ssl,[{verify,0}]}], []),
+    {_,{_,_,Answer1}} = httpc:request(get, {Link, []}, [{ssl,[{verify,0}]}], []),
     case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
-        1 -> lager:info("~p ~p",[Link1,Answer1]);
+        1 -> lager:info("
+zconductor_~p: Answer Users Get:
+zconductor:\tLink: ~p,
+zconductor:\tAnswer1: ~p
+zconductor. ",[Domain,Link,Answer1]);
         _ -> ok
     end,
     Answer = cnd_utils:get_value([<<"users">>],jiffy:decode(Answer1)),
@@ -178,8 +207,10 @@ get_users(Domain,Ids) ->
         undefined -> Err = cnd_utils:get_value([<<"error">>],jiffy:decode(Answer1)),
                      Err_Desc = cnd_utils:get_value([<<"error_description">>],jiffy:decode(Answer1)),
                      case cnd_utils:get_value(<<"debug">>,Param) of
-                         1 -> lager:info("uon:get_users/2 Get_Users Anwer: ~p",
-                                         [<<Err/binary, ";", Err_Desc/binary>>]);
+                         1 -> lager:info("
+zconductor_~p: Error: bitrix24:get_users / Get_Users Anwer: ~p
+zconductor. ",
+                                         [Domain,<<Err/binary, ";", Err_Desc/binary>>]);
                          _ -> ok
                      end,
                                                 % uon_disable(Domain),
@@ -476,7 +507,9 @@ get_users(Domain,Ids) ->
 get_lines(Domain) ->
     Param = cnd_utils:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
-        1 -> lager:info("~p",[<<"get_lines">>]);
+        1 -> lager:info("
+zconductor_~p: get_lines
+zconductor. ",[Domain]);
         _ -> ok
     end,
     Access_Token = get_access_token(Domain),
@@ -489,6 +522,14 @@ get_lines(Domain) ->
              }],
     Link = "https://api.u-on.ru/" ++ binary:bin_to_list(Access_Token) ++ "/source.json",
     {_,{_,_,Answer1}} = httpc:request(get, {Link, []}, [{ssl,[{verify,0}]}], []),
+    case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
+        1 -> lager:info("
+zconductor_~p: Answer Source Get:
+zconductor:\tLink: ~p,
+zconductor:\tAnswer1: ~p
+zconductor. ",[Link,Answer1]);
+        _ -> ok
+    end,
     Answer = cnd_utils:get_value([<<"items">>],jiffy:decode(Answer1)),
     case ets:select(z_convert:to_atom(Domain),Match) of
         [] when Answer =/= undefined -> 
@@ -540,10 +581,6 @@ get_lines(Domain) ->
 -spec get_line(any(), any()) -> any().
 get_line(Domain,[Line,Name]) ->
     Param = cnd_utils:get_client_parameters(Domain),
-    case cnd_utils:get_value(<<"debug">>,Param) of
-        1 -> lager:info("~p ~p",[<<"get_line">>,[Line,Name]]);
-        _ -> ok
-    end,
     Match = [{#drivers{name = Name
                       ,type = <<"line">>
                       ,id = '$1'
@@ -554,13 +591,19 @@ get_line(Domain,[Line,Name]) ->
              ,[]
              ,[['$1','$2','$3']]
              }],
+    case cnd_utils:get_value(<<"debug">>,Param) of
+        1 -> lager:info("
+zconductor_~p: get_line:
+zconductor:\tLine: ~p,
+zconductor:\tName: ~ts,
+zconductor:\tEts Line: id,source_id,source:
+zconductor:\t~p
+zconductor. ",[Domain,Line,Name,ets:select(z_convert:to_atom(Domain),Match)]);
+        _ -> ok
+    end,
     case ets:select(z_convert:to_atom(Domain),Match) of
         [] when Name =/= <<>> ->
             Access_Token = get_access_token(Domain),
-            case cnd_utils:get_value(<<"debug">>,Param) of
-                1 -> lager:info("Add Line: ~p ~p",[Line,Name]);
-                _ -> ok
-            end,
             Link = "https://api.u-on.ru/" ++ binary:bin_to_list(Access_Token) ++ "/source/create.json",
             DataBag = {[%{<<"active">>,1},
                         {<<"rs_name">>, Name}
@@ -568,6 +611,15 @@ get_line(Domain,[Line,Name]) ->
             Answer = case cnd_utils:get_value(<<"create_did_in_source">>,cnd_utils:get_client_parameters(Domain)) of
                          1 -> {_,{_,_,Answer1}} = httpc:request(post, {Link, [], "application/json",
                                                                        jiffy:encode(DataBag)}, [{ssl,[{verify,0}]}], []),
+                              case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
+                                1 -> lager:info("
+zconductor_~p: Answer Source Add:
+zconductor:\tLink: ~p,
+zconductor:\tDataBag: ~p,
+zconductor:\tAnswer1: ~p
+zconductor. ",[Domain,Link,DataBag,Answer1]);
+                                _ -> ok
+                              end,
                               cnd_utils:get_value([<<"result">>],jiffy:decode(Answer1));
                          _ -> <<"No Add Source">>
                      end,
@@ -576,14 +628,22 @@ get_line(Domain,[Line,Name]) ->
                                                 %                       timer:sleep(500),
                        case ets:select(z_convert:to_atom(Domain),Match) of
                            [] -> case cnd_utils:get_value(<<"debug">>,Param) of
-                                     1 -> lager:info("Looks like a problem in get_line/3 ets select: ~p ~p ~p ~p ~p", 
-                                                     [Line,Name,Link,Answer,DataBag]);
+                                     1 -> lager:info("
+zconductor_~p: Looks like a [] in get_line/3 ets select:
+zconductor:\tLine: ~p,
+zconductor:\tName: ~p
+zconductor. ", [Domain,Line,Name]);
                                      _ -> ok
                                  end,
                                  [<<>>,<<>>,<<>>,<<>>];
                            [[Id,Source_id,Source]|_] -> [Name,Id,Source_id,Source];
                            _E -> case cnd_utils:get_value(<<"debug">>,Param) of
-                                     1 -> lager:info("Looks like a problem in get_line/3 ets select: ~p ~p ~p", [Line,Name,_E]);
+                                     1 -> lager:info("
+zconductor_~p: Looks like a Error in get_line/3 ets select:
+zconductor:\tLine: ~p,
+zconductor:\tName: ~p,
+zconductor:\tError: ~p
+zconductor. ", [Domain,Line,Name,_E]);
                                      _ -> ok
                                  end,
                                  [<<>>,<<>>,<<>>,<<>>]
@@ -596,12 +656,16 @@ get_line(Domain,[Line,Name]) ->
             end;
         [[Id,Source_id,Source]|_] -> [Name,Id,Source_id,Source];
         [] -> case cnd_utils:get_value(<<"debug">>,Param) of
-                  1 -> lager:info("No Name to Line Add", []);
+                  1 -> lager:info("
+zconductor_~p: get_line No Name to Line Add
+zconductor. ", [Domain]);
                   _ -> ok
               end,
               [<<>>,<<>>,<<>>,<<>>];
         _E -> case cnd_utils:get_value(<<"debug">>,Param) of
-                  1 -> lager:info("Looks like a problem in get_line/3 ets select: ~p", [_E]);
+                  1 -> lager:info("
+zconductor_~p: get_line Looks like a Error in get_line/3 ets select: ~p
+zconductor. ", [Domain,_E]);
                   _ -> ok
               end,
               [<<>>,<<>>,<<>>,<<>>]
@@ -611,7 +675,14 @@ get_line(Domain,[Line,Name]) ->
 add_client(Domain,[From,To,Direction,_Line_Name,_Source]) ->
     Param = cnd_utils:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
-        1 -> lager:info("~p ~p",[<<"add_client">>,[From,To,Direction,_Line_Name,_Source]]);
+        1 -> lager:info("
+zconductor_~p: add_client:
+zconductor:\tFrom: ~p,
+zconductor:\tTo: ~p,
+zconductor:\tDirection: ~p,
+zconductor:\tLine_Name: ~ts,
+zconductor:\tSource: ~p
+zconductor. ",[Domain,From,To,Direction,_Line_Name,_Source]);
         _ -> ok
     end,
     Access_Token = get_access_token(Domain),
@@ -640,6 +711,15 @@ add_client(Domain,[From,To,Direction,_Line_Name,_Source]) ->
             Link = "https://api.u-on.ru/" ++ binary:bin_to_list(Access_Token) ++ "/user/create.json",
             {Req,{_,_,Answer}} = httpc:request(post, {Link, [], "application/json", jiffy:encode(DataBag)},
                                                [{ssl,[{verify,0}]}], []),
+            case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
+                1 -> lager:info("
+zconductor_~p: Answer Contact Add:
+zconductor:\tLink: ~p,
+zconductor:\tDataBag: ~p,
+zconductor:\tAnswer: ~p
+zconductor. ",[Domain,Link,DataBag,Answer]);
+                _ -> ok
+            end,
             Result = cnd_utils:get_value([<<"result">>],jiffy:decode(Answer)),
             case Req of
                 ok when Result =/= undefined -> [ok,Result];
@@ -653,7 +733,17 @@ add_client(Domain,[From,To,Direction,_Line_Name,_Source]) ->
 add_lead(Domain,[From,To,Direction,Line_Name,_Line_Id,_Source,Client_Id,Client_Type]) ->
     Param = cnd_utils:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
-        1 -> lager:info("~p ~p",[<<"add_lead">>,[From,To,Direction,Line_Name,_Line_Id,_Source,Client_Id,Client_Type]]);
+        1 -> lager:info("
+zconductor_~p: add_lead:
+zconductor:\tFrom: ~p,
+zconductor:\tTo: ~p,
+zconductor:\tDirection: ~p,
+zconductor:\tLine_Name: ~ts,
+zconductor:\t_Line_Id: ~p,
+zconductor:\t_Source: ~p,
+zconductor:\tClient_Id: ~p,
+zconductor:\tClient_Type: ~p
+zconductor. ",[Domain,From,To,Direction,Line_Name,_Line_Id,_Source,Client_Id,Client_Type]);
         _ -> ok
     end,
     Access_Token = get_access_token(Domain),
@@ -680,12 +770,29 @@ add_lead(Domain,[From,To,Direction,Line_Name,_Line_Id,_Source,Client_Id,Client_T
             Link = "https://api.u-on.ru/" ++ binary:bin_to_list(Access_Token) ++ "/lead/create.json",
             {_Req,{_,_,Answer}} = httpc:request(post, {Link, [], "application/json",
                                                        jiffy:encode(DataBag)}, [{ssl,[{verify,0}]}], []),
+            case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
+                1 -> lager:info("
+zconductor_~p: Answer Lead Add:
+zconductor:\tLink: ~p,
+zconductor:\tDataBag: ~p,
+zconductor:\tAnswer: ~p
+zconductor. ",[Domain,Link,DataBag,Answer]);
+                _ -> ok
+            end,
             Result = cnd_utils:get_value([<<"result">>],jiffy:decode(Answer)),
             case Result of
                 200 ->
                     Link1 = "https://api.u-on.ru/" ++ binary:bin_to_list(Access_Token) ++ "/lead/search.json",
                     {Req1,{_,_,Answer1}} = httpc:request(post, {Link1, [], "application/json",
                                                                 jiffy:encode(DataBag)}, [{ssl,[{verify,0}]}], []),
+                    case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
+                        1 -> lager:info("
+zconductor_~p: Answer Lead Search:
+zconductor:\tLink1: ~p,
+zconductor:\tAnswer1: ~p
+zconductor. ",[Domain,Link1,Answer1]);
+                        _ -> ok
+                    end,
                     [Result1|_] = cnd_utils:get_value(<<"leads">>,jiffy:decode(Answer1)),
                     case Req1 of
                         ok when Result1 =/= undefined -> [ok,cnd_utils:get_value(<<"id">>,Result1),
@@ -702,10 +809,23 @@ add_lead(Domain,[From,To,Direction,Line_Name,_Line_Id,_Source,Client_Id,Client_T
 ringing(Domain,[_Internal,_External,_CrmCreate,_Type,_Line,_Line_Num,_CrmClient,_CrmClient_Type,CrmClientId,CrmCreateId,Show,User,Text]) ->
     Param = cnd_utils:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
-        1 -> lager:info("~p ~p",
-                        [<<"ringing">>,
-                         [_Internal,_External,_CrmCreate,_Type,_Line,_Line_Num,_CrmClient,
-                          _CrmClient_Type,CrmClientId,CrmCreateId,Show,User,Text]]);
+        1 -> lager:info("
+zconductor_~p: ringing:
+zconductor:\t_Internal: ~p,
+zconductor:\t_External: ~p,
+zconductor:\t_CrmCreate: ~p,
+zconductor:\t_Type: ~p,
+zconductor:\t_Line: ~p,
+zconductor:\t_Line_Num: ~p,
+zconductor:\t_CrmClient: ~p,
+zconductor:\t_CrmClient_Type: ~p,
+zconductor:\tCrmClientId: ~p,
+zconductor:\tCrmCreateId: ~p,
+zconductor:\tShow: ~p,
+zconductor:\tUser: ~p,
+zconductor:\tText: ~p
+zconductor. ", [Domain,_Internal,_External,_CrmCreate,_Type,_Line,_Line_Num,_CrmClient,
+                            _CrmClient_Type,CrmClientId,CrmCreateId,Show,User,Text]);
         _ -> ok
     end,
     Access_Token = get_access_token(Domain),
@@ -725,17 +845,24 @@ ringing(Domain,[_Internal,_External,_CrmCreate,_Type,_Line,_Line_Num,_CrmClient,
             Link = "https://api.u-on.ru/" ++ binary:bin_to_list(Access_Token) ++ "/notification/create.json",
             {_Req,{_,_,Answer}} = httpc:request(post, {Link, [], "application/json",
                                                        jiffy:encode(DataBag)}, [{ssl,[{verify,0}]}], []),
+            case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
+                1 -> lager:info("
+zconductor_~p: Answer Ringing Notification Create:
+zconductor:\tLink: ~p,
+zconductor:\tDataBag: ~p,
+zconductor:\tAnswer: ~p
+zconductor. ",[Domain,Link,DataBag,Answer]);
+                _ -> ok
+            end,
             Result = cnd_utils:get_value([<<"result">>],jiffy:decode(Answer)),
             case Result of
                 200 -> [ok,cnd_utils:get_value([<<"result">>],jiffy:decode(Answer))];
-                Status -> case cnd_utils:get_value(<<"debug">>,Param) of
-                              1 -> lager:info("Ringing: ~p ~p",[Status,Answer]);
-                              _ -> ok
-                          end,
-                          [Status,Answer]
+                Status -> [Status,Answer]
             end;
         _ -> case cnd_utils:get_value(<<"debug">>,Param) of
-                 1 -> lager:info("Not Show Notice: ~p",[Domain]);
+                 1 -> lager:info("
+zconductor_~p: Not Show Notice
+zconductor. ",[Domain]);
                  _ -> ok
              end,
              [ok,<<>>]
@@ -749,9 +876,24 @@ call_destroy(Domain,[User_Id,_CrmCallId,CrmClient_Name,Duration,Cause,Cause_Txt,
                      Url,Direction1,Start,From,To,With,Manager,_AddToChat]) -> % Окончание звонка
     Param = cnd_utils:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
-        1 -> lager:info("~p ~p",
-                        [<<"call_destroy">>,[User_Id,_CrmCallId,CrmClient_Name,Duration,Cause,Cause_Txt,
-                                             Url,Direction1,Start,From,To,With,Manager,_AddToChat]]);
+        1 -> lager:info("
+zconductor_~p: call_destroy:
+zconductor:\tUser_Id: ~p,
+zconductor:\t_CrmCallId: ~p,
+zconductor:\tCrmClient_Name: ~ts,
+zconductor:\tDuration: ~p,
+zconductor:\tCause: ~p,
+zconductor:\tCause_Txt: ~p,
+zconductor:\tUrl: ~p,
+zconductor:\tDirection1: ~p,
+zconductor:\tStart: ~p,
+zconductor:\tFrom: ~p,
+zconductor:\tTo: ~p,
+zconductor:\tWith_Full: ~ts,
+zconductor:\tManager: ~p,
+zconductor:\t_AddToChat: ~p
+zconductor. ",[Domain,User_Id,_CrmCallId,CrmClient_Name,Duration,Cause,Cause_Txt,
+                               Url,Direction1,Start,From,To,With,Manager,_AddToChat]);
         _ -> ok
     end,
     Access_Token = get_access_token(Domain),
@@ -788,11 +930,16 @@ call_destroy(Domain,[User_Id,_CrmCallId,CrmClient_Name,Duration,Cause,Cause_Txt,
     Link = "https://api.u-on.ru/" ++ binary:bin_to_list(Access_Token) ++ "/call_history/create.json",
     {Req,{_,_,Answer}} = httpc:request(post, {Link, [], "application/json",
                                               jiffy:encode(DataBag)}, [{ssl,[{verify,0}]}], []),
-    Result = cnd_utils:get_value([<<"result">>],jiffy:decode(Answer)),
     case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
-        1 -> lager:info("Answer: ~p ~p ~p",[Link, DataBag, Answer]);
+        1 -> lager:info("
+zconductor_~p: Answer Call_Destroy Call Finish:
+zconductor:\tLink: ~p,
+zconductor:\tDataBag: ~p,
+zconductor:\tAnswer: ~p
+zconductor. ",[Domain,Link,DataBag,Answer]);
         _ -> ok
     end,
+    Result = cnd_utils:get_value([<<"result">>],jiffy:decode(Answer)),
     case Req of
         ok when Result =/= undefined -> [ok,cnd_utils:get_value([<<"result">>],jiffy:decode(Answer))];
         ok when Result == undefined -> [error,cnd_utils:get_value([<<"error">>],jiffy:decode(Answer))]; 
@@ -805,7 +952,12 @@ get_object_by_client_id(Domain,[Client_Id1,Type1,Type_Id]) -> %Type_Id == Id, ==
     Access_Token = get_access_token(Domain),
     Param = cnd_utils:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
-        1 -> lager:info("~p  ~p ",[<<"get_object_by_client_id">>,[Client_Id1,Type1,Type_Id]]);
+        1 -> lager:info("
+zconductor_~p: get_object_by_client_id:
+zconductor:\tClient_Id1: ~p,
+zconductor:\tType1: ~p,
+zconductor:\tType_Id: ~p
+zconductor. ",[Domain,Client_Id1,Type1,Type_Id]);
         _ -> ok
     end,
     Type = case Type1 of
@@ -824,8 +976,12 @@ get_object_by_client_id(Domain,[Client_Id1,Type1,Type_Id]) -> %Type_Id == Id, ==
                       Link_Lead = "https://api.u-on.ru/" ++ binary:bin_to_list(Access_Token) ++ "/status_lead.json",
                       {_,{_,_,Answer_Lead}} = httpc:request(get, {Link_Lead, []}, [{ssl,[{verify,0}]}], []),
                       case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
-                          1 -> lager:info("Answer_Lead: ~p ~p",[Link_Lead, Answer_Lead]);
-                          _ -> ok
+                            1 -> lager:info("
+zconductor_~p: Answer ~p Get Status Lead:
+zconductor:\tLink_Lead: ~p,
+zconductor:\tAnswer_Lead: ~p
+zconductor. ",[Domain,Type,Link_Lead,Answer_Lead]);
+                            _ -> ok
                       end,
                       Status_Lead = cnd_utils:get_value([<<"records">>],jiffy:decode(Answer_Lead)),
                       Statuses = lists:foldl(fun(X,Acc) -> 
@@ -841,8 +997,12 @@ get_object_by_client_id(Domain,[Client_Id1,Type1,Type_Id]) -> %Type_Id == Id, ==
                       Link_Deal = "https://api.u-on.ru/" ++ binary:bin_to_list(Access_Token) ++ "/status.json",
                       {_,{_,_,Answer_Deal}} = httpc:request(get, {Link_Deal, []}, [{ssl,[{verify,0}]}], []),
                       case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
-                          1 -> lager:info("Answer_Lead: ~p ~p",[Link_Deal, Answer_Deal]);
-                          _ -> ok
+                            1 -> lager:info("
+zconductor_~p: Answer ~p Get Status Deal:
+zconductor:\tLink_Deal: ~p,
+zconductor:\tAnswer_Deal: ~p
+zconductor. ",[Domain,Type,Link_Deal,Answer_Deal]);
+                            _ -> ok
                       end,
                       Status_Deal = cnd_utils:get_value([<<"records">>],jiffy:decode(Answer_Deal)),
                       Statuses = lists:foldl(fun(X,Acc) -> 
@@ -861,14 +1021,19 @@ get_object_by_client_id(Domain,[Client_Id1,Type1,Type_Id]) -> %Type_Id == Id, ==
         _ -> Link = "https://api.u-on.ru/" ++ binary:bin_to_list(Access_Token) ++ "/" ++ z_convert:to_list(Type) ++ "/search.json",
              {Req,{_,_,Answer}} = httpc:request(post, {Link, [], "application/json",
                                                        jiffy:encode(DataBag)}, [{ssl,[{verify,0}]}], []),
+             case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
+                1 -> lager:info("
+zconductor_~p: Answer ~p Search:
+zconductor:\tLink: ~p,
+zconductor:\tDataBag: ~p,
+zconductor:\tAnswer: ~p
+zconductor. ",[Domain,Type,Link,DataBag,Answer]);
+                _ -> ok
+             end,
              Result = case Type of
                           <<"lead">> -> cnd_utils:get_value([<<"leads">>],jiffy:decode(Answer));
                           <<"request">> -> cnd_utils:get_value([<<"requests">>],jiffy:decode(Answer))
                       end,
-             case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
-                 1 -> lager:info("Answer: ~p ~p ~p",[Link, DataBag, Answer]);
-                 _ -> ok
-             end,
              case Req of
                  ok when Result =/= [] andalso Result =/= undefined ->
                      [Res|_] = Result,
@@ -882,33 +1047,71 @@ get_object_by_client_id(Domain,[Client_Id1,Type1,Type_Id]) -> %Type_Id == Id, ==
 update_client_lead(Domain,[CrmClientId,_Crmclienttype,CrmcreateId,_Crmcreatetype,CrmUser_Id,Line,Line_Name]) -> 
     Param = cnd_utils:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
-        1 -> lager:info("~p ~p",[<<"update_client_lead">>,[CrmClientId,_Crmclienttype,CrmcreateId,_Crmcreatetype,CrmUser_Id,Line,Line_Name]]);
+        1 -> lager:info("
+zconductor_~p: update_client_lead:
+zconductor:\tCrmClientId: ~p,
+zconductor:\t_Crmclienttype: ~p,
+zconductor:\tCrmcreate: ~p,
+zconductor:\t_Crmcreatetype: ~p,
+zconductor:\tCrmUser_Id: ~p,
+zconductor:\tLine: ~p,
+zconductor:\tLine_Name: ~ts
+zconductor. ",[Domain,CrmClientId,_Crmclienttype,CrmcreateId,_Crmcreatetype,CrmUser_Id,Line,Line_Name]);
         _ -> ok
     end,
     Access_Token = get_access_token(Domain),
     DataBag = {[{<<"u_manager_id">>,CrmUser_Id}]},
     Link = "https://api.u-on.ru/" ++ binary:bin_to_list(Access_Token) ++ "/user/update/"
         ++ z_convert:to_list(CrmClientId) ++ ".json",
-    httpc:request(post, {Link, [], "application/json", jiffy:encode(DataBag)},
+    {_,{_,_,Answer}}=httpc:request(post, {Link, [], "application/json", jiffy:encode(DataBag)},
                   [{ssl,[{verify,0}]}], []),
+    case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
+        1 -> lager:info("
+zconductor_~p: Answer User Update:
+zconductor:\tLink: ~p,
+zconductor:\tDataBag: ~p,
+zconductor:\tAnswer: ~p
+zconductor. ",[Domain,Link,DataBag,Answer]);
+        _ -> ok
+    end,
     [_,LineId] = get_line(Domain,[Line,Line_Name]),
     DataBag_Create = {[{<<"source_id">>,LineId}]},
     case LineId of
         <<>> -> ok;
         _ -> Link1 = "https://api.u-on.ru/" ++ binary:bin_to_list(Access_Token) ++ "/request/update/"
                  ++ z_convert:to_list(CrmcreateId) ++ ".json",
-             httpc:request(post, {Link1, [], "application/json", jiffy:encode(DataBag_Create)},
-                           [{ssl,[{verify,0}]}], [])
+             {_,{_,_,Answer1}}=httpc:request(post, {Link1, [], "application/json", jiffy:encode(DataBag_Create)},
+                           [{ssl,[{verify,0}]}], []),
+             case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
+                1 -> lager:info("
+zconductor_~p: Answer Request Update:
+zconductor:\tLink1: ~p,
+zconductor:\tDataBag_Create: ~p,
+zconductor:\tAnswer1: ~p
+zconductor. ",[Domain,Link1,DataBag_Create,Answer1]);
+                _ -> ok
+            end
     end.
 
 -spec reminder_add(any(), any()) -> any().
-reminder_add(Domain,[CrmUser_Id,_Own_Type,_Own_Id,_Who_Call,CrmClient,_Client_Type,_Subjecr,Text,Date_Start,_Date_End,_Direct]) ->
+reminder_add(Domain,[CrmUser_Id,_Own_Type,_Own_Id,_Who_Call,CrmClient,_Client_Type,_Subject,Text,Date_Start,_Date_End,_Direct]) ->
     Param = cnd_utils:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
-        1 -> lager:info("~p ~p",
-                        [<<"reminder_add">>,
-                         [CrmUser_Id,_Own_Type,_Own_Id,_Who_Call,CrmClient,_Client_Type,
-                          _Subjecr,Text,Date_Start,_Date_End,_Direct]]);
+        1 -> lager:info("
+zconductor_~p: reminder_add:
+zconductor:\tCrmUser_Id: ~p,
+zconductor:\t_Own_Type: ~p,
+zconductor:\t_Own_Id: ~p,
+zconductor:\t_Who_Call: ~p,
+zconductor:\tCrmClient: ~p,
+zconductor:\t_Client_Type: ~p,
+zconductor:\t_Subject: ~p,
+zconductor:\tText: ~p,
+zconductor:\tDate_Start: ~p,
+zconductor:\t_Date_End: ~p,
+zconductor:\t_Direct: ~p
+zconductor. ", [Domain,CrmUser_Id,_Own_Type,_Own_Id,_Who_Call,CrmClient,_Client_Type,
+                             _Subject,Text,Date_Start,_Date_End,_Direct]);
         _ -> ok
     end,
     Access_Token = get_access_token(Domain),
@@ -921,11 +1124,16 @@ reminder_add(Domain,[CrmUser_Id,_Own_Type,_Own_Id,_Who_Call,CrmClient,_Client_Ty
     Link = "https://api.u-on.ru/" ++ binary:bin_to_list(Access_Token) ++ "/reminder/create.json",
     {Req,{_,_,Answer}} = httpc:request(post, {Link, [], "application/json",
                                               jiffy:encode(DataBag)}, [{ssl,[{verify,0}]}], []),
-    Result = cnd_utils:get_value([<<"result">>],jiffy:decode(Answer)),
     case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
-        1 -> lager:info("Answer: ~p ~p ~p",[Link, DataBag, Answer]);
+        1 -> lager:info("
+zconductor_~p: Answer Reminder Add:
+zconductor:\tLink: ~p,
+zconductor:\tDataBag: ~p,
+zconductor:\tAnswer: ~p
+zconductor. ",[Domain,Link,DataBag,Answer]);
         _ -> ok
     end,
+    Result = cnd_utils:get_value([<<"result">>],jiffy:decode(Answer)),
     case Req of
         ok when Result =/= undefined -> [ok,cnd_utils:get_value([<<"result">>],jiffy:decode(Answer))];
         ok when Result == undefined -> [error,cnd_utils:get_value([<<"error">>],jiffy:decode(Answer))]; 
@@ -940,12 +1148,22 @@ get_searchCrmEntities_phone(Domain,Phone) ->
     Access_Token = get_access_token(Domain),
     Param = cnd_utils:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
-        1 -> lager:info("~p ~p",[<<"get_searchCrmEntities_phone">>,[Phone]]);
+        1 -> lager:info("
+zconductor_~p: get_searchCrmEntities_phone: Phone: ~p
+zconductor. ",[Domain,Phone]);
         _ -> ok
     end,
     Link = "https://api.u-on.ru/" ++ z_convert:to_list(Access_Token)
         ++ "/user/phone/" ++ z_convert:to_list(Phone) ++ ".json",
     {_,{_,_,Answer1}} = httpc:request(get, {Link, []}, [{ssl,[{verify,0}]}], []),
+    case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
+        1 -> lager:info("
+zconductor_~p: Answer User Phone Search:
+zconductor:\tLink: ~p,
+zconductor:\tAnswer1: ~p
+zconductor. ",[Domain,Link,Answer1]);
+        _ -> ok
+    end,
     case cnd_utils:get_value([<<"users">>],jiffy:decode(Answer1)) of
         [Answer|_] -> 
             Id = cnd_utils:get_value(<<"manager_id">>,Answer),
@@ -966,7 +1184,11 @@ get_searchCrmEntities_id(Domain,Phone) ->
         ++ "/user/phone/" ++ z_convert:to_list(Phone) ++ ".json",
     {_,{_,_,Answer1}} = httpc:request(get, {Link, []}, [{ssl,[{verify,0}]}], []),
     case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
-        1 -> lager:info("Answer: ~p ~p",[Link, Answer1]);
+        1 -> lager:info("
+zconductor_~p: Answer User Phone Search:
+zconductor:\tLink: ~p,
+zconductor:\tAnswer1: ~p
+zconductor. ",[Domain,Link,Answer1]);
         _ -> ok
     end,
     case cnd_utils:get_value([<<"users">>],jiffy:decode(Answer1)) of
@@ -992,7 +1214,11 @@ get_searchCrmClientId(Domain,Phone) ->
     case httpc:request(get, {Link, []}, [{ssl,[{verify,0}]}], []) of
         {_,{_,_,Answer1}} ->
             case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
-                1 -> lager:info("Answer: ~p ~p",[Link, Answer1]);
+                1 -> lager:info("
+zconductor_~p: Answer User Phone Search:
+zconductor:\tLink: ~p,
+zconductor:\tAnswer1: ~p
+zconductor. ",[Domain,Link,Answer1]);
                 _ -> ok
             end,
             case cnd_utils:get_value([<<"users">>],jiffy:decode(Answer1)) of
@@ -1006,7 +1232,11 @@ get_searchCrmClientId(Domain,Phone) ->
                 [] -> [<<>>,<<>>,<<>>,<<>>]
             end;
         Answ -> case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
-                    1 -> lager:info("Answer Error: ~p ~p",[Link, Answ]);
+                    1 -> lager:info("
+zconductor_~p: Error Answer User Phone Search:
+zconductor:\tLink: ~p,
+zconductor:\tAnsw: ~p
+zconductor. ",[Domain,Link,Answ]);
                     _ -> ok
                 end,
                 [<<>>,<<>>,<<>>,<<>>]
@@ -1025,7 +1255,9 @@ get_access_token(Domain) ->
 get_client_custom_field_by_phone(Domain,Phone) ->
     Param = cnd_utils:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
-        1 -> lager:info("~p ~p",[<<"get_client_custom_field_by_phone">>,[Phone]]);
+        1 -> lager:info("
+zconductor_~p: get_client_custom_field_by_phone: Phone: ~p
+zconductor. ",[Domain,Phone]);
         _ -> ok
     end,
     Ans = get_searchCrmClientId(Domain,Phone),
@@ -1039,12 +1271,24 @@ get_client_custom_field_by_type_id(Domain,[_Type,Id]) ->
     Access_Token = get_access_token(Domain),
     Param = cnd_utils:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
-        1 -> lager:info("~p ~p",[<<"get_client_custom_field_by_type_id">>,[_Type,Id]]);
+        1 -> lager:info("
+zconductor_~p: get_client_custom_field_by_type_id:
+zconductor:\t_Type: ~p,
+zconductor:\tId: ~p
+zconductor. ",[Domain,_Type,Id]);
         _ -> ok
     end,
     Link = "https://api.u-on.ru/" ++ z_convert:to_list(Access_Token)
         ++ "/user/" ++ z_convert:to_list(Id) ++ ".json",
     {_,{_,_,Answer1}} = httpc:request(get, {Link, []}, [{ssl,[{verify,0}]}], []),
+    case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
+        1 -> lager:info("
+zconductor_~p: Answer User ~p Get:
+zconductor:\tLink: ~p,
+zconductor:\tAnswer1: ~p
+zconductor. ",[Domain,Id,Link,Answer1]);
+        _ -> ok
+    end,
     case cnd_utils:get_value([<<"user">>],jiffy:decode(Answer1)) of
         [] -> [];
         undefined -> [];
@@ -1064,7 +1308,11 @@ get_client_custom_field_by_type_id(Domain,[_Type,Id]) ->
 set_client_custom_field_by_phone(Domain,[Phone,Data]) ->
     Param = cnd_utils:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
-        1 -> lager:info("~p ~p",[<<"set_client_custom_field_by_phone">>,[Phone,Data]]);
+        1 -> lager:info("
+zconductor_~p: set_client_custom_field_by_phone:
+zconductor:\tPhone: ~p,
+zconductor:\tData: ~p
+zconductor. ",[Domain,Phone,Data]);
         _ -> ok
     end,
     Access_Token = get_access_token(Domain),
@@ -1092,8 +1340,17 @@ set_client_custom_field_by_phone(Domain,[Phone,Data]) ->
             Link = "https://api.u-on.ru/" ++ z_convert:to_list(Access_Token)
                 ++ "/user/update/" ++ z_convert:to_list(Id) ++ ".json"
                 ++ "?extended_fields[" ++ z_convert:to_list(Field_Id) ++ "]=" ++ z_convert:to_list(New_Field),
-            httpc:request(post, {Link, [], "application/json", jiffy:encode(DataBag)},
-                          [{ssl,[{verify,0}]}], []);
+            {_,{_,_,Answer}}=httpc:request(post, {Link, [], "application/json", jiffy:encode(DataBag)},
+                          [{ssl,[{verify,0}]}], []),
+            case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
+                1 -> lager:info("
+zconductor_~p: Answer User Update:
+zconductor:\tLink: ~p,
+zconductor:\tDataBag: ~p,
+zconductor:\tAnswer: ~p
+zconductor. ",[Domain,Link,DataBag,Answer]);
+                _ -> ok
+            end;
         _ -> has_allready
     end.
 
@@ -1101,13 +1358,23 @@ set_client_custom_field_by_phone(Domain,[Phone,Data]) ->
 check_custom_user_field(Domain) ->
     Param = cnd_utils:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
-        1 -> lager:info("~p",[<<"check_custom_user_field">>]);
+        1 -> lager:info("
+zconductor_~p: check_custom_user_field
+zconductor. ",[Domain]);
         _ -> ok
     end,
     Access_Token = get_access_token(Domain),
     Link = "https://api.u-on.ru/" ++ z_convert:to_list(Access_Token)
         ++ "/extended_field/1.json",
     {_,{_,_,Answer1}} = httpc:request(get, {Link, []}, [{ssl,[{verify,0}]}], []),
+    case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
+        1 -> lager:info("
+zconductor_~p: Answer Contact UserField List:
+zconductor:\tLink: ~p,
+zconductor:\tAnswer1: ~p
+zconductor. ",[Domain,Link,Answer1]);
+        _ -> ok
+    end,
     Search = lists:filter(fun(X) -> 
                                   Name = cnd_utils:get_value([<<"name">>],X),
                                   Name == <<"OnNet_Custom">>
@@ -1119,8 +1386,17 @@ check_custom_user_field(Domain) ->
                          ]},
               Link2 = "https://api.u-on.ru/" ++ z_convert:to_list(Access_Token)
                   ++ "/extended_field/create.json",
-              httpc:request(post, {Link2, [], "application/json", jiffy:encode(DataBag)},
-                            [{ssl,[{verify,0}]}], []);
+              {_,{_,_,Answer2}}=httpc:request(post, {Link2, [], "application/json", jiffy:encode(DataBag)},
+                            [{ssl,[{verify,0}]}], []),
+              case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
+                  1 -> lager:info("
+zconductor_~p: Answer Contact UserField Add:
+zconductor:\tLink2: ~p,
+zconductor:\tDataBag: ~p,
+zconductor:\tAnswer2: ~p
+zconductor. ",[Domain,Link2,DataBag,Answer2]);
+                  _ -> ok
+              end;
         [Ans|_] -> cnd_utils:get_value([<<"id">>],Ans);
         _ -> ok
     end.
@@ -1129,7 +1405,9 @@ check_custom_user_field(Domain) ->
 check_call_event(Domain) ->
     Param = cnd_utils:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
-        1 -> lager:info("~p",[<<"check_call_event">>]);
+        1 -> lager:info("
+zconductor_~p: check_call_event
+zconductor. ",[Domain]);
         _ -> ok
     end,
     Access_Token = get_access_token(Domain),
@@ -1140,6 +1418,14 @@ check_call_event(Domain) ->
     Link = "https://api.u-on.ru/" ++ z_convert:to_list(Access_Token)
         ++ "/webhook/1.json",
     {_,{_,_,Answer1}} = httpc:request(get, {Link, []}, [{ssl,[{verify,0}]}], []),
+    case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
+        1 -> lager:info("
+zconductor_~p: Answer WebHook Get:
+zconductor:\tLink: ~p,
+zconductor:\tAnswer1: ~p
+zconductor. ",[Domain,Link,Answer1]);
+        _ -> ok
+    end,
     Answer = cnd_utils:get_value([<<"records">>],jiffy:decode(Answer1)),
     Real_Url = <<"https://", ?SERVER_NAME/binary, ":7443/uon?event=ONEXTERNALCALLSTART&AUTH_ID=",
                  Auth_Id/binary, "&DOMAIN=", Domain/binary>>,
@@ -1186,7 +1472,10 @@ make_originate_call(Data) ->
     Param = cnd_utils:get_client_parameters(Domain),
     C2call_reverse = cnd_utils:get_value(<<"c2call_reverse">>,Param),
     case cnd_utils:get_value(<<"debug">>,Param) of
-        1 -> lager:info("~p",[<<"make_originate_call">>]);
+        1 -> lager:info("
+zconductor_~p: make_originate_call:
+zconductor:\tData: ~p
+zconductor. ",[Domain,Data]);
         _ -> ok
     end,
     _Access_Token = get_access_token(Domain),
@@ -1242,10 +1531,24 @@ make_originate_call(Data) ->
                                 OC = zconductor_util:get_clientfield_by_field(<<"domain">>, Domain, <<"originate_context">>),
                                 [[Pref, OC]]
                         end,
+                    User_Phone = cnd_utils:get_user_by_id(Domain,From_Id),
                     case cnd_utils:get_value(<<"debug">>,Param) of
-                        1 -> lager:info("Make Call: ~p ~p ~p ~p ~p ~p",
-                                        [To,From,Domain,From_Id,cnd_utils:get_user_by_id(Domain,From_Id),
-                                         <<(z_convert:to_binary(Prefix))/binary, To/binary>>]);
+                        1 -> lager:info("
+zconductor_~p: C2Call Data Revers?:
+zconductor:\tC2call_Revers==1: ~p,
+zconductor:\tSip_Type: ~p,
+zconductor:\tFrom_Id: ~p,
+zconductor:\tFrom: ~p,
+zconductor:\tAmi_Server: ~p,
+zconductor:\tTo: ~p,
+zconductor:\tUser_Phone: ~p,
+zconductor:\tDomain: ~p,
+zconductor:\tPrefix+To: ~p,
+zconductor:\tOriginate_Context: ~p,
+zconductor:\tJObj_L: ~p
+zconductor. ", [C2call_reverse == 1 orelse C2Call_Reverse_User == 1,
+                             Sip_Type,From_Id,From,Ami_Server,To,User_Phone,Domain,
+                             <<(z_convert:to_binary(Prefix))/binary, To/binary>>,Originate_Context,JObj_L]);
                         _ -> ok
                     end,
                     case binary:split(Ami_Server,<<".">>) of

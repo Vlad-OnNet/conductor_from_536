@@ -24,6 +24,9 @@
         ,check_answer/1
         ,get_client_js/1
         ,get_client_parameters/1
+        ,get_client_parameters_for_number/2
+        ,get_client_numbers/1
+        ,get_client_groups/1
         ,get_managers_js/1
         ,get_manager_js/2
         ,get_manager_parameters_js/2
@@ -319,6 +322,78 @@ normalize_client(JObj) ->
 -spec get_client_parameters(any()) -> any().
 get_client_parameters(Domain) ->
     case cnd_utils:get_value([Domain,<<"parameters">>],get_client_js(Domain)) of
+        undefined -> [];
+        P -> P
+    end.
+
+-spec get_client_parameters_for_number(any(),any()) -> any().
+get_client_parameters_for_number(Domain,Numbers) ->
+    case cnd_utils:get_value([Domain,<<"parameters">>],get_client_js(Domain)) of
+        undefined -> [];
+        P -> case Numbers of
+                [N_A,N_B] ->
+                    case cnd_utils:get_value([N_A,<<"group">>],get_client_numbers(Domain)) of
+                        undefined ->
+                            case cnd_utils:get_value([N_B,<<"group">>],get_client_numbers(Domain)) of
+                                undefined -> P;
+                                G_B -> 
+                                    case cnd_utils:get_value(G_B,get_client_groups(Domain)) of
+                                        undefined -> P;
+                                        Gr ->
+                                            {Param} = P,
+                                            New_P = lists:foldl(fun(X, Acc) ->
+                                                        {Key, Val} = X,
+                                                        case cnd_utils:get_value(Key,Gr) of
+                                                            undefined -> lists:append(Acc, [{Key, Val}]);
+                                                            Value -> lists:append(Acc,[{Key, Value}])
+                                                        end
+                                                    end, [],Param),
+                                            {New_P}
+                                    end
+                            end;
+                        G_A -> 
+                            case cnd_utils:get_value(G_A,get_client_groups(Domain)) of
+                                undefined -> P;
+                                Gr ->
+                                    {Param} = P,
+                                    New_P = lists:foldl(fun(X, Acc) ->
+                                                {Key, Val} = X,
+                                                case cnd_utils:get_value(Key,Gr) of
+                                                    undefined -> lists:append(Acc, [{Key, Val}]);
+                                                    Value -> lists:append(Acc,[{Key, Value}])
+                                                end
+                                            end, [],Param),
+                                    {New_P}
+                            end
+                    end;
+                Number -> case cnd_utils:get_value([Number,<<"group">>],get_client_numbers(Domain)) of
+                    undefined -> P;
+                    G -> case cnd_utils:get_value(G,get_client_groups(Domain)) of
+                            undefined -> P;
+                            Gr -> {Param} = P,
+                                New_P = lists:foldl(fun(X, Acc) ->
+                                            {Key, Val} = X,
+                                            case cnd_utils:get_value(Key,Gr) of
+                                                undefined -> lists:append(Acc, [{Key, Val}]);
+                                                Value -> lists:append(Acc,[{Key, Value}])
+                                            end
+                                        end, [],Param),
+                                        {New_P}
+                        end
+                end
+            end
+    end.
+    
+-spec get_client_numbers(any()) -> any().
+get_client_numbers(Domain) ->
+    case cnd_utils:get_value([Domain,<<"numbers">>],get_client_js(Domain)) of
+        undefined -> [];
+        P -> P
+    end.
+    
+-spec get_client_groups(any()) -> any().
+get_client_groups(Domain) ->
+    case cnd_utils:get_value([Domain,<<"groups">>],get_client_js(Domain)) of
         undefined -> [];
         P -> P
     end.

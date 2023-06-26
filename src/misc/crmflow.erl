@@ -22,6 +22,7 @@
         ,ringing/2
         ,answer_redirect/2
         ,answer/2
+        ,voicemail/2
         ,c2call_answer/2
         ,destroy/2
         ,call_destroy_no_answer/2
@@ -93,7 +94,10 @@ get_offices(Domain,local) ->
             end;
         [] -> [];
         Err -> case cnd_utils:get_value(<<"debug">>,Param) of
-                   1 -> lager:info("Offices: ~p ",[Err]);
+                   1 -> lager:info("
+zconductor_~p: get_offices, local:
+zconductor:\tErr: ~p
+zconductor. ",[Domain, Err]);
                    _ -> ok
                end
     end.
@@ -127,7 +131,9 @@ get_office(Domain,Id) ->
 get_users(Domain,local) ->
     Param = cnd_utils:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
-        1 -> lager:info("~p  ~p ",[<<"get_users">>,local]);
+        1 -> lager:info("
+zconductor_~p: get_users, ~p
+zconductor. ",[Domain, local]);
         _ -> ok
     end,
     Match_Local = [{#drivers{type = <<"user">>
@@ -162,7 +168,9 @@ get_lines(Domain,local) ->
 get_lines(Domain,local,Count) ->
     Param = cnd_utils:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
-        1 -> lager:info("~p  ~p ",[<<"get_lines">>,[local,Count]]);
+        1 -> lager:info("
+zconductor_~p: get_lines, local, Count: ~p
+zconductor. ",[Domain, local, Count]);
         _ -> ok
     end,
     Match = [{#drivers{type = <<"line">>
@@ -184,7 +192,10 @@ get_lines(Domain,local,Count) ->
                              get_lines(Domain,local,Count + 1);
         [] -> [];
         Err -> case cnd_utils:get_value(<<"debug">>,Param) of
-                   1 -> lager:info("Lines: ~p ",[Err]);
+                   1 -> lager:info("
+zconductor_~p: get_lines, local:
+zconductor:\tErr: ~p
+zconductor. ",[Domain, Err]);
                    _ -> ok
                end
     end.
@@ -195,11 +206,6 @@ get_line(Domain,Line,Name) ->
 
 -spec create_call(any(), any()) -> any().
 create_call(Domain,UniqueId) ->
-    Param = cnd_utils:get_client_parameters(Domain),
-    case cnd_utils:get_value(<<"debug">>,Param) of
-        1 -> lager:info("~p  ~p ",[<<"create_call">>,UniqueId]);
-        _ -> ok
-    end,
     Driver = get_driver(Domain),
     Type = case Driver of
                <<"uon">> -> <<"Обращение"/utf8>>;
@@ -221,6 +227,14 @@ create_call(Domain,UniqueId) ->
                        ,['$$']
                        }],
     [[From,To,Direction,LinkedId]] = ets:select(calls,MatchSpec_calls),
+    Param = cnd_utils:get_client_parameters_for_number(Domain,[To,From]),
+    case cnd_utils:get_value(<<"debug">>,Param) of
+        1 -> lager:info("
+zconductor_~p: create_call:
+zconductor:\tUniqueId: ~p
+zconductor. ",[Domain, UniqueId]);
+        _ -> ok
+    end,
     Check_Number = case Direction of
                        <<"Inbound">> -> From;
                        <<"Outbound">> -> To;
@@ -229,7 +243,10 @@ create_call(Domain,UniqueId) ->
                    end,
     Client = get_searchCrmClientId(Domain,Check_Number), % Естьли Клиент, Компания, Лид, Дело?
     case cnd_utils:get_value(<<"debug">>,Param) of
-        1 -> lager:info("Create Call Found Object: ~p ",[Client]);
+        1 -> lager:info("
+zconductor_~p: Create Call Found Object:
+zconductor:\t:Client: ~p
+zconductor. ",[Domain, Client]);
         _ -> ok
     end,
     [Line_Name,Line_Id,Source_Id,Source] =
@@ -246,7 +263,6 @@ create_call(Domain,UniqueId) ->
                                             _ -> [ok,<<>>,<<>>]
                                         end,
             case Status1 of
-                                                %  ok -> Asign_New = get_searchCrmEntities_phone(Domain,To),
                 ok -> Asign_New = get_searchCrmEntities_id(Domain,From),
                       Create_Client = cnd_utils:get_value(<<"create_client">>,Param),
                       [Status2,Client2] = case Asign_New of
@@ -271,14 +287,28 @@ create_call(Domain,UniqueId) ->
                                       {#calls.source, Source},
                                       {#calls.newclient,<<"1">>}],
                       case cnd_utils:get_value(<<"debug">>,Param) of
-                          1 -> lager:info("Create Call Client: ~p  ~p  ~p  ~p  ~p  ~p  ~p  ~p  ~p ",
-                                          [Line_Name,Line_Id,Status1,Answer1,Client1,Asign_New,Status2,Client2,Props_Calls1]);
+                          1 -> lager:info("
+zconductor_~p: Create Call Client:
+zconductor:\tLine_Name: ~p,
+zconductor:\tLine_Id: ~p,
+zconductor:\tStatus1: ~p,
+zconductor:\tAnswer1: ~p,
+zconductor:\tClient1: ~p,
+zconductor:\tAsign_New: ~p,
+zconductor:\tStatus2: ~p,
+zconductor:\tClient2: ~p,
+zconductor:\tProps_Calls1: ~p
+zconductor. ",[Domain,Line_Name,Line_Id,Status1,Answer1,Client1,Asign_New,Status2,Client2,Props_Calls1]);
                           _ -> ok
                       end,
                       ets:update_element(calls, UniqueId, Props_Calls1),
                       ets:update_element(calls, LinkedId, Props_Calls1);
                 _ -> case cnd_utils:get_value(<<"debug">>,Param) of
-                         1 -> lager:info("Lead Create Error: ~p , Answer: ~p ",[Status1,Answer1]);
+                         1 -> lager:info("
+zconductor_~p: Lead Create Error:
+zconductor:\tStatus1: ~p,
+zconductor:\tAnswer1: ~p
+zconductor. ",[Domain,Status1,Answer1]);
                          _ -> ok
                      end
             end;
@@ -309,22 +339,34 @@ create_call(Domain,UniqueId) ->
                             ets:update_element(calls, LinkedId, Props_Calls)
                     end;
                 _ -> case cnd_utils:get_value(<<"debug">>,Param) of
-                         1 -> lager:info("Client Create Error: ~p , Answer: ~p  ~p  ~p  ~p ",[Status2,Answer, From,To,Direction]);
+                         1 -> lager:info("
+zconductor_~p: Client Create Error:
+zconductor:\tStatus2: ~p,
+zconductor:\tAnswer: ~p,
+zconductor:\tFrom: ~p,
+zconductor:\tTo: ~p,
+zconductor:\tDirection: ~p
+zconductor. ",[Domain,Status2,Answer, From,To,Direction]);
                          _ -> ok
                      end
             end;
-        [_Id,Id_Type,Id_Name,Asign] when (Id_Type == <<"LEAD">> orelse <<"DEAL">>) andalso Direction == <<"Inbound">> ->
+        [Old_Id,Id_Type,Id_Name,Asign] when (Id_Type == <<"LEAD">> orelse Id_Type == <<"DEAL">>) andalso Direction == <<"Inbound">> ->
             Props_Calls0 = [{#calls.crmasign, Asign}],
             ets:update_element(calls, LinkedId, Props_Calls0),
-            ets:update_element(calls, UniqueId, Props_Calls0),
             Object = get_object_by_client_id(Domain,[<<>>,Id_Type,From]),
             case cnd_utils:get_value(<<"debug">>,Param) of
-                1 -> lager:info("~p  Created Object: ~p ",[Id_Type, Object]);
+                1 -> lager:info("
+zconductor_~p: Created Object:
+zconductor:\tOld_Id: ~p,
+zconductor:\tId_Type: ~p,
+zconductor:\tObject: ~p
+zconductor. ",[Domain,Old_Id,Id_Type, Object]);
                 _ -> ok
             end,
+            ets:update_element(calls, UniqueId, Props_Calls0),
             case Object of
-                <<>> -> 
-                    [Status1,Answer1,Client1] = case cnd_utils:get_value(<<"create_repeat_lead">>,Param) of
+                _ when Object == <<>> orelse Object =/= Old_Id -> 
+                    [Status1,Answer1,Client1] = case cnd_utils:get_value(<<"create_lead">>,Param) of
                                                     1 -> send_to_driver(Domain,'add_lead',[From,To,Direction,Line_Name,Line_Id,Source,<<>>,<<>>]);
                                                     _ -> [ok,<<>>,<<>>]
                                                 end,
@@ -361,31 +403,119 @@ create_call(Domain,UniqueId) ->
                                               }
                                              ],
                               case cnd_utils:get_value(<<"debug">>,Param) of
-                                  1 -> lager:info("Create Call Client: ~p  ~p  ~p  ~p  ~p  ~p  ~p  ~p  ~p ",
-                                                  [Line_Name,Line_Id,Status1,Answer1,Client1,Asign_New,Status2,Client2,Props_Calls1]);
+                                  1 -> lager:info("
+zconductor_~p: Create Call Client:
+zconductor:\tLine_Name: ~p,
+zconductor:\tLine_Id: ~p,
+zconductor:\tStatus1: ~p,
+zconductor:\tAnswer1: ~p,
+zconductor:\tClient1: ~p,
+zconductor:\tAsign_New: ~p,
+zconductor:\tStatus2: ~p,
+zconductor:\tClient2: ~p,
+zconductor:\tProps_Calls1: ~p
+zconductor. ", [Domain,Line_Name,Line_Id,Status1,Answer1,Client1,Asign_New,Status2,Client2,Props_Calls1]);
                                   _ -> ok
                               end,
                               ets:update_element(calls, UniqueId, Props_Calls1),
                               ets:update_element(calls, LinkedId, Props_Calls1);
                         _ -> case cnd_utils:get_value(<<"debug">>,Param) of
-                                 1 -> lager:info("Lead Create Error: ~p , Answer: ~p ",[Status1,Answer1]);
+                                 1 -> lager:info("
+zconductor_~p: Lead Create Error:
+zconductor:\tStatus1: ~p,
+zconductor:\tAnswer1: ~p
+zconductor. ",[Domain,Status1,Answer1]);
                                  _ -> ok
                              end
                     end;
-                _ -> Props_Calls1 = [{#calls.crmcreate, Object},
-                                     {#calls.crmcreatetype, Id_Type},
-                                     {#calls.crmasign, Asign},
-                                     {#calls.crmcreate_name, Id_Name},
-                                     {#calls.with_name, cnd_utils:check_binary_utf(Line_Name)},
-                                     {#calls.source_id, Source_Id},
-                                     {#calls.source, Source},
-                                     {#calls.newclient,<<"0">>}],
-                     case cnd_utils:get_value(<<"debug">>,Param) of
-                         1 -> lager:info("Set Call Lead: ~p , LineName: ~p ",[Props_Calls1,Line_Name]);
-                         _ -> ok
-                     end,
-                     ets:update_element(calls, UniqueId, Props_Calls1),
-                     ets:update_element(calls, LinkedId, Props_Calls1)
+                _ -> [Status1,Answer1,Client1] = case cnd_utils:get_value(<<"create_repeat_lead">>,Param) of
+                                                    1 -> send_to_driver(Domain,'add_lead',[From,To,Direction,Line_Name,Line_Id,Source,<<>>,<<>>]);
+                                                    _ -> [ok,<<>>,<<>>]
+                                                end,
+                    case Status1 of
+                        ok -> Asign_New = get_searchCrmEntities_phone(Domain,From),
+                            Props_Calls1 =
+                                case Answer1 of
+                                    <<>> -> Props = [{#calls.crmcreate, Object},
+                                                     {#calls.crmcreatetype, Id_Type},
+                                                     {#calls.crmasign, Asign},
+                                                     {#calls.crmcreate_name, Id_Name},
+                                                     {#calls.with_name, cnd_utils:check_binary_utf(Line_Name)},
+                                                     {#calls.source_id, Source_Id},
+                                                     {#calls.source, Source},
+                                                     {#calls.newclient,<<"0">>}],
+                                            case cnd_utils:get_value(<<"debug">>,Param) of
+                                                1 -> lager:info("
+zconductor_~p: Set Call Lead:
+zconductor:\tLine_Name: ~p,
+zconductor:\tProps_Calls1: ~p
+zconductor. ",[Domain,Line_Name,Props]);
+                                                _ -> ok
+                                            end,
+                                            Props;
+                            
+                        %    ets:update_element(calls, UniqueId, Props_Calls1),
+                        %    ets:update_element(calls, LinkedId, Props_Calls1)
+                                    _ -> Props = [{#calls.crmcreate, Answer1},
+                                                  {#calls.crmcreatetype, Type},
+                                                  {#calls.crmclientid, Client1},
+                                                  {#calls.crmclienttype, <<"CONTACT">>},
+                                                  {#calls.crmasign, Asign_New},
+                                                  {#calls.crmcreate_name, Id_Name},
+                                                  {#calls.with_name, cnd_utils:check_binary_utf(Line_Name)},
+                                                  {#calls.source_id, Source_Id},
+                                                  {#calls.source, Source},
+                                                  {#calls.newclient,
+                                                  case cnd_utils:get_value(<<"assign_change">>,Param) of
+                                                      1 -> <<"1">>;
+                                                      _ -> <<"0">>
+                                                  end
+                                                  }],
+                                        case cnd_utils:get_value(<<"debug">>,Param) of
+                                            1 -> lager:info("
+zconductor_~p: Create Call Client:
+zconductor:\tLine_Name: ~p,
+zconductor:\tLine_Id: ~p,
+zconductor:\tStatus1: ~p,
+zconductor:\tAnswer1: ~p,
+zconductor:\tClient1: ~p,
+zconductor:\tAsign_New: ~p,
+zconductor:\tProps_Calls1: ~p
+zconductor. ", [Domain,Line_Name,Line_Id,Status1,Answer1,Client1,Asign_New,Props]);
+                                            _ -> ok
+                                        end,
+                                        Props
+                                end,
+                            ets:update_element(calls, UniqueId, Props_Calls1),
+                            ets:update_element(calls, LinkedId, Props_Calls1);
+                        _ -> case cnd_utils:get_value(<<"debug">>,Param) of
+                                 1 -> lager:info("
+zconductor_~p: Repeat Lead Create Error:
+zconductor:\tStatus1: ~p,
+zconductor:\tAnswer1: ~p
+zconductor. ",[Domain,Status1,Answer1]);
+                                 _ -> ok
+                             end,
+
+                            Props_Calls1 = [{#calls.crmcreate, Object},
+                                            {#calls.crmcreatetype, Id_Type},
+                                            {#calls.crmasign, Asign},
+                                            {#calls.crmcreate_name, Id_Name},
+                                            {#calls.with_name, cnd_utils:check_binary_utf(Line_Name)},
+                                            {#calls.source_id, Source_Id},
+                                            {#calls.source, Source},
+                                            {#calls.newclient,<<"0">>}],
+                            case cnd_utils:get_value(<<"debug">>,Param) of
+                                1 -> lager:info("
+zconductor_~p: Set Call Lead:
+zconductor:\tLine_Name: ~p,
+zconductor:\tProps_Calls1: ~p
+zconductor. ",[Domain,Line_Name,Props_Calls1]);
+                                _ -> ok
+                            end,
+                            ets:update_element(calls, UniqueId, Props_Calls1),
+                            ets:update_element(calls, LinkedId, Props_Calls1)
+                    end
             end;
         [Client_Id,Id_Type,Client_Name,Asign] when
               (Id_Type == <<"CONTACT">>
@@ -396,7 +526,10 @@ create_call(Domain,UniqueId) ->
             ets:update_element(calls, LinkedId, Props_Calls0),
             ets:update_element(calls, UniqueId, Props_Calls0),
             case cnd_utils:get_value(<<"debug">>,Param) of
-                1 -> lager:info("Client Already Created: ~p ",[Client_Id]);
+                1 -> lager:info("
+zconductor_~p: Client Already Created:
+zconductor:\tClient_Id: ~p
+zconductor. ",[Domain,Client_Id]);
                 _ -> ok
             end,
             Object_Deal = get_object_by_client_id(Domain,[Client_Id,<<"DEAL">>,<<>>]),
@@ -409,13 +542,18 @@ create_call(Domain,UniqueId) ->
                                        _ -> [Object_Deal,<<"DEAL">>]
                                    end,
             case cnd_utils:get_value(<<"debug">>,Param) of
-                1 -> lager:info("Get_Object: ~p ",[Object]),
-                     lager:info("Lead Already Created: ~p  ~p ",[Id_Type, Client_Id]);
+                1 -> %lager:info("Get_Object: ~p ",[Object]),
+                     lager:info("
+zconductor_~p: Lead Already Created:
+zconductor:\tId_Type: ~p,
+zconductor:\tClient_Id: ~p,
+zconductor:\tObject: ~p
+zconductor. ",[Domain,Id_Type, Client_Id, Object]);
                 _ -> ok
             end,
             case Object of
                 <<>> -> 
-                    [Status1,Answer1,Client1] = case cnd_utils:get_value(<<"create_repeat_lead">>,Param) of
+                    [Status1,Answer1,Client1] = case cnd_utils:get_value(<<"create_lead">>,Param) of
                                                     1 -> send_to_driver(Domain,'add_lead',[From,To,Direction,Line_Name,Line_Id,Source,Client_Id,Id_Type]);
                                                     _ -> [ok,<<>>,<<>>]
                                                 end,
@@ -436,38 +574,131 @@ create_call(Domain,UniqueId) ->
                                                  1 -> <<"1">>;
                                                  _ -> <<"0">>
                                              end
-                                            }
-                                           ],
+                                            }],
                             case cnd_utils:get_value(<<"debug">>,Param) of
-                                1 -> lager:info("Create Call Lead: ~p  ~p  ~p  ~p  ~p  ~p  ~p ",
-                                                [Line_Name,Line_Id,Status1,Answer1,Client1,Asign,Props_Calls1]);
+                                1 -> lager:info("
+zconductor_~p: Create Call Lead:
+zconductor:\tLine_Name: ~p,
+zconductor:\tLine_Id: ~p,
+zconductor:\tStatus1: ~p,
+zconductor:\tAnswer1: ~p,
+zconductor:\tClient1: ~p,
+zconductor:\tAsign: ~p,
+zconductor:\tProps_Calls1: ~p
+zconductor. ",
+                                                [Domain,Line_Name,Line_Id,Status1,Answer1,Client1,Asign,Props_Calls1]);
                                 _ -> ok
                             end,
                             ets:update_element(calls, UniqueId, Props_Calls1),
                             ets:update_element(calls, LinkedId, Props_Calls1);
-                        _ -> lager:info("Lead Create Error: ~p , Answer: ~p ",[Status1,Answer1])
+                        _ -> lager:info("
+zconductor_~p: Lead Create Error:
+zconductor:\tStatus1: ~p,
+zconductor:\tAnswer1: ~p
+zconductor. ",[Domain,Status1,Answer1])
                     end;
-                _ -> Props_Calls1 = [{#calls.crmcreate, Object},
-                                     {#calls.crmcreatetype, Object_Type},
-                                     {#calls.crmcreate_name, From},
-                                     {#calls.crmasign, Asign},
-                                     {#calls.crmclientid, Client_Id},
-                                     {#calls.crmclienttype, Id_Type},
-                                     {#calls.crmclient_name, Client_Name},
-                                     {#calls.with_name, cnd_utils:check_binary_utf(Line_Name)},
-                                     {#calls.source_id, Source_Id},
-                                     {#calls.source, Source},
-                                     {#calls.newclient,<<"0">>}],
-                     case cnd_utils:get_value(<<"debug">>,Param) of
-                         1 -> lager:info("Create Call Has Lead: ~p  ~p  ~p ", [Object,Type,Props_Calls1]);
-                         _ -> ok
-                     end,
-                     ets:update_element(calls, UniqueId, Props_Calls1),
-                     ets:update_element(calls, LinkedId, Props_Calls1)
+                _ -> [Status1,Answer1,Client1] = case cnd_utils:get_value(<<"create_repeat_lead">>,Param) of
+                                                    1 -> send_to_driver(Domain,'add_lead',[From,To,Direction,Line_Name,Line_Id,Source,<<>>,<<>>]);
+                                                    _ -> [ok,<<>>,<<>>]
+                                                end,
+                    case Status1 of
+                        ok -> Asign_New = get_searchCrmEntities_phone(Domain,From),
+                            Props_Calls1 =
+                                case Answer1 of
+                                    <<>> -> Props = [{#calls.crmcreate, Object},
+                                                     {#calls.crmcreatetype, Object_Type},
+                                                     {#calls.crmcreate_name, From},
+                                                     {#calls.crmasign, Asign},
+                                                     {#calls.crmclientid, Client_Id},
+                                                     {#calls.crmclienttype, Id_Type},
+                                                     {#calls.crmclient_name, Client_Name},
+                                                     {#calls.with_name, cnd_utils:check_binary_utf(Line_Name)},
+                                                     {#calls.source_id, Source_Id},
+                                                     {#calls.source, Source},
+                                                     {#calls.newclient,<<"0">>}],
+                                            case cnd_utils:get_value(<<"debug">>,Param) of
+                                                1 -> lager:info("
+zconductor_~p: Create Call Has Lead:
+zconductor:\tType: ~p,
+zconductor:\tObject: ~p
+zconductor:\tProps_Call1: ~p
+zconductor. ", [Domain,Type,Object,Props]);
+                                                _ -> ok
+                                            end,
+                                            Props;
+                                    _ -> Props = [{#calls.crmcreate, Answer1},
+                                                    {#calls.crmcreatetype, Type},
+                                                    {#calls.crmclientid, Client_Id},
+                                                    {#calls.crmclienttype, Id_Type},
+                                                    {#calls.crmasign, Asign},
+                                                    {#calls.crmcreate_name, Client_Name},
+                                                    {#calls.with_name, cnd_utils:check_binary_utf(Line_Name)},
+                                                    {#calls.source_id, Source_Id},
+                                                    {#calls.source, Source},
+                                                    {#calls.newclient,
+                                                    case cnd_utils:get_value(<<"assign_change">>,Param) of
+                                                        1 -> <<"1">>;
+                                                        _ -> <<"0">>
+                                                    end
+                                                    }],
+                                        case cnd_utils:get_value(<<"debug">>,Param) of
+                                            1 -> lager:info("
+zconductor_~p: Create Call Client:
+zconductor:\tLine_Name: ~p,
+zconductor:\tLine_Id: ~p,
+zconductor:\tStatus1: ~p,
+zconductor:\tAnswer1: ~p,
+zconductor:\tClient1: ~p,
+zconductor:\tAsign_New: ~p,
+zconductor:\tProps_Call1: ~p
+zconductor. ", [Domain,Line_Name,Line_Id,Status1,Answer1,Client1,Asign_New,Props]);
+                                            _ -> ok
+                                        end,
+                                        Props
+                                end,
+                            ets:update_element(calls, UniqueId, Props_Calls1),
+                            ets:update_element(calls, LinkedId, Props_Calls1);
+                        _ -> case cnd_utils:get_value(<<"debug">>,Param) of
+                                 1 -> lager:info("
+zconductor_~p: Repeat Lead Create Error:
+zconductor:\tStatus1: ~p,
+zconductor:\tAnswer1: ~p
+zconductor. ",[Domain,Status1,Answer1]);
+                                 _ -> ok
+                             end,
+                             Props_Calls1 = [{#calls.crmcreate, Object},
+                                            {#calls.crmcreatetype, Object_Type},
+                                            {#calls.crmcreate_name, From},
+                                            {#calls.crmasign, Asign},
+                                            {#calls.crmclientid, Client_Id},
+                                            {#calls.crmclienttype, Id_Type},
+                                            {#calls.crmclient_name, Client_Name},
+                                            {#calls.with_name, cnd_utils:check_binary_utf(Line_Name)},
+                                            {#calls.source_id, Source_Id},
+                                            {#calls.source, Source},
+                                            {#calls.newclient,<<"0">>}],
+                            case cnd_utils:get_value(<<"debug">>,Param) of
+                                1 -> lager:info("
+zconductor_~p: Create Call Has Lead:
+zconductor:\tType: ~p,
+zconductor:\tObject: ~p
+zconductor:\tProps_Call1: ~p
+zconductor. ", [Domain,Type,Object,Props_Calls1]);
+                                _ -> ok
+                            end,
+                            ets:update_element(calls, UniqueId, Props_Calls1),
+                            ets:update_element(calls, LinkedId, Props_Calls1)
+                    end
             end;
         [Client_Id,Id_Type,Client_Name,Asign] when Direction == <<"Outbound">> orelse Direction == <<"C2Call">> ->
             case cnd_utils:get_value(<<"debug">>,Param) of
-                1 -> lager:info("Create Call Outbound: ~p  ~p  ~p ~p", [Client_Id,Id_Type,Client_Name,Asign]);
+                1 -> lager:info("
+zconductor_~p: Create Call Outbound:
+zconductor:\tClient_Id: ~p,
+zconductor:\tId_Type: ~p,
+zconductor:\tClient_Name: ~p,
+zconductor:\tAsign: ~p
+zconductor. ", [Domain,Client_Id,Id_Type,Client_Name,Asign]);
                 _ -> ok
             end,
             Object_Deal = get_object_by_client_id(Domain,[Client_Id,<<"DEAL">>,<<>>]),
@@ -491,13 +722,21 @@ create_call(Domain,UniqueId) ->
                                {#calls.source, Source},
                                {#calls.newclient,<<"0">>}],
             case cnd_utils:get_value(<<"debug">>,Param) of
-                1 -> lager:info("Create Call Has Client or Lead: ~p  ~p  ~p ", [Object,Type,Props_Calls_Out]);
+                1 -> lager:info("
+zconductor_~p: Create Call Has Client or Lead:
+zconductor:\tType: ~p,
+zconductor:\tObject: ~p,
+zconductor:\tProps_Calls_Out: ~p
+zconductor. ", [Domain,Type,Object,Props_Calls_Out]);
                 _ -> ok
             end,
             ets:update_element(calls, UniqueId, Props_Calls_Out),
             ets:update_element(calls, LinkedId, Props_Calls_Out);
         _ -> case cnd_utils:get_value(<<"debug">>,Param) of
-                 1 -> lager:info("Create Call Clent Error: ~p ",[Client]);
+                 1 -> lager:info("
+zconductor_~p: Create Call Clent Error:
+zconductor:\tClient: ~p
+zconductor. ",[Domain,Client]);
                  _ -> ok
              end
     end,
@@ -507,7 +746,12 @@ create_call(Domain,UniqueId) ->
             case Driver of
                 <<"bitrix24">> ->
                     case cnd_utils:get_value(<<"debug">>,Param) of
-                        1 -> lager:info("Search C2Call ~p  ~p  ~p ",[Domain,From,To]);
+                        1 -> lager:info("
+zconductor_~p: Search C2Call:
+zconductor:\tDomain: ~p,
+zconductor:\tFrom: ~p,
+zconductor:\tTo: ~p
+zconductor. ",[Domain,Domain,From,To]);
                         _ -> ok
                     end,
                     MatchSpec_C2calls = [{#c2calls{domain = Domain
@@ -545,11 +789,6 @@ create_call(Domain,UniqueId) ->
 
 -spec ringing_redirect(any(), any()) -> any().
 ringing_redirect(Domain,UniqueId) ->
-    Param = cnd_utils:get_client_parameters(Domain),
-    case cnd_utils:get_value(<<"debug">>,Param) of
-        1 -> lager:info("~p  ~p ",[<<"ringing_redirect">>,UniqueId]);
-        _ -> ok
-    end,
     MatchSpec_calls_U = [{#calls{id = UniqueId
                                 ,from = '$1'
                                 ,to = '$2'
@@ -564,8 +803,19 @@ ringing_redirect(Domain,UniqueId) ->
                          ,['$$']
                          }],
     [[From,To,With,With_Name1,Direction,LinkedId,First_Run]] = ets:select(calls,MatchSpec_calls_U),
+    Param = cnd_utils:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
-        1 -> lager:info("~p  ~p  ~p  ~p  ~ts  ~p  ~p  ~p ",[<<"ringing_redirect">>,From,To,With,With_Name1,Direction,LinkedId,First_Run]);
+        1 -> lager:info("
+zconductor_~p: ringing_redirect:
+zconductor:\tUniqueId: ~p,
+zconductor:\tLinkedId: ~p,
+zconductor:\tFrom: ~p,
+zconductor:\tTo: ~p,
+zconductor:\tWith: ~p,
+zconductor:\tWith_Name: ~ts,
+zconductor:\tDirection: ~p,
+zconductor:\tFirst_Run: ~p
+zconductor. ",[Domain,UniqueId,LinkedId,From,To,With,With_Name1,Direction,First_Run]);
         _ -> ok
     end,
     MatchSpec_calls_L = [{#calls{id = LinkedId
@@ -584,16 +834,36 @@ ringing_redirect(Domain,UniqueId) ->
                          }],
     [[CrmClientId,CrmClient_Name,CrmClientType,CrmCreateId,CrmCreateType,Asign,With_L,With_Name_L]] = ets:select(calls,MatchSpec_calls_L),
     {User,_} = cnd_utils:get_user_by_phone(Domain,To),
-    case cnd_utils:get_value(<<"debug">>,Param) of
-        1 -> lager:info("~p  ~p  ~p  ~p  ~p  ~p  ~p ~p ~ts User_Id: ~p, User_Phone: ~p",
-                        [<<"ringing_redirect">>,CrmClientId,CrmClient_Name,CrmClientType,CrmCreateId,CrmCreateType,Asign,With_L,With_Name_L,User,cnd_utils:get_user_by_id(Domain,User)]);
-        _ -> ok
-    end,
     User_Phone = case cnd_utils:get_user_by_id(Domain,User) of
                      {<<"-1">>,_} -> cnd_utils:get_value(<<"def_number">>,Param);
                      {Us,_} -> Us
                  end,
-    lager:info("ringing_redirect: User_Id: ~p",[User_Phone]),
+    case cnd_utils:get_value(<<"debug">>,Param) of
+        1 -> lager:info("
+zconductor_~p: ringing_redirect:
+zconductor:\tCrmClientId: ~p,
+zconductor:\tCrmClient_Name: ~p,
+zconductor:\tCrmClientType: ~p,
+zconductor:\tCrmCreateId: ~p,
+zconductor:\tCrmCreateType: ~p,
+zconductor:\tAsign: ~p,
+zconductor:\tWith_L: ~p,
+zconductor:\tWith_Name_L: ~ts,
+zconductor:\tUser_Id: ~p,
+zconductor:\tUser_Phone: ~p
+zconductor. ",[Domain
+                               ,CrmClientId
+                               ,CrmClient_Name
+                               ,CrmClientType
+                               ,CrmCreateId
+                               ,CrmCreateType
+                               ,Asign
+                               ,With_L
+                               ,With_Name_L
+                               ,User
+                               ,User_Phone]);
+        _ -> ok
+    end,
     Props_Calls = [{#calls.to, User_Phone}],
     ets:update_element(calls, UniqueId, Props_Calls),
     ringing(Domain,UniqueId).
@@ -619,18 +889,36 @@ ringing(Domain,UniqueId,Acc) ->
                          ,['$$']
                          }],
     case cnd_utils:get_value(<<"debug">>,Param) of
-        1 -> lager:info("~p ~p",[<<"ringing">>,[UniqueId,Acc,ets:select(calls,MatchSpec_calls_U)]]);
+        1 -> lager:info("
+zconductor_~p: ringing:
+zconductor:\tUniqueId: ~p,
+zconductor:\tAcc: ~p,
+zconductor:\tCalls: from,to,with_name,direction,linkedid,first_run:
+zconductor:\t~p
+zconductor. ",[Domain,UniqueId,Acc,ets:select(calls,MatchSpec_calls_U)]);
         _ -> ok
     end,
     case ets:select(calls,MatchSpec_calls_U) of
         [[undefined,_,_,_,_,_]] ->
             case cnd_utils:get_value(<<"debug">>,Param) of
-                1 -> lager:info("Ringing ETS error From undefined: ~p ~p",[<<"ringing">>,[UniqueId,Acc,ets:select(calls,MatchSpec_calls_U)]]);
+                1 -> lager:info("
+zconductor_~p: Ringing ETS error From undefined:
+zconductor:\tUniqueId: ~p,
+zconductor:\tAcc: ~p,
+zconductor:\tCalls: from,to,with_name,direction,linkedid,first_run:
+zconductor:\t~p
+zconductor. ",[Domain,UniqueId,Acc,ets:select(calls,MatchSpec_calls_U)]);
                 _ -> ok
             end;
         [[_,undefined,_,_,_,_]] ->
             case cnd_utils:get_value(<<"debug">>,Param) of
-                1 -> lager:info("Ringing ETS error To undefined: ~p ~p",[<<"ringing">>,[UniqueId,Acc,ets:select(calls,MatchSpec_calls_U)]]);
+                1 -> lager:info("
+zconductor_~p: Ringing ETS error From undefined:
+zconductor:\tUniqueId: ~p,
+zconductor:\tAcc: ~p,
+zconductor:\tCalls: from,to,with_name,direction,linkedid,first_run:
+zconductor:\t~p
+zconductor. ",[Domain,UniqueId,Acc,ets:select(calls,MatchSpec_calls_U)]);
                 _ -> ok
             end;
         [[From,To,With_Name1,Direction,LinkedId,First_Run]] ->
@@ -682,8 +970,17 @@ ringing(Domain,UniqueId,Acc) ->
                                  false -> <<>>
                              end,
             case cnd_utils:get_value(<<"debug">>,Param) of
-                1 -> lager:info("Client Data: ~p  ~p  ~p  ~p  ~p  ~p  ~p ~p ~p", 
-                                [<<"ringing">>,CrmClientId,CrmClient_Name,CrmClientType,CrmCreateId,CrmCreateType,Asign,With,WhoRing]);
+                1 -> lager:info("
+zconductor_~p: Client Data:
+zconductor:\tCrmClientId: ~p,
+zconductor:\tCrmClient_Name: ~p,
+zconductor:\tCrmClientType: ~p,
+zconductor:\tCrmCreateId: ~p,
+zconductor:\tCrmCreateType: ~p,
+zconductor:\tAsign: ~p,
+zconductor:\tWith: ~p,
+zconductor:\tWhoRing: ~p
+zconductor. ", [Domain,CrmClientId,CrmClient_Name,CrmClientType,CrmCreateId,CrmCreateType,Asign,With,WhoRing]);
                 _ -> ok
             end,
             MatchSpec_C2calls = [{#c2calls{domain = Domain
@@ -709,7 +1006,12 @@ ringing(Domain,UniqueId,Acc) ->
                     <<"Internal">> -> ["1",From,To,<<"Внутренний"/utf8>>];
                     _ -> ["1",From,To,<<"Неизвестный"/utf8>>]
                 end,
-            {User,User_Param} = cnd_utils:get_user_by_phone(Domain,Internal),
+            {User1,User_Param1} = cnd_utils:get_user_by_phone(Domain,Internal),
+            {User,User_Param} = case User1 of
+                        <<"-1">> -> Def_Phone = cnd_utils:get_value(<<"def_number">>,Param),
+                                    cnd_utils:get_user_by_phone(Domain,Def_Phone);
+                        _ -> {User1,User_Param1}
+                   end,
             Show = case User_Param of
                        <<"no_user">> -> 0;
                        _ when Acc >= 10 -> 0;
@@ -723,16 +1025,28 @@ ringing(Domain,UniqueId,Acc) ->
                 end,
             Text1 = case Direction of
                         <<"Inbound">> when Driver == <<"uon">> -> 
-                                                %  CrmEntities_id = get_searchCrmEntities_id(Domain,From),
-                            [Ent_Phone,Ent_Name,Ent_SecName] = case cnd_utils:get_user_by_id(Domain,Asign) of
-                                                                   {Ent_Phone1,[_,_,_,Ent_Name1,Ent_SecName1,_]} -> [Ent_Phone1,Ent_Name1,Ent_SecName1];
-                                                                   Ent_Ans -> case cnd_utils:get_value(<<"debug">>,Param) of
-                                                                                  1 -> lager:info("Ringing No Client: ~p  ~p ",
-                                                                                                  [[From,To,With,With_Name,Direction,LinkedId,First_Run,Asign],Ent_Ans]);
-                                                                                  _ -> ok
-                                                                              end,
-                                                                              [<<>>,<<>>,<<>>]
-                                                               end,
+                           %  CrmEntities_id = get_searchCrmEntities_id(Domain,From),
+                            [Ent_Phone,Ent_Name,Ent_SecName] =
+                                case cnd_utils:get_user_by_id(Domain,Asign) of
+                                    {Ent_Phone1,[_,_,_,Ent_Name1,Ent_SecName1,_]} -> [Ent_Phone1,Ent_Name1,Ent_SecName1];
+                                    Ent_Ans ->
+                                        case cnd_utils:get_value(<<"debug">>,Param) of
+                                            1 -> lager:info("
+zconductor_~p: Ringing No Client:
+zconductor:\tLinkedId: ~p,
+zconductor:\tFrom: ~p,
+zconductor:\tTo: ~p,
+zconductor:\tWith: ~p,
+zconductor:\tWith_Name: ~ts,
+zconductor:\tDirection: ~p,
+zconductor:\tFirst_Run: ~p,
+zconductor:\tAsign: ~p,
+zconductor:\tEnt_Ans: ~p
+zconductor. ", [Domain,LinkedId,From,To,With,With_Name,Direction,First_Run,Asign,Ent_Ans]);
+                                            _ -> ok
+                                        end,
+                                        [<<>>,<<>>,<<>>]
+                                end,
                             Ent_FulName = <<Ent_Name/binary, " "/utf8, Ent_SecName/binary,
                                             " ("/utf8, (z_convert:to_binary(Ent_Phone))/binary, ")"/utf8>>,
                             <<Direct_Ru/binary,
@@ -754,12 +1068,24 @@ ringing(Domain,UniqueId,Acc) ->
                             [Ent_Phone,Ent_Name,Ent_SecName] =
                                 case cnd_utils:get_user_by_id(Domain,Asign) of
                                     {Ent_Phone1,[_,_,_,Ent_Name1,Ent_SecName1,_]} -> [Ent_Phone1,Ent_Name1,Ent_SecName1];
-                                    Ent_Ans -> case cnd_utils:get_value(<<"debug">>,Param) of
-                                                   1 -> lager:info("Ringing No Client: ~p  ~p  ~p ",
-                                                                   [[From,To,With,With_Name1,Direction,LinkedId,First_Run,Asign],Ent_Ans,With_Name]);
-                                                   _ -> ok
-                                               end,
-                                               [<<>>,<<"No"/utf8>>,<<"Client"/utf8>>]
+                                    Ent_Ans ->
+                                        case cnd_utils:get_value(<<"debug">>,Param) of
+                                            1 -> lager:info("
+zconductor_~p: Ringing No Client:
+zconductor:LinkedId\t: ~p,
+zconductor:From\t: ~p,
+zconductor:To\t: ~p,
+zconductor:With\t: ~p,
+zconductor:With_Name1\t: ~p,
+zconductor:With_Name\t: ~p,
+zconductor:Direction\t: ~p,
+zconductor:First_Run\t: ~p,
+zconductor:Asign\t: ~p,
+zconductor:Ent_Ans\t: ~p
+zconductor. ", [Domain,LinkedId,From,To,With,With_Name1,With_Name,Direction,First_Run,Asign,Ent_Ans]);
+                                            _ -> ok
+                                        end,
+                                        [<<>>,<<"No"/utf8>>,<<"Client"/utf8>>]
                                 end,
                             Ent_FulName = <<Ent_Name/binary, " "/utf8, Ent_SecName/binary,
                                             " ("/utf8, (z_convert:to_binary(Ent_Phone))/binary, ")"/utf8>>,
@@ -868,14 +1194,23 @@ ringing(Domain,UniqueId,Acc) ->
                                                                                           {#calls.who_ring,WhoRing_New},
                                                                                           {#calls.crmuser_id, User}],
                                                                           case cnd_utils:get_value(<<"debug">>,Param) of
-                                                                              1 -> lager:info("Ringing Ok Answer: ~p , With_Name: ~p ",[Props_Calls1,With_Name]);
+                                                                              1 -> lager:info("
+zconductor_~p: Ringing Ok Answer:
+zconductor:\tProps_Calls1: ~p,
+zconductor:\tWith_Name: ~p
+zconductor. ",[Domain,Props_Calls1,With_Name]);
                                                                               _ -> ok
                                                                           end,
                                                                           ets:update_element(calls, UniqueId, Props_Calls1),
                                                                           Props_CallsL = [{#calls.with_name,With_Name},{#calls.who_ring,WhoRing_New}],
                                                                           ets:update_element(calls, LinkedId, Props_CallsL);
                                                                     _ -> case cnd_utils:get_value(<<"debug">>,Param) of
-                                                                             1 -> lager:info("Ringing Error: ~p , Answer: ~p , User: ~p ",[Status,Answer,User]);
+                                                                             1 -> lager:info("
+zconductor_~p: Ringing Error:
+zconductor:\tStatus: ~p,
+zconductor:\tAnswer: ~p,
+zconductor:\tUser: ~p
+zconductor. ",[Domain,Status,Answer,User]);
                                                                              _ -> ok
                                                                          end,
                                                                          Props_Calls1 = [{#calls.with_name,With_Name},{#calls.who_ring,WhoRing_New}],
@@ -887,7 +1222,13 @@ ringing(Domain,UniqueId,Acc) ->
                                                             _ -> <<"Internal">>
                                                         end;
                         _ -> case cnd_utils:get_value(<<"debug">>,Param) of
-                                                                 1 -> lager:info("Ringing ETS error: ~p ~p",[<<"ringing">>,[UniqueId,Acc,ets:select(calls,MatchSpec_calls_U)]]);
+                                                                 1 -> lager:info("
+zconductor_~p: Ringing ETS error:
+zconductor:\tUniqueId: ~p,
+zconductor:\tAcc: ~p
+zconductor:\tCalls: from,to,with_name,direction,linkedid,first_run:
+zconductor:\t~p
+zconductor. ",[Domain,UniqueId,Acc,ets:select(calls,MatchSpec_calls_U)]);
                                                                  _ -> ok
                 end
         end.
@@ -896,7 +1237,9 @@ ringing(Domain,UniqueId,Acc) ->
 c2call_answer(Domain,UniqueId) ->
     Param = cnd_utils:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
-        1 -> lager:info("~p  ~p ",[<<"c2call_answer">>,UniqueId]);
+        1 -> lager:info("
+zconductor_~p: c2call_answer: ~p
+zconductor. ",[Domain,UniqueId]);
         _ -> ok
     end,
     MatchSpec_calls = [{#calls{id = UniqueId
@@ -927,11 +1270,21 @@ c2call_answer(Domain,UniqueId) ->
                          ,[{'or',{'==','$99',To},{'==','$99',cnd_utils:number_change(To)}}]
                          ,['$$']
                          }],
-    lager:info("C2call Answer: From: ~p, To: ~p, Ets: ~p",[From,To,ets:select(c2calls,MatchSpec_C2calls)]),
+    lager:info("
+zconductor_~p: C2call Answer:
+zconductor:\tFrom: ~p,
+zconductor:\tTo: ~p,
+zconductor:\tC2Calls:callid,context,from_id:
+zconductor:\t~p
+zconductor. ",[Domain,From,To,ets:select(c2calls,MatchSpec_C2calls)]),
     [[CallId,_Context,From_Id,_To]|_] = ets:select(c2calls,MatchSpec_C2calls),
     [[CallId_Base]] = ets:select(calls,MatchSpec_calls_L),
     case cnd_utils:get_value(<<"debug">>,Param) of
-        1 -> lager:info("C2Call Answer2 ~p  ~p ",[CallId_Base,CallId]);
+        1 -> lager:info("
+zconductor_~p: C2Call Answer2:
+zconductor:\tCallId_Base: ~p,
+zconductor:\tCallId: ~p
+zconductor. ",[Domain,CallId_Base,CallId]);
         _ -> ok
     end,
     CallId_Right = case CallId of
@@ -958,9 +1311,41 @@ answer_redirect(Domain,UniqueId) ->
                    ,['$$']
                    }],
     case cnd_utils:get_value(<<"debug">>,Param) of
-        1 -> lager:info("~p  ~p ",[<<"answer_redirect">>,[UniqueId,ets:select(calls,MatchSpec_U)]]);
+        1 -> lager:info("
+zconductor_~p: answer_redirect: 
+zconductor:\tUniqueId: ~p,
+zconductor:\Calls: crmcallid,linkedid,crmuser_id,driver:,
+zconductor:\t: ~p
+zconductor. ",[Domain,UniqueId,ets:select(calls,MatchSpec_U)]);
         _ -> ok
     end,
+    answer(Domain,UniqueId,0).
+
+-spec voicemail(any(), any()) -> any().
+voicemail(Domain,UniqueId) ->
+    Param = cnd_utils:get_client_parameters(Domain),
+    MatchSpec_U = [{#calls{id = UniqueId
+                          ,from = '$1'
+                          ,linkedid = '$2'
+                          ,crmuser_id = '$3'
+                          ,driver = '$4'
+                          ,to = '$5'
+                          ,with = '$6'
+                          ,_='_'
+                          }
+                   ,[]
+                   ,['$$']
+                   }],
+    case cnd_utils:get_value(<<"debug">>,Param) of
+        1 -> lager:info("
+zconductor_~p: voicemail: 
+zconductor:\tUniqueId: ~p,
+zconductor:\Calls: from,linkedid,crmuser_id,driver,to,with:,
+zconductor:\t: ~p
+zconductor. ",[Domain,UniqueId,ets:select(calls,MatchSpec_U)]);
+        _ -> ok
+    end,
+    ringing(Domain,UniqueId,0),
     answer(Domain,UniqueId,0).
 
 -spec answer(any(), any()) -> any().
@@ -969,7 +1354,11 @@ answer(Domain,UniqueId) ->
 answer(Domain,UniqueId,Count) ->
     Param = cnd_utils:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
-        1 -> lager:info("~p  ~p ",[<<"answer">>,[UniqueId,Count]]);
+        1 -> lager:info("
+zconductor_~p: answer:
+zconductor:\tUniqueId: ~p,
+zconductor:\tCount: ~p
+zconductor. ",[Domain,UniqueId,Count]);
         _ -> ok
     end,
     MatchSpec_U = [{#calls{id = UniqueId
@@ -984,7 +1373,11 @@ answer(Domain,UniqueId,Count) ->
                    }],
     LinkedId = case ets:select(calls,MatchSpec_U) of
                    [] -> case cnd_utils:get_value(<<"debug">>,Param) of
-                             1 -> lager:info("No CrmCallId Answer Internal Number in Inbound Call: ~p  ~p ",[Domain,UniqueId]);
+                             1 -> lager:info("
+zconductor_~p: No CrmCallId Answer Internal Number in Inbound Call:
+zconductor:\tDomain: ~p,
+zconductor:\tUniqueId: ~p
+zconductor. ",[Domain,Domain,UniqueId]);
                              _ -> ok
                          end,
                          <<>>;
@@ -1007,7 +1400,13 @@ answer(Domain,UniqueId,Count) ->
                                             ,['$$']
                                             }],
                        case cnd_utils:get_value(<<"debug">>,Param) of
-                           1 -> lager:info("Answer LinkedId: ~p  ~p  ~p ",[LinkedId1,Driver,ets:select(calls,MatchSpec_calls_L)]);
+                           1 -> lager:info("
+zconductor_~p: Answer LinkedId:
+zconductor:\tLinkedId1: ~p,
+zconductor:\tDriver: ~p,
+zconductor:\Calls: crmclientid,crmclienttype,crmcreate,crmcreatetype,with,with_name,newclient:
+zconductor:\t~p
+zconductor. ",[Domain,LinkedId1,Driver,ets:select(calls,MatchSpec_calls_L)]);
                            _ -> ok
                        end,
                        case ets:select(calls,MatchSpec_calls_L) of
@@ -1026,7 +1425,11 @@ answer(Domain,UniqueId,Count) ->
                                ets:update_element(calls, LinkedId1, Props_Calls),
                                LinkedId1
                        end;
-                   Req_Answer -> lager:info("Answer Call without CrmCallId: ~p  ~p ",[UniqueId, Req_Answer]),
+                   Req_Answer -> lager:info("
+zconductor_~p: Answer Call without CrmCallId:
+zconductor:\tUniqueId: ~p,
+zconductor:\tReq_Answer: ~p
+zconductor. ",[Domain,UniqueId, Req_Answer]),
                                  case Count =< 10 of
                                      true -> timer:sleep(500),
                                              answer(Domain,UniqueId,Count + 1);
@@ -1057,7 +1460,12 @@ destroy(Domain,UniqueId) ->
                    ,['$$']
                    }],
     case cnd_utils:get_value(<<"debug">>,Param) of
-        1 -> lager:info("~p ~p ~p",[<<"destroy">>,UniqueId,ets:select(calls,MatchSpec_U)]);
+        1 -> lager:info("
+zconductor_~p: destroy:
+zconductor:\tUniqueId: ~p,
+zconductor:\tCrmCallId,CrmUserId,Direction,From,To:
+zconductor:\t~p
+zconductor. ",[Domain,UniqueId,ets:select(calls,MatchSpec_U)]);
         _ -> ok
     end,
     case ets:select(calls,MatchSpec_U) of
@@ -1077,7 +1485,11 @@ destroy(Domain,UniqueId) ->
                                                 % destroy(Domain,User,CrmCallId),
                     case Status of
                         ok ->  ets:delete(calls, UniqueId);
-                        _ -> lager:info("Destroy Error: ~p , Answer: ~p ",[Status,Answer])
+                        _ -> lager:info("
+zconductor_~p: Destroy Error:
+zconductor:\tStatus: ~p,
+zconductor:\tAnswer: ~p
+zconductor. ",[Domain,Status,Answer])
                     end;
                 _ -> ets:delete(calls, UniqueId)
             end
@@ -1119,7 +1531,12 @@ call_destroy_no_answer(Domain,UniqueId,Count) ->
                    }],
     case ets:select(calls,CallsSpec_U) of
         [] -> case cnd_utils:get_value(<<"debug">>,Param) of
-                  1 -> lager:info("No Calls table [] Domain: ~p, UniqueId: ~p, Count: ~p",[Domain,UniqueId,Count]);
+                  1 -> lager:info("
+zconductor_~p: No Calls table []:
+zconductor:\tDomain: ~p,
+zconductor:\tUniqueId: ~p,
+zconductor:\tCount: ~p
+zconductor. ",[Domain,Domain,UniqueId,Count]);
                   _ -> ok
               end;
         [[CrmClient,CrmUser_Id,Cause1,Cause_Txt,Duration,Cause_Last,
@@ -1137,7 +1554,13 @@ call_destroy_no_answer(Domain,UniqueId,Count) ->
                                  end
                         end,
             case cnd_utils:get_value(<<"debug">>,Param) of
-                1 -> lager:info("~p  ~p ~p",[<<"call_destroy_no_answer">>,ets:select(calls,CallsSpec_U),Count]);
+                1 -> lager:info("
+zconductor_~p: call_destroy_no_answer:
+zconductor:\tCount: ~p,
+zconductor:\tCalls: crmclientid,crmuser_id,cause,cause_txt,duration,cause_last,hangupsource,starttime,from,to,direction,
+zconductor:\tCalls: with_name,crmclient_name,crmclienttype,crmcreate,crmcreatetype,newclient,with,crmasign,who_ring:
+zconductor:\t~p
+zconductor. ",[Domain,Count,ets:select(calls,CallsSpec_U)]);
                 _ -> ok
             end,
             Cause2 = case Cause1 of
@@ -1208,8 +1631,16 @@ call_destroy_no_answer(Domain,UniqueId,Count) ->
                                   end
                    end,
             case cnd_utils:get_value(<<"debug">>,Param) of
-                1 -> lager:info("~p: ~p ~p ~p ~p ~p",
-                                [<<"call_destroy_no_answer">>,User_Phone,Who_Call,User,ets:select(calls,CallsSpec_U),Count]);
+                1 -> lager:info("
+zconductor_~p: call_destroy_no_answer:
+zconductor:\tUser_Phone: ~p,
+zconductor:\tWho_Call: ~p,
+zconductor:\tUser: ~p,
+zconductor:\tCount: ~p,
+zconductor:\tCalls: crmclientid,crmuser_id,cause,cause_txt,duration,cause_last,hangupsource,starttime,from,to,direction,
+zconductor:\tCalls: with_name,crmclient_name,crmclienttype,crmcreate,crmcreatetype,newclient,with,crmasign,who_ring:
+zconductor:\t~p
+zconductor. ",[Domain,User_Phone,Who_Call,User,Count,ets:select(calls,CallsSpec_U)]);
                 _ -> ok
             end,
             User_Id = case cnd_utils:get_user_by_phone(Domain,User) of
@@ -1290,7 +1721,9 @@ call_destroy_no_answer(Domain,UniqueId,Count) ->
                            <<"LEAD">> -> 1;
                            <<"DEAL">> -> 2;
                            _ -> case cnd_utils:get_value(<<"debug">>,Param) of
-                                    1 -> lager:info("Own_Type: ~p ",[Own_Type1]);
+                                    1 -> lager:info("
+zconductor_~p: Own_Type: ~p
+zconductor. ",[Domain,Own_Type1]);
                                     _ -> ok
                                 end,
                                 3
@@ -1299,7 +1732,9 @@ call_destroy_no_answer(Domain,UniqueId,Count) ->
                               <<"CONTACT">> -> 3;
                               <<"COMPANY">> -> 4;
                               _ -> case cnd_utils:get_value(<<"debug">>,Param) of
-                                       1 -> lager:info("Client_Type: ~p ",[CrmClientType]);
+                                       1 -> lager:info("
+zconductor_~p: Client_Type: ~p
+zconductor. ",[Domain,CrmClientType]);
                                        _ -> ok
                                    end,
                                    3
@@ -1334,7 +1769,11 @@ call_destroy_no_answer(Domain,UniqueId,Count) ->
                     case Status of
                         ok -> ok;
                         _ -> case cnd_utils:get_value(<<"debug">>,Param) of
-                                 1 -> lager:info("Add Call Error: ~p , Answer: ~p ",[Status,Answer]);
+                                 1 -> lager:info("
+zconductor_~p: Add Call Error:
+zconductor:\tStatus: ~p,
+zconductor:\tAnswer: ~p
+zconductor. ",[Domain,Status,Answer]);
                                  _ -> ok
                              end
                     end;
@@ -1342,7 +1781,9 @@ call_destroy_no_answer(Domain,UniqueId,Count) ->
             end,
             Reminder_Interval = z_convert:to_integer(cnd_utils:get_value(<<"reminder">>,cnd_utils:get_client_parameters(Domain))),
             case cnd_utils:get_value(<<"debug">>,Param) of
-                1 -> lager:info("Reminder: ~p",[Reminder_Interval]);
+                1 -> lager:info("
+zconductor_~p: Reminder: ~p
+zconductor. ",[Domain,Reminder_Interval]);
                 _ -> ok
             end,
             case Reminder_Interval of
@@ -1371,13 +1812,19 @@ call_destroy_no_answer(Domain,UniqueId,Count) ->
                                       _ -> CrmUser_Id
                                   end,
                     case Own_Id of
-                        <<>> -> lager:info("Add Reminder Error: ~p",[<<"no_own_id">>]);
+                        <<>> -> lager:info("
+zconductor_~p: Add Reminder Error: ~p
+zconductor. ",[Domain,<<"no_own_id">>]);
                         _ -> [Status1,Answer1] = 
                                  send_to_driver(Domain,'reminder_add',[CrmUser_Id1,Own_Type,Own_Id,Who_Call,CrmClient,
                                                                        Client_Type,Subject,Text,Date_Start,Date_End,Direct]),
                              case Status1 of
                                  ok -> timer:sleep(5000), ets:delete(calls, UniqueId);
-                                 _ -> lager:info("Add Reminder Error: ~p , Answer: ~p ",[Status1,Answer1])
+                                 _ -> lager:info("
+zconductor_~p: Add Reminder Error:
+zconductor:\tStatus1: ~p,
+zconductor:\tAnswer1: ~p
+zconductor. ",[Domain,Status1,Answer1])
                              end
                     end
             end
@@ -1390,7 +1837,11 @@ call_destroy(Domain,UniqueId) ->
 call_destroy(Domain,UniqueId,Count) ->
     Param = cnd_utils:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
-        1 -> lager:info("~p  ~p ",[<<"call_destroy">>,[UniqueId,Count]]);
+        1 -> lager:info("
+zconductor_~p: call_destroy:
+zconductor:\tUniqueId: ~p,
+zconductor:\tCount: ~p
+zconductor. ",[Domain,UniqueId,Count]);
         _ -> ok
     end,
     Driver = get_driver(Domain),
@@ -1449,7 +1900,12 @@ call_destroy(Domain,UniqueId,Count) ->
           CrmAsign,
           _WhoRing]] -> 
             case cnd_utils:get_value(<<"debug">>,Param) of
-                1 -> lager:info("Call Destroy ~p ",[ets:select(calls,CallsSpec_U)]);
+                1 -> lager:info("
+zconductor_~p: Call Destroy:
+zconductor:\tCalls: CrmCallId,CrmUser_Id1,Start,EndTime,Cause1,Cause_Txt1,Cause_Last,Duration,Record,HUSource,From,To,With,
+zconductor:\tCalls: With_Name1,Crmclientid,Crmclienttype,Crmcreate,Crmcreatetype,Direction,Newclient,CrmClient_Name,CrmAsign,_WhoRing
+zconductor:\t~p
+zconductor. ",[Domain,ets:select(calls,CallsSpec_U)]);
                 _ -> ok
             end,
             _Def_Num = cnd_utils:get_value(<<"def_number">>,Param),
@@ -1465,14 +1921,21 @@ call_destroy(Domain,UniqueId,Count) ->
                                   end
                          end,
             case CrmCallId of
-                <<>> when Direction =/= <<"Internal">> andalso Driver == <<"bitrix24">> -> case Count of
-                                                                                               _ when Count < 2 -> case cnd_utils:get_value(<<"debug">>,Param) of
-                                                                                                                       1 -> lager:info("Call Destroy but No CrmCallId: ~p ",[ets:select(calls,CallsSpec_U)]);
-                                                                                                                       _ -> ok
-                                                                                                                   end,
-                                                                                                                   call_destroy_no_answer(Domain,UniqueId,Count + 1);
-                                                                                               _ -> <<"no_users">>
-                                                                                           end;
+                <<>> when Direction =/= <<"Internal">> andalso Driver == <<"bitrix24">> -> 
+                    case Count of
+                        _ when Count < 2 ->
+                            case cnd_utils:get_value(<<"debug">>,Param) of
+                                1 -> lager:info("
+zconductor_~p: Call Destroy but No CrmCallId:
+zconductor:\tCalls: CrmCallId,CrmUser_Id1,Start,EndTime,Cause1,Cause_Txt1,Cause_Last,Duration,Record,HUSource,From,To,With,
+zconductor:\tCalls: With_Name1,Crmclientid,Crmclienttype,Crmcreate,Crmcreatetype,Direction,Newclient,CrmClient_Name,CrmAsign,_WhoRing
+zconductor:\t~p
+zconductor. ",[Domain,ets:select(calls,CallsSpec_U)]);
+                                _ -> ok
+                            end,
+                            call_destroy_no_answer(Domain,UniqueId,Count + 1);
+                        _ -> <<"no_users">>
+                    end;
                 _ when Direction =/= <<"Internal">> ->
                     AddToChat = <<"0">>,
                     Cause2 = case Cause1 of
@@ -1536,7 +1999,11 @@ call_destroy(Domain,UniqueId,Count) ->
                                      end,
                     Manager = <<Name/binary, " "/utf8, SurName/binary, "("/utf8, (z_convert:to_binary(CrmUser_Id))/binary, ")"/utf8>>,
                     case cnd_utils:get_value(<<"debug">>,Param) of
-                        1 -> lager:info("Set Custom Check: ~p  ~p ",[Direction, With]);
+                        1 -> lager:info("
+zconductor_~p: Set Custom Check:
+zconductor:\tDirection: ~p,
+zconductor:\tWith: ~p
+zconductor. ",[Domain,Direction, With]);
                         _ -> ok
                     end,
                     case Direction == <<"Inbound">> andalso With =/= <<>> of
@@ -1576,7 +2043,11 @@ call_destroy(Domain,UniqueId,Count) ->
                             end;
                         ok -> timer:sleep(5000), ets:delete(calls, UniqueId);
                         _ -> case cnd_utils:get_value(<<"debug">>,Param) of
-                                 1 -> lager:info("Destroy Call Error: ~p , Answer: ~p ",[Status,Answer]);
+                                 1 -> lager:info("
+zconductor_~p: Destroy Call Error:
+zconductor:\tStatus: ~p,
+zconductor:\tAnswer: ~p
+zconductor. ",[Domain,Status,Answer]);
                                  _ -> ok
                              end
                     end;
@@ -1697,7 +2168,8 @@ get_driver(Domain) ->
         [] -> <<"no_domain">>;
         [[Driver]] -> Driver;
         [[Driver]|_] -> case cnd_utils:get_value(<<"debug">>,Param) of
-                            1 -> lager:info("Some Domain in MySQL: ~p ",[Domain]);
+                            1 -> lager:info("
+zconductor_~p: Some Domain in MySQL: Domain: ~p",[Domain,Domain]);
                             _ -> ok
                         end,
                         Driver
@@ -1725,7 +2197,9 @@ send_to_driver(Domain,Do,Data) ->
     end,
     case Driver of
         <<"no_domain">> -> case cnd_utils:get_value(<<"debug">>,Param) of
-                               1 -> lager:info("No Domain Found: ~p ",[Domain]);
+                               1 -> lager:info("
+zconductor_~p: No Domain Found: Domain: ~p
+zconductor. ",[Domain,Domain]);
                                _ -> ok
                            end,
                            (z_convert:to_atom(Driver)):(z_convert:to_atom(<<Driver/binary, "_enable">>))(Domain);
