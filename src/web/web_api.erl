@@ -58,8 +58,31 @@ init(Req, _Opts) ->
     end,
 
     Client = token_server_driver(Domain),
+    lager:info("Client: ~p",[Client]),
     case Client of
         [[AuthTokenFile, Server, Driver]|_] when Type =/= undefined ->
+            case AuthTokenFile == AuthToken of
+                true ->  % lager:info("Req ~p ~p ~p",[Server, AuthTokenFile, AuthToken]),
+                    Answer = type(Type,Domain,Data_QS,Data_Body,Driver),
+                    {ok,
+                     cowboy_req:reply(200, #{
+                                             <<"content-type">> => <<"text/html">>
+                                            },
+                                      Answer,
+                                      Req),
+                     _Opts};
+                false -> case cnd_utils:get_value(<<"debug">>,Param) of
+                             1 -> lager:info("Req: ~p ~p ~p ~p",[<<"init">>,Server, AuthTokenFile, AuthToken]);
+                             _ -> ok
+                         end,
+                         {ok,
+                          cowboy_req:reply(503, #{
+                                                  <<"content-type">> => <<"text/html">>
+                                                 },
+                                           <<"no_auth">>, Req),
+                          _Opts}
+            end;
+        [AuthTokenFile, Server, Driver] when Type =/= undefined ->
             case AuthTokenFile == AuthToken of
                 true ->  % lager:info("Req ~p ~p ~p",[Server, AuthTokenFile, AuthToken]),
                     Answer = type(Type,Domain,Data_QS,Data_Body,Driver),
@@ -130,8 +153,8 @@ wait_answer(Domain,ActionId,Count) ->
 type(<<"num_by_phone">>,Domain,Qs,_Body,Driver) ->
     Param = cnd_utils:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
-        1 -> lager:info("Num_By_Phone: ~p ~p ~p ~p",[<<"type_num_by_phone">>,Domain,Qs,Driver]);
-        _ -> ok
+        1 -> lager:info("Num_By_Phone: ~p ~p ~p",[Domain,Qs,Driver]);
+        P ->  lager:info("Num_By_Phone: ~p ~p ~p ~p",[P,Domain,Qs,Driver]), ok
     end,
     Phone = binary:replace(cnd_utils:get_value(<<"phone">>,Qs),<<"+">>,<<>>),
     case (z_convert:to_atom(Driver)):get_searchCrmEntities_phone(Domain,Phone) of
@@ -243,8 +266,13 @@ type(<<"num_reverse_by_phone">>,Domain,Qs,_Body,Driver) ->
                                                 %     end
     end;
 type(<<"namebp">>,Domain,Qs,_Body,Driver) ->
+    Param = cnd_utils:get_client_parameters(Domain),
                                                 %    lager:info("Name_By_Phone: ~p ~p ~p",[Domain,Qs,Driver]),
     Phone = binary:replace(cnd_utils:get_value(<<"phone">>,Qs),<<"+">>,<<>>),   
+    case cnd_utils:get_value(<<"debug">>,Param) of
+        1 -> lager:info("namebp: ~p ~p ~p ~p",[Domain,Qs,Driver,(z_convert:to_atom(Driver)):get_searchCrmClientId(Domain,Phone)]);
+        _ -> ok
+    end,
     case (z_convert:to_atom(Driver)):get_searchCrmClientId(Domain,Phone) of
         [] -> <<"no_user">>;
         [<<>>,<<>>,<<>>,<<>>] -> <<"no_user">>;

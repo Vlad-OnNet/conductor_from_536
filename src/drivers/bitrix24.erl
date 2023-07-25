@@ -712,7 +712,7 @@ zconductor:\tId: ~p,
 zconductor:\tStatus: ~p,
 zconductor:\tName: ~p,
 zconductor:\tNAME: ~p
-zconductor. ",[Id,Status_Id,Name,NAME]);
+zconductor. ",[Domain,Id,Status_Id,Name,NAME]);
         _ -> ok
     end,
     Check = case byte_size(NAME) >= byte_size(Name) of
@@ -1464,7 +1464,7 @@ zconductor. ",[Domain,From,_To,Direction,Line_Name,_Line,Source,Assign,Client_Id
                                                 %         {<<"CONTACT_ID">>,z_convert:to_integer(Client_Id)},
                                 {<<"IS_RETURN_CUSTOMER">>,<<"N">>},
                                                 %???         {<<"STATUS_ID">>,<<"New">>},
-                                                %         {<<"COMMENTS">>,<<"Оставьте комментарий">>},
+                            %    {<<"COMMENTS">>,<<"Оставьте комментарий"/utf8>>},
                                 {<<"STATUS_SEMANTIC_ID">>,<<"P">>},
                                 {<<"ASSIGNED_BY_ID">>,z_convert:to_integer(Assign)},
                                 {<<"SOURCE_ID">>,Source},
@@ -1597,36 +1597,48 @@ zconductor. ",[Domain,Internal]);
                         _ -> ok
                     end,
                     [error,{<<"-1">>,<<"no_user">>}];
-        _ -> Link1 = "https://" ++ z_convert:to_list(Domain) ++ "/rest/telephony.externalcall.register.json?" ++
-                 "access_token=" ++ z_convert:to_list(Access_Token) ++ "&" ++
-                 "USER_PHONE_INNER=" ++ z_convert:to_list(Internal) ++ "&" ++ % Внутренний номер пользователя
-                 "USER_ID=" ++ z_convert:to_list(User) ++ "&" ++ % Внутренний номер пользователя
-                 "PHONE_NUMBER=" ++ z_convert:to_list(External) ++ "&" ++
-                 "CRM_CREATE=" ++ z_convert:to_list(CrmCreate) ++ "&" ++
-                 "SHOW=" ++ z_convert:to_list(Show) ++ "&" ++
-                 "TYPE=" ++ Type, % Исходящий
+        _ -> 
+            DataBag1 =
+                {[
+                    {<<"USER_PHONE_INNER">>, Internal}, % Внутренний номер пользователя
+                    {<<"USER_ID">>, User}, % ID пользователя
+                    {<<"PHONE_NUMBER">>, External},
+                    {<<"CRM_CREATE">>, CrmCreate},
+                    {<<"SHOW">>, Show},
+                    {<<"TYPE">>, z_convert:to_integer(Type)} % Исходящий
+                ]},
+            Link = "https://" ++ z_convert:to_list(Domain) ++ "/rest/telephony.externalcall.register.json?" ++
+                 "access_token=" ++ z_convert:to_list(Access_Token), % ++ "&" ++
+             %    "USER_PHONE_INNER=" ++ z_convert:to_list(Internal) ++ "&" ++ % Внутренний номер пользователя
+             %    "USER_ID=" ++ z_convert:to_list(User) ++ "&" ++ % Внутренний номер пользователя
+             %    "PHONE_NUMBER=" ++ z_convert:to_list(External) ++ "&" ++
+             %    "CRM_CREATE=" ++ z_convert:to_list(CrmCreate) ++ "&" ++
+             %    "SHOW=" ++ z_convert:to_list(Show) ++ "&" ++
+             %    "TYPE=" ++ Type, % Исходящий
                                                 %Add CRM_SOURCE
-             Link2 = case CrmClient of
+             DataBag2 = case CrmClient of
                          <<>> -> case CrmClientId of
-                                    <<>> -> Link1;
-                                    _ -> Link1 ++ "&CRM_ENTITY_TYPE=" ++ z_convert:to_list(<<"CONTACT">>) ++
-                                                "&CRM_ENTITY_ID=" ++ z_convert:to_list(CrmClientId)
+                                    <<>> -> DataBag1;
+                                    _ -> DB2 = cnd_utils:set_value(<<"CRM_ENTITY_TYPE">>, <<"CONTACT">>, DataBag1),
+                                         cnd_utils:set_value(<<"CRM_ENTITY_ID">>, CrmClientId, DB2)
                                 end;
-                         _ -> Link1 ++ "&CRM_ENTITY_TYPE=" ++ z_convert:to_list(CrmClient_Type) ++
-                                       "&CRM_ENTITY_ID=" ++ z_convert:to_list(CrmClient)
+                         _ -> DB2 = cnd_utils:set_value(<<"CRM_ENTITY_TYPE">>, CrmClient_Type, DataBag1),
+                                         cnd_utils:set_value(<<"CRM_ENTITY_ID">>, CrmClient, DB2)
+
                      end,
-             Link = case Line of
-                        <<"no line">> -> Link2;
-                        _ -> Link2 ++ "&LINE_NUMBER=" ++ z_convert:to_list(Line_Num)
+             DataBag = case Line of
+                        <<"no line">> -> DataBag2;
+                        _ -> cnd_utils:set_value(<<"LINE_NUMBER">>, Line_Num, DataBag2)
                     end,
-             Answer2 = httpc:request(post, {Link, [], "application/json", []}, [{ssl,[{verify,0}]}], []),
+             Answer2 = httpc:request(post, {Link, [], "application/json", jiffy:encode(DataBag)}, [{ssl,[{verify,0}]}], []),
              Answer = cnd_utils:check_answer(Answer2),
              case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
                  1 -> lager:info("
 zconductor_~p: Answer Ringing Call Register:
 zconductor:\tLink: ~p,
+zconductor:\tDataBag: ~p,
 zconductor:\tAnswer: ~p
-zconductor. ",[Domain,Link,Answer]);
+zconductor. ",[Domain,Link,DataBag,Answer]);
                  _ -> ok
              end,
              Result = cnd_utils:get_value([<<"result">>],jiffy:decode(Answer)),
@@ -2023,20 +2035,31 @@ zconductor. ",[Domain,CrmCallId,Record,Url]);
                    true -> lists:sublist(z_convert:to_list(Record),1,byte_size(Record) -3) ++ "mp3";
                    false -> <<Record/binary, ".mp3">>
                end,
-    Link_Rec = "https://" ++ z_convert:to_list(Domain) ++ "/rest/telephony.externalcall.attachRecord.json?" ++
+    DataBag =  {[{<<"CALL_ID">>,CrmCallId},
+                 {<<"RECORD_URL">>,Url},
+                 {<<"FILENAME">>,Filename}
+               ]},
+    %Link_Rec = "https://" ++ z_convert:to_list(Domain) ++ "/rest/telephony.externalcall.attachRecord.json?" ++
+    %    "access_token=" ++ z_convert:to_list(Access_Token),% ++ "&" ++
+%        "CALL_ID=" ++ z_convert:to_list(CrmCallId) ++ "&" ++
+%        "RECORD_URL=" ++ z_convert:to_list(Url) ++ "&" ++
+%        "FILENAME=" ++ z_convert:to_list(Filename),
+    Link_Rec_Log = "https://" ++ z_convert:to_list(Domain) ++ "/rest/telephony.externalcall.attachRecord.json?" ++
         "access_token=" ++ z_convert:to_list(Access_Token) ++ "&" ++
         "CALL_ID=" ++ z_convert:to_list(CrmCallId) ++ "&" ++
         "RECORD_URL=" ++ z_convert:to_list(Url) ++ "&" ++
         "FILENAME=" ++ z_convert:to_list(Filename), 
-    Answer2 = httpc:request(post, {Link_Rec, [], "application/json", []}, [{ssl,[{verify,0}]}], []),
+  %  Answer2 = httpc:request(post, {Link_Rec_Log, [], "application/json", jiffy:encode(DataBag)}, [{ssl,[{verify,0}]}], []),
+    Answer2 = httpc:request(post, {Link_Rec_Log, [], "application/json", []}, [{ssl,[{verify,0}]}], []),
     Answer = cnd_utils:check_answer(Answer2),
     case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
         1 -> lager:info("
 zconductor_~p: Answer Record Add:
-zconductor:\tLink_Rec: ~p,
+zconductor:\tLink_Rec_Log: ~p,
 zconductor:\tFilename: ~p,
+zconductor:\DataBag: ~p,
 zconductor:\tAnswer: ~p
-zconductor. ",[Domain,Link_Rec,Filename,Answer]);
+zconductor. ",[Domain,Link_Rec_Log,Filename,DataBag,Answer]);
         _ -> ok
     end,
     Result = cnd_utils:get_value([<<"result">>],jiffy:decode(Answer)),

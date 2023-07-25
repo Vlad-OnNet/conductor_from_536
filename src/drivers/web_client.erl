@@ -732,6 +732,7 @@ get_json(Acc_Id) ->
                                                            " ("/utf8, (z_convert:to_binary(Manager_id))/binary, ")"/utf8>>,
                                           Manager_phone = case Manager_phone1 of
                                                               null -> <<"">>;
+                                                              undefined -> <<"">>;
                                                               <<"null">> -> <<"">>;
                                                               _ -> Manager_phone1
                                                           end,
@@ -1035,6 +1036,36 @@ change_data_json(Acc_Id,Data_QS,Access_Token) ->
                                                      [_,M,Id] = binary:split(C,<<"_">>,[global]),
                                                      cnd_utils:set_value([Id,M],Val,Acc)
                                              end, {[]}, Managers_QS),
+                    Groups_QS = lists:filtermap(fun(X) ->
+                                                    {C,V} = X,
+                                                    case binary:split(C,<<"_">>) of
+                                                        [D,T] -> binary:split(C,<<"_">>),
+                                                            case D == <<"groups">> of
+                                                                true -> {true, {T,V}};
+                                                                _ -> false
+                                                            end;
+                                                        _ -> false
+                                                    end
+                                               end, Data_QS_List),
+                    [Groups_Js, Numbers_Js] =
+                        lists:foldl(fun(X, [Groups_New,Numbers_New]) ->
+                            {KeyX,ValueX} = X,
+                            case binary:split(KeyX,<<"_">>,[global]) of
+                                [Group_NumberX,<<"numbers">>,NumX_Phone_Number,NumX_Param_Name] ->
+                                    case NumX_Param_Name of
+                                        <<"descr">> -> [Groups_New,cnd_utils:set_value([NumX_Phone_Number,NumX_Param_Name],ValueX,Numbers_New)];
+                                        <<"number">> -> [Groups_New,cnd_utils:set_value([NumX_Phone_Number,<<"group">>],Group_NumberX,Numbers_New)]
+                                    end;
+                                _ -> [Group_NumberX,Param_NameX] = binary:split(KeyX,<<"_">>),
+                                    ValueX1 =
+                                        case ValueX of
+                                            <<"on">> -> 1;
+                                            <<>> -> 0;
+                                            _ -> ValueX
+                                        end,
+                                    [cnd_utils:set_value([Group_NumberX,Param_NameX],ValueX1,Groups_New),Numbers_New]
+                            end
+                        end, [{[]},{[]}], Groups_QS),
                     case Access_Token == Access_token of
                         true ->
                             case os:getenv("KAZOO_NODE") of
@@ -1055,6 +1086,8 @@ change_data_json(Acc_Id,Data_QS,Access_Token) ->
                                         ++ "\", request_url = \"" ++ z_convert:to_list(Request_url)
                                         ++ "\", prefix = \"" ++ z_convert:to_list(Prefix)
                                         ++ "\", parameters = \'" ++ z_convert:to_list(jiffy:encode(Parameters))
+                                        ++ "\", groups = \'" ++ z_convert:to_list(jiffy:encode(Groups_Js))
+                                        ++ "\", numbers = \'" ++ z_convert:to_list(jiffy:encode(Numbers_Js))
                                         ++ "\'",
                                     sql:sql(update,<<"clients">>,Req, "domain = \"" ++ z_convert:to_list(Domain) ++ "\"");
                                 _ ->
@@ -1072,8 +1105,9 @@ change_data_json(Acc_Id,Data_QS,Access_Token) ->
                                     zconductor_util:update_clientfield_by_field(<<"domain">>, Domain, <<"def_number">>, Def_number),
                                     zconductor_util:update_clientfield_by_field(<<"domain">>, Domain, <<"request_url">>, Request_url),
                                     zconductor_util:update_clientfield_by_field(<<"domain">>, Domain, <<"prefix">>, Prefix),
-                                                %    lager:info("Parameters ~p",[Parameters]),
-                                    zconductor_util:update_clientfield_by_field(<<"domain">>, Domain, <<"parameters">>, Parameters)
+                                    zconductor_util:update_clientfield_by_field(<<"domain">>, Domain, <<"parameters">>, Parameters),
+                                    zconductor_util:update_clientfield_by_field(<<"domain">>, Domain, <<"groups">>, Groups_Js),
+                                    zconductor_util:update_clientfield_by_field(<<"domain">>, Domain, <<"numbers">>, Numbers_Js)
                             end,
                             lists:map(fun(X) ->
                                               {X_Id,Param} = X,
@@ -1152,12 +1186,15 @@ change_data_json(Acc_Id,Data_QS,Access_Token) ->
                                              {<<"callfromsite_number">>,Callfromsite_number},
                                              {<<"prefix">>,Prefix},
                                              {<<"request_url">>,Request_url},
+                                             {<<"groups">>,Groups_Js},
+                                             {<<"numbers">>,Numbers_Js},
                                              {<<"parameters">>,Parameters}]}
                                           }]},
                             case ets:info(z_convert:to_atom(Domain)) of
                                 undefined when Enabled == 1 ->
                                     (z_convert:to_atom(Driver)):(z_convert:to_atom(<<Driver/binary, "_enable">>))(Domain);
                                 _ when Enabled == 1 ->
+                                    lager:info("New_Client_Js: ~p",[Client_Js]),
                                     Props = [{#drivers.file, jiffy:encode(Client_Js)}],
                                     ets:update_element(z_convert:to_atom(Domain), <<"file">>, Props),
                                     (z_convert:to_atom(Driver)):(z_convert:to_atom(<<Driver/binary, "_sync_update">>))(Domain);

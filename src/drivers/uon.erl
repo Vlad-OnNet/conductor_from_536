@@ -218,7 +218,7 @@ zconductor. ",
         %% Выключить Bitrix и AMI connect. В БД добавить статус "отключен"
         _ -> Get = lists:foldl(fun(X, Acc) ->
                        Active = cnd_utils:get_value([<<"active">>],X),
-                       U_ID = cnd_utils:get_value([<<"u_id">>],X),
+                       U_ID = z_convert:to_binary(cnd_utils:get_value([<<"u_id">>],X)),
                        Email = cnd_utils:get_value([<<"u_email">>],X),
                        Name = cnd_utils:get_value([<<"u_name">>],X),
                        Last_Name = cnd_utils:get_value([<<"u_surname">>],X),
