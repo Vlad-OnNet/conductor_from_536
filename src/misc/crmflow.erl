@@ -228,6 +228,7 @@ create_call(Domain,UniqueId) ->
                        }],
     [[From,To,Direction,LinkedId]] = ets:select(calls,MatchSpec_calls),
     Param = cnd_utils:get_client_parameters_for_number(Domain,[To,From]),
+    lager:info("Param: ~p ~p ~p",[Param,cnd_utils:get_value(<<"create_lead">>,Param),cnd_utils:get_value(<<"create_repeat_lead">>,Param)]),
     case cnd_utils:get_value(<<"debug">>,Param) of
         1 -> lager:info("
 zconductor_~p: create_call:
@@ -597,10 +598,11 @@ zconductor:\tStatus1: ~p,
 zconductor:\tAnswer1: ~p
 zconductor. ",[Domain,Status1,Answer1])
                     end;
-                _ -> [Status1,Answer1,Client1] = case cnd_utils:get_value(<<"create_repeat_lead">>,Param) of
-                                                    1 -> send_to_driver(Domain,'add_lead',[From,To,Direction,Line_Name,Line_Id,Source,<<>>,<<>>]);
-                                                    _ -> [ok,<<>>,<<>>]
-                                                end,
+                _ -> [Status1,Answer1,Client1] =
+                        case cnd_utils:get_value(<<"create_repeat_lead">>,Param) of
+                            1 -> send_to_driver(Domain,'add_lead',[From,To,Direction,Line_Name,Line_Id,Source,Client_Id,Id_Type]);
+                            _ -> [ok,<<>>,<<>>]
+                        end,
                     case Status1 of
                         ok -> Asign_New = get_searchCrmEntities_phone(Domain,From),
                             Props_Calls1 =
