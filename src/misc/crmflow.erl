@@ -738,7 +738,11 @@ zconductor. ", [Domain,Type,Object,Props_Calls_Out]);
                  1 -> lager:info("
 zconductor_~p: Create Call Clent Error:
 zconductor:\tClient: ~p
-zconductor. ",[Domain,Client]);
+zconductor:\tFrom: ~p
+zconductor:\tTo: ~p
+zconductor:\tDirection: ~p
+zconductor:\tLinkedId: ~p
+zconductor. ",[Domain,Client,From,To,Direction,LinkedId]);
                  _ -> ok
              end
     end,

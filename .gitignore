@@ -1,3 +1,4 @@
 .deps.mk
 *.beam
 *.app
+include/crm_conductor_nogit.hrl

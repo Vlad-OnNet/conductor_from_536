@@ -1109,6 +1109,45 @@ change_data_json(Acc_Id,Data_QS,Access_Token) ->
                                     zconductor_util:update_clientfield_by_field(<<"domain">>, Domain, <<"groups">>, Groups_Js),
                                     zconductor_util:update_clientfield_by_field(<<"domain">>, Domain, <<"numbers">>, Numbers_Js)
                             end,
+                            Client_Js_Old = cnd_utils:get_client_js(Domain),
+                            Client_Js = {[{Domain,
+                                           {[{<<"enabled">>,Enabled},
+                                             {<<"service_expires">>,cnd_utils:get_value([Domain,<<"service_expires">>],Client_Js_Old)},
+                                             {<<"driver">>,Driver},
+                                             {<<"pbx_server">>,Pbx_server},
+                                             {<<"pbx_port">>,Pbx_port},
+                                             {<<"pbx_username">>,Pbx_username},
+                                             {<<"pbx_secret">>,Pbx_secret},
+                                             {<<"ws_authtoken">>,Ws_authtoken},
+                                             {<<"ws_account_id">>,Acc_Id},
+                                             {<<"domain">>,Domain},
+                                             {<<"access_token">>,Access_token},
+                                             {<<"refresh_token">>,Refresh_token},
+                                             {<<"token_expires">>,Token_expires},
+                                             {<<"sip_driver">>,Sip_driver},
+                                             {<<"originate_context">>,Originate_context},
+                                             {<<"disabled_cause">>,cnd_utils:get_value([Domain,<<"disabled_cause">>],Client_Js_Old)},
+                                             {<<"rec_proto">>,Rec_proto},
+                                             {<<"rec_port">>,Rec_port},
+                                                %     {<<"fields">>,Fields},
+                                             {<<"def_number">>,Def_number},
+                                             {<<"callfromsite_number">>,Callfromsite_number},
+                                             {<<"prefix">>,Prefix},
+                                             {<<"request_url">>,Request_url},
+                                             {<<"groups">>,Groups_Js},
+                                             {<<"numbers">>,Numbers_Js},
+                                             {<<"parameters">>,Parameters}]}
+                                          }]},
+                            case ets:info(z_convert:to_atom(Domain)) of
+                                undefined when Enabled == 1 ->
+                                    (z_convert:to_atom(Driver)):(z_convert:to_atom(<<Driver/binary, "_enable">>))(Domain);
+                                _ when Enabled == 1 ->
+                                    lager:info("New_Client_Js: ~p",[Client_Js]),
+                                    Props = [{#drivers.file, jiffy:encode(Client_Js)}],
+                                    ets:update_element(z_convert:to_atom(Domain), <<"file">>, Props),
+                                    (z_convert:to_atom(Driver)):(z_convert:to_atom(<<Driver/binary, "_sync_update">>))(Domain);
+                                _ when Enabled == 0 -> do_nothing
+                            end,
                             lists:map(fun(X) ->
                                               {X_Id,Param} = X,
                                               lager:info("Change Data: ~p",[Param]),
@@ -1161,45 +1200,6 @@ change_data_json(Acc_Id,Data_QS,Access_Token) ->
                                                               ],
                                               ets:update_element(z_convert:to_atom(Domain), X_Id, Props_Manager)
                                       end, Managers),
-                            Client_Js_Old = cnd_utils:get_client_js(Domain),
-                            Client_Js = {[{Domain,
-                                           {[{<<"enabled">>,Enabled},
-                                             {<<"service_expires">>,cnd_utils:get_value([Domain,<<"service_expires">>],Client_Js_Old)},
-                                             {<<"driver">>,Driver},
-                                             {<<"pbx_server">>,Pbx_server},
-                                             {<<"pbx_port">>,Pbx_port},
-                                             {<<"pbx_username">>,Pbx_username},
-                                             {<<"pbx_secret">>,Pbx_secret},
-                                             {<<"ws_authtoken">>,Ws_authtoken},
-                                             {<<"ws_account_id">>,Acc_Id},
-                                             {<<"domain">>,Domain},
-                                             {<<"access_token">>,Access_token},
-                                             {<<"refresh_token">>,Refresh_token},
-                                             {<<"token_expires">>,Token_expires},
-                                             {<<"sip_driver">>,Sip_driver},
-                                             {<<"originate_context">>,Originate_context},
-                                             {<<"disabled_cause">>,cnd_utils:get_value([Domain,<<"disabled_cause">>],Client_Js_Old)},
-                                             {<<"rec_proto">>,Rec_proto},
-                                             {<<"rec_port">>,Rec_port},
-                                                %     {<<"fields">>,Fields},
-                                             {<<"def_number">>,Def_number},
-                                             {<<"callfromsite_number">>,Callfromsite_number},
-                                             {<<"prefix">>,Prefix},
-                                             {<<"request_url">>,Request_url},
-                                             {<<"groups">>,Groups_Js},
-                                             {<<"numbers">>,Numbers_Js},
-                                             {<<"parameters">>,Parameters}]}
-                                          }]},
-                            case ets:info(z_convert:to_atom(Domain)) of
-                                undefined when Enabled == 1 ->
-                                    (z_convert:to_atom(Driver)):(z_convert:to_atom(<<Driver/binary, "_enable">>))(Domain);
-                                _ when Enabled == 1 ->
-                                    lager:info("New_Client_Js: ~p",[Client_Js]),
-                                    Props = [{#drivers.file, jiffy:encode(Client_Js)}],
-                                    ets:update_element(z_convert:to_atom(Domain), <<"file">>, Props),
-                                    (z_convert:to_atom(Driver)):(z_convert:to_atom(<<Driver/binary, "_sync_update">>))(Domain);
-                                _ when Enabled == 0 -> do_nothing
-                            end,
                             get_json(Acc_Id);
                         false -> get_json(Acc_Id)
                     end

@@ -36,6 +36,7 @@
         ,get_client_custom_field_by_phone/2
         ,get_client_custom_field_by_type_id/2
         ,set_client_custom_field_by_phone/2
+        ,check_required_field/1
         ,check_custom_user_field/1
         ,check_call_event/1
         ,make_originate_call/1
@@ -2299,6 +2300,76 @@ zconductor. ",[Domain,Type,Link,Answer]);
                 _ -> ok
             end;
         _ -> allready_has
+    end.
+
+-spec check_required_field(any()) -> any().
+check_required_field(Domain) ->
+    Access_Token = get_access_token(Domain),
+    Param = cnd_utils:get_client_parameters(Domain),
+    case cnd_utils:get_value(<<"debug">>,Param) of
+        1 -> lager:info("
+zconductor_~p: check_custom_user_field
+zconductor. ",[Domain]);
+        _ -> ok
+    end,
+    Link_Contact = "https://" ++ z_convert:to_list(Domain) ++ "/rest/crm.contact.fields.json?access_token="
+        ++ z_convert:to_list(Access_Token),
+    Answer_Contact2 = httpc:request(get, {Link_Contact, []},
+                             [{ssl,[{verify,0}]}], []),
+    {Answer_Contact} = cnd_utils:get_value(<<"result">>,jiffy:decode(cnd_utils:check_answer(Answer_Contact2))),
+    Contact_Fields = lists:filtermap(fun(X) ->
+        {Id,Data} = X,
+        case cnd_utils:get_value(<<"isRequired">>,Data) of
+            true -> {true,{Id,cnd_utils:get_value(<<"title">>,Data)}};
+            false -> false
+        end
+    end, Answer_Contact),
+    case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
+        1 -> lager:info("
+zconductor_~p: Contact Fields:
+%zconductor:\tLink_Contact: ~p,
+zconductor:\tContact_Fields: ~p
+zconductor. ",[Domain,Contact_Fields]);
+        _ -> ok
+    end,
+    Link_Company = "https://" ++ z_convert:to_list(Domain) ++ "/rest/crm.company.fields.json?access_token="
+        ++ z_convert:to_list(Access_Token),
+    Answer_Company2 = httpc:request(get, {Link_Company, []},
+                             [{ssl,[{verify,0}]}], []),
+    Answer_Company = cnd_utils:check_answer(Answer_Company2),
+    case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
+        1 -> lager:info("
+zconductor_~p: Answer Company Fields:
+zconductor:\tLink_Company: ~p,
+zconductor:\tAnswer_Company: ~p
+zconductor. ",[Domain,Answer_Company,Answer_Company]);
+        _ -> ok
+    end,
+    Link_Lead = "https://" ++ z_convert:to_list(Domain) ++ "/rest/crm.lead.fields.json?access_token="
+        ++ z_convert:to_list(Access_Token),
+    Answer_Lead2 = httpc:request(get, {Link_Lead, []},
+                             [{ssl,[{verify,0}]}], []),
+    Answer_Lead = cnd_utils:check_answer(Answer_Lead2),
+    case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
+        1 -> lager:info("
+zconductor_~p: Answer Lead Fields:
+zconductor:\tLink_Lead: ~p,
+zconductor:\tAnswer_Lead: ~p
+zconductor. ",[Domain,Link_Lead,Answer_Lead]);
+        _ -> ok
+    end,
+    Link_Deal = "https://" ++ z_convert:to_list(Domain) ++ "/rest/crm.deal.fields.json?access_token="
+        ++ z_convert:to_list(Access_Token),
+    Answer_Deal2 = httpc:request(get, {Link_Deal, []},
+                             [{ssl,[{verify,0}]}], []),
+    Answer_Deal = cnd_utils:check_answer(Answer_Deal2),
+    case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
+        1 -> lager:info("
+zconductor_~p: Answer Deal Fields:
+zconductor:\tLink_Deal: ~p,
+zconductor:\tAnswer_Deal: ~p
+zconductor. ",[Domain,Link_Deal,Answer_Deal]);
+        _ -> ok
     end.
 
 get_access_token(Domain) ->
