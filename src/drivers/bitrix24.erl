@@ -2308,7 +2308,7 @@ check_required_field(Domain) ->
     Param = cnd_utils:get_client_parameters(Domain),
     case cnd_utils:get_value(<<"debug">>,Param) of
         1 -> lager:info("
-zconductor_~p: check_custom_user_field
+zconductor_~p: check_required_field
 zconductor. ",[Domain]);
         _ -> ok
     end,
@@ -2317,59 +2317,151 @@ zconductor. ",[Domain]);
     Answer_Contact2 = httpc:request(get, {Link_Contact, []},
                              [{ssl,[{verify,0}]}], []),
     {Answer_Contact} = cnd_utils:get_value(<<"result">>,jiffy:decode(cnd_utils:check_answer(Answer_Contact2))),
-    Contact_Fields = lists:filtermap(fun(X) ->
+    Id_List = [<<"TITLE">>,<<"NAME">>,<<"SECOND_NAME">>,<<"LAST_NAME">>],
+    Contact_Fields1 = lists:filtermap(fun(X) ->
         {Id,Data} = X,
+        Id_Check1 = lists:member(Id,Id_List),
+        Id_Check = case Id_Check1 of
+                        true -> false;
+                        false -> true
+                   end,
         case cnd_utils:get_value(<<"isRequired">>,Data) of
-            true -> {true,{Id,cnd_utils:get_value(<<"title">>,Data)}};
+            true when Id_Check ->
+                {true,{Id,{[{<<"title">>,cnd_utils:get_value(<<"title">>,Data)},
+                            {<<"label">>,cnd_utils:get_value(<<"listLabel">>,Data)},
+                            {<<"items">>,cnd_utils:get_value(<<"items">>,Data)}]}}};
+            true -> false;
             false -> false
         end
     end, Answer_Contact),
+    Contact_Fields =
+        case Contact_Fields1 of
+            [] -> {<<"contact">>,{[]}};
+            _ -> {<<"contact">>,{Contact_Fields1}}
+        end,
     case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
         1 -> lager:info("
 zconductor_~p: Contact Fields:
-%zconductor:\tLink_Contact: ~p,
-zconductor:\tContact_Fields: ~p
-zconductor. ",[Domain,Contact_Fields]);
+zconductor:\tLink_Contact: ~p,
+zconductor. ",[Domain,Link_Contact]);
         _ -> ok
     end,
     Link_Company = "https://" ++ z_convert:to_list(Domain) ++ "/rest/crm.company.fields.json?access_token="
         ++ z_convert:to_list(Access_Token),
     Answer_Company2 = httpc:request(get, {Link_Company, []},
                              [{ssl,[{verify,0}]}], []),
-    Answer_Company = cnd_utils:check_answer(Answer_Company2),
+    {Answer_Company} = cnd_utils:get_value(<<"result">>,jiffy:decode(cnd_utils:check_answer(Answer_Company2))),
+    Company_Fields1 = lists:filtermap(fun(X) ->
+        {Id,Data} = X,
+        Id_Check1 = lists:member(Id,Id_List),
+        Id_Check = case Id_Check1 of
+                        true -> false;
+                        false -> true
+                   end,
+        case cnd_utils:get_value(<<"isRequired">>,Data) of
+            true when Id_Check ->
+                {true,{Id,{[{<<"title">>,cnd_utils:get_value(<<"title">>,Data)},
+                            {<<"label">>,cnd_utils:get_value(<<"listLabel">>,Data)},
+                            {<<"items">>,cnd_utils:get_value(<<"items">>,Data)}]}}};
+            true -> false;
+            false -> false
+        end
+    end, Answer_Company),
+    Company_Fields =
+        case Company_Fields1 of
+            [] -> {<<"company">>,{[]}};
+            _ -> {<<"company">>,{Company_Fields1}}
+        end,
     case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
         1 -> lager:info("
-zconductor_~p: Answer Company Fields:
+zconductor_~p: Company Fields:
 zconductor:\tLink_Company: ~p,
-zconductor:\tAnswer_Company: ~p
-zconductor. ",[Domain,Answer_Company,Answer_Company]);
+zconductor. ",[Domain,Link_Company]);
         _ -> ok
     end,
     Link_Lead = "https://" ++ z_convert:to_list(Domain) ++ "/rest/crm.lead.fields.json?access_token="
         ++ z_convert:to_list(Access_Token),
     Answer_Lead2 = httpc:request(get, {Link_Lead, []},
                              [{ssl,[{verify,0}]}], []),
-    Answer_Lead = cnd_utils:check_answer(Answer_Lead2),
+    {Answer_Lead} = cnd_utils:get_value(<<"result">>,jiffy:decode(cnd_utils:check_answer(Answer_Lead2))),
+    Lead_Fields1 = lists:filtermap(fun(X) ->
+        {Id,Data} = X,
+        Id_Check1 = lists:member(Id,Id_List),
+        Id_Check = case Id_Check1 of
+                        true -> false;
+                        false -> true
+                   end,
+        case cnd_utils:get_value(<<"isRequired">>,Data) of
+            true when Id_Check ->
+                {true,{Id,{[{<<"title">>,cnd_utils:get_value(<<"title">>,Data)},
+                            {<<"label">>,cnd_utils:get_value(<<"listLabel">>,Data)},
+                            {<<"items">>,cnd_utils:get_value(<<"items">>,Data)}]}}};
+            true -> false;
+            false -> false
+        end
+    end, Answer_Lead),
+    Lead_Fields =
+        case Lead_Fields1 of
+            [] -> {<<"lead">>,{[]}};
+            _ -> {<<"lead">>,{Lead_Fields1}}
+        end,
     case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
         1 -> lager:info("
-zconductor_~p: Answer Lead Fields:
+zconductor_~p: Lead Fields:
 zconductor:\tLink_Lead: ~p,
-zconductor:\tAnswer_Lead: ~p
-zconductor. ",[Domain,Link_Lead,Answer_Lead]);
+zconductor. ",[Domain,Link_Lead]);
         _ -> ok
     end,
     Link_Deal = "https://" ++ z_convert:to_list(Domain) ++ "/rest/crm.deal.fields.json?access_token="
         ++ z_convert:to_list(Access_Token),
     Answer_Deal2 = httpc:request(get, {Link_Deal, []},
                              [{ssl,[{verify,0}]}], []),
-    Answer_Deal = cnd_utils:check_answer(Answer_Deal2),
+    {Answer_Deal} = cnd_utils:get_value(<<"result">>,jiffy:decode(cnd_utils:check_answer(Answer_Deal2))),
+    Deal_Fields1 = lists:filtermap(fun(X) ->
+        {Id,Data} = X,
+        Id_Check1 = lists:member(Id,Id_List),
+        Id_Check = case Id_Check1 of
+                        true -> false;
+                        false -> true
+                   end,
+        case cnd_utils:get_value(<<"isRequired">>,Data) of
+            true when Id_Check ->
+                {true,{Id,{[{<<"title">>,cnd_utils:get_value(<<"title">>,Data)},
+                            {<<"label">>,cnd_utils:get_value(<<"listLabel">>,Data)},
+                            {<<"items">>,cnd_utils:get_value(<<"items">>,Data)}]}}};
+            true -> false;
+            false -> false
+        end
+    end, Answer_Deal),
+    Deal_Fields =
+        case Deal_Fields1 of
+            [] -> {<<"deal">>,{[]}};
+            _ -> {<<"deal">>,{Deal_Fields1}}
+        end,
     case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
         1 -> lager:info("
-zconductor_~p: Answer Deal Fields:
+zconductor_~p: Deal Fields:
 zconductor:\tLink_Deal: ~p,
-zconductor:\tAnswer_Deal: ~p
-zconductor. ",[Domain,Link_Deal,Answer_Deal]);
+zconductor. ",[Domain,Link_Deal]);
         _ -> ok
+    end,
+    JS = {[Contact_Fields,Company_Fields,Lead_Fields,Deal_Fields]},
+    Client_Js = cnd_utils:get_client_js(Domain),
+    Fields = cnd_utils:get_value([Domain,<<"isrequired">>],Client_Js),
+    case Fields =/= {[Contact_Fields,Company_Fields,Lead_Fields,Deal_Fields]} of
+        true ->
+            lager:info("Fields: ~p, New_Fields: ~p",[Fields,{[Contact_Fields,Company_Fields,Lead_Fields,Deal_Fields]}]),
+            Client_Js_New = cnd_utils:set_value([Domain,<<"isrequired">>],JS,Client_Js),
+            Props = [{#drivers.file, jiffy:encode(Client_Js_New)}],
+            ets:update_element(z_convert:to_atom(Domain), <<"file">>, Props),
+            case os:getenv("KAZOO_NODE") of
+                'false' ->
+                    Req = "isrequired = \'" ++ z_convert:to_list(jiffy:encode(JS)) ++ "\'",
+                    sql:sql(update,<<"clients">>,Req, "domain = \"" ++ z_convert:to_list(Domain) ++ "\"");
+                _ ->
+                    zconductor_util:update_clientfield_by_field(<<"domain">>, Domain, <<"isrequired">>, JS)
+            end;
+        false -> ok
     end.
 
 get_access_token(Domain) ->

@@ -1170,35 +1170,56 @@ change_data_json(Acc_Id,Data_QS,Access_Token) ->
                                                                  end,
                                         %      X_Param = {[{<<"show_notice">>,X_Show},{<<"c2call_reverse">>,X_C2call_reverse},{<<"transport">>,X_Transport},{<<"numbers">>,X_Numbers},{<<"queues">>,X_Queues}]},
                                               X_Param = {[{<<"show_notice">>,X_Show},{<<"c2call_reverse">>,X_C2call_reverse},{<<"transport">>,X_Transport}]},
-                                              case Enabled of
-                                                  1 -> crmflow:user_update_phone(Domain,X_Id,X_Phone,X_Mobile);
-                                                  _ -> do_nothing
-                                              end,
-                                              case os:getenv("KAZOO_NODE") of
-                                                  'false' ->
-                                                      X_Req = "manager_phone = \"" ++ z_convert:to_list(X_Phone)
-                                                          ++ "\", parameters = \'"  ++ z_convert:to_list(jiffy:encode(X_Param))
-                                                %          ++ "\', username = \""  ++ z_convert:to_list(X_Username)
-                                                %          ++ "\', passwd = \""  ++ z_convert:to_list(X_Passwd)
-                                                          ++ "\', mobile = \""  ++ z_convert:to_list(X_Mobile)
-                                                          ++ "\"",
-                                                      sql:sql(update,<<"managers">>,X_Req, "domain = \"" ++ z_convert:to_list(Domain)
-                                                              ++ "\" and manager_id ="
-                                                              ++ z_convert:to_list(X_Id));
-                                                  _ ->
-                                                      zconductor_util:update_manager_kv(Domain, X_Id, <<"manager_phone">>, X_Phone),
-                                                      zconductor_util:update_manager_kv(Domain, X_Id, <<"parameters">>, X_Param),
-                                                %      zconductor_util:update_manager_kv(Domain, X_Id, <<"username">>, X_Username),
-                                                %      zconductor_util:update_manager_kv(Domain, X_Id, <<"passwd">>, X_Passwd),
-                                                      zconductor_util:update_manager_kv(Domain, X_Id, <<"mobile">>, X_Mobile)
-                                              end,
-                                              Props_Manager = [{#drivers.ip_internal_number, X_Phone}
-                                                              ,{#drivers.phone_mobile, X_Mobile}
-                                                              ,{#drivers.parameters, X_Param}
-                                                %              ,{#drivers.username, X_Username}
-                                                %              ,{#drivers.passwd, X_Passwd}
-                                                              ],
-                                              ets:update_element(z_convert:to_atom(Domain), X_Id, Props_Manager)
+                                              case cnd_utils:get_user_by_id(Domain,X_Id) of
+                                   %           {<<"299">>,
+                                   %             [{[{<<"show_notice">>,1},
+                                   %                 {<<"c2call_reverse">>,0},
+                                   %                 {<<"transport">>,<<"pjsip">>}]},
+                                   %             true,<<"vlad@onnet.su">>,<<"ОнНет"/utf8>>,
+                                   %             <<"Телефония"/utf8>>,<<"78123634546">>]}
+                                                  {Phone_Old,[Param_Old,_,_,_,_,Mobile_Old]} ->
+                                                        case Phone_Old =/= X_Phone
+                                                          orelse cnd_utils:get_value(<<"transport">>,Param_Old) =/= X_Transport
+                                                          orelse cnd_utils:get_value(<<"show_notice">>,Param_Old) =/= X_Show
+                                                          orelse cnd_utils:get_value(<<"c2call_reverse">>,Param_Old) =/= X_C2call_reverse
+                                                          orelse Mobile_Old =/= X_Mobile
+                                                          of
+                                                            true ->
+                                                                case Enabled of
+                                                                    1 when Mobile_Old =/= X_Mobile
+                                                                        orelse Phone_Old =/= X_Phone ->
+                                                                            crmflow:user_update_phone(Domain,X_Id,X_Phone,X_Mobile);
+                                                                    _ -> do_nothing
+                                                                end,
+                                                                case os:getenv("KAZOO_NODE") of
+                                                                    'false' ->
+                                                                        X_Req = "manager_phone = \"" ++ z_convert:to_list(X_Phone)
+                                                                            ++ "\", parameters = \'"  ++ z_convert:to_list(jiffy:encode(X_Param))
+                                                    %          ++ "\', username = \""  ++ z_convert:to_list(X_Username)
+                                                    %          ++ "\', passwd = \""  ++ z_convert:to_list(X_Passwd)
+                                                                            ++ "\', mobile = \""  ++ z_convert:to_list(X_Mobile)
+                                                                            ++ "\"",
+                                                                        sql:sql(update,<<"managers">>,X_Req, "domain = \"" ++ z_convert:to_list(Domain)
+                                                                                ++ "\" and manager_id ="
+                                                                                ++ z_convert:to_list(X_Id));
+                                                                    _ ->
+                                                                        zconductor_util:update_manager_kv(Domain, X_Id, <<"manager_phone">>, X_Phone),
+                                                                        zconductor_util:update_manager_kv(Domain, X_Id, <<"parameters">>, X_Param),
+                                                                %      zconductor_util:update_manager_kv(Domain, X_Id, <<"username">>, X_Username),
+                                                                %      zconductor_util:update_manager_kv(Domain, X_Id, <<"passwd">>, X_Passwd),
+                                                                        zconductor_util:update_manager_kv(Domain, X_Id, <<"mobile">>, X_Mobile)
+                                                                end,
+                                                                Props_Manager = [{#drivers.ip_internal_number, X_Phone}
+                                                                                ,{#drivers.phone_mobile, X_Mobile}
+                                                                                ,{#drivers.parameters, X_Param}
+                                                                %              ,{#drivers.username, X_Username}
+                                                                %              ,{#drivers.passwd, X_Passwd}
+                                                                                ],
+                                                                ets:update_element(z_convert:to_atom(Domain), X_Id, Props_Manager);
+                                                            _ -> ok
+                                                        end;
+                                                  {<<"-1">>,<<"no_user">>} -> ok
+                                              end
                                       end, Managers),
                             get_json(Acc_Id);
                         false -> get_json(Acc_Id)
