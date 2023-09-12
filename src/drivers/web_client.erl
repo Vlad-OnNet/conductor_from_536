@@ -1139,18 +1139,19 @@ change_data_json(Acc_Id,Data_QS,Access_Token) ->
                                              {<<"parameters">>,Parameters}]}
                                           }]},
                             case ets:info(z_convert:to_atom(Domain)) of
-                                undefined when Enabled == 1 ->
+                                undefined when Enabled == 1 andalso Client_Js_Old =/= Client_Js ->
                                     (z_convert:to_atom(Driver)):(z_convert:to_atom(<<Driver/binary, "_enable">>))(Domain);
-                                _ when Enabled == 1 ->
+                                _ when Enabled == 1 andalso Client_Js_Old =/= Client_Js ->
                                     lager:info("New_Client_Js: ~p",[Client_Js]),
                                     Props = [{#drivers.file, jiffy:encode(Client_Js)}],
                                     ets:update_element(z_convert:to_atom(Domain), <<"file">>, Props),
                                     (z_convert:to_atom(Driver)):(z_convert:to_atom(<<Driver/binary, "_sync_update">>))(Domain);
-                                _ when Enabled == 0 -> do_nothing
+                                _ when Enabled == 0 -> do_nothing;
+                                _ -> do_nothing
                             end,
                             lists:map(fun(X) ->
                                               {X_Id,Param} = X,
-                                              lager:info("Change Data: ~p",[Param]),
+                                              lager:info("Change Data Managers: ~p",[Param]),
                                               X_Phone = cnd_utils:get_value(<<"phone">>,Param),
                                               X_Mobile = cnd_utils:get_value(<<"mobile">>,Param),
                                               X_Transport = cnd_utils:get_value(<<"transport">>,Param),
@@ -1216,7 +1217,12 @@ change_data_json(Acc_Id,Data_QS,Access_Token) ->
                                                                 %              ,{#drivers.passwd, X_Passwd}
                                                                                 ],
                                                                 ets:update_element(z_convert:to_atom(Domain), X_Id, Props_Manager);
-                                                            _ -> ok
+                                                            _ -> lager:info("Phone: ~p ~p, Transport: ~p ~p, Show_notice: ~p ~p, C2call_reverse: ~p ~p, Mobile: ~p ~p",[Phone_Old, X_Phone,
+                                                          cnd_utils:get_value(<<"transport">>,Param_Old), X_Transport,
+                                                          cnd_utils:get_value(<<"show_notice">>,Param_Old), X_Show,
+                                                          cnd_utils:get_value(<<"c2call_reverse">>,Param_Old), X_C2call_reverse,
+                                                          Mobile_Old, X_Mobile]),
+                                                                ok
                                                         end;
                                                   {<<"-1">>,<<"no_user">>} -> ok
                                               end

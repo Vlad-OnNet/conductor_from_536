@@ -1165,7 +1165,7 @@ zconductor. ", [Domain,LinkedId,From,To,With,With_Name1,With_Name,Direction,Firs
                                                                     _ when Acc < 10 -> ws_server_handler:send_to_ws_ringing(Domain,Internal,Direction,To,From,With,Text);
                                                                     _ -> no_send
                                                                 end,
-                                                                CrmCreate="0",
+                                                                CrmCreate=0,
                                                                 [Status,Answer] = send_to_driver(Domain,'ringing',[Internal,
                                                                                                                    External,
                                                                                                                    CrmCreate,
