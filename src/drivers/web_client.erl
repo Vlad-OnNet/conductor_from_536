@@ -890,7 +890,7 @@ change_data_json(Acc_Id,Data_QS,Access_Token) ->
     Domain = cnd_utils:get_value([<<"domain">>],Data_QS),
     Driver = cnd_utils:get_value([<<"driver">>],Data_QS),
     Auth_Token = cnd_utils:get_value([<<"auth_token">>],Data_QS),
-    Acc_Id_Data = cnd_utils:get_value([<<"ACC_ID">>],Data_QS),
+  %  Acc_Id_Data = cnd_utils:get_value([<<"ACC_ID">>],Data_QS), % Непонятно зачем это нужно, т.к. Acc_Id_Data == Acc_Id
     lager:info("Change data Json: ~p ~p ~p ~p ~p",[Acc_Id,Data_QS,Access_Token,Driver,Auth_Token]),
     case Domain =/= <<>> 
         andalso Driver =/= <<"other">> 
@@ -899,7 +899,8 @@ change_data_json(Acc_Id,Data_QS,Access_Token) ->
     of
         true ->
             install_json(Domain, Driver, Acc_Id, Auth_Token),
-            case Acc_Id_Data of
+        %    case Acc_Id_Data of
+            case Acc_Id of
                 <<>> ->
                     get_json(Acc_Id);
                 _ ->
