@@ -366,7 +366,7 @@ zconductor. ",[Domain,Old_Id,Id_Type, Object]);
             end,
             ets:update_element(calls, UniqueId, Props_Calls0),
             case Object of
-                _ when Object == <<>> orelse Object =/= Old_Id -> 
+                _ when Object == <<>> -> % orelse Object =/= Old_Id -> % Непонятно, почему изначально было сделано orelse!!!
                     [Status1,Answer1,Client1] = case cnd_utils:get_value(<<"create_lead">>,Param) of
                                                     1 -> send_to_driver(Domain,'add_lead',[From,To,Direction,Line_Name,Line_Id,Source,<<>>,<<>>]);
                                                     _ -> [ok,<<>>,<<>>]
