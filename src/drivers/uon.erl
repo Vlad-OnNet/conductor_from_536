@@ -4,6 +4,8 @@
 -include_lib("crm_conductor_nogit.hrl").
 
 -define(APP_ID,"app.5ac4c19980aa05.68605379").
+%-define(UON_CONNECT,?UON_CONNECT).
+-define(UON_CONNECT,"http://127.0.0.1:7080/").
 -define(APP_SECRET_CODE,"YtAmWRHVnqyNoTFBypP88CnFWNZkp1OUTHRt1Q8mU00RCxRcD3").
 
 -export([init/2]).
@@ -76,7 +78,7 @@ zconductor. ",[Domain]);
              ,[]
              ,[['$$']]
              }],
-    Link1 = "https://api.u-on.ru/"
+    Link1 = ?UON_CONNECT
         ++ binary:bin_to_list(Access_Token) ++ "/company-office.json",
     {_,{_,_,Answer1}} = httpc:request(get, {Link1, []}, [{ssl,[{verify,0}]}], []),
     case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
@@ -191,8 +193,9 @@ zconductor. ",[Domain,Get]);
 get_users(Domain,Ids) ->
     Access_Token = get_access_token(Domain),
     Param = cnd_utils:get_client_parameters(Domain),
-    Link = "https://api.u-on.ru/"
+    Link = ?UON_CONNECT
         ++ binary:bin_to_list(Access_Token) ++ "/manager.json",
+    lager:info("Link: ~p",[Link]),
     {_,{_,_,Answer1}} = httpc:request(get, {Link, []}, [{ssl,[{verify,0}]}], []),
     case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
         1 -> lager:info("
@@ -354,7 +357,7 @@ zconductor. ",
                                                                                         ,Office_Name)
                                                end
                                        end;
-                                   [[Token,Expire,M_Phone,Mobile,Username,Passwd,NameM,Last_NameM,EmailM,Office_NameM,Parameters]] ->
+                                   [Token,Expire,M_Phone,Mobile,Username,Passwd,NameM,Last_NameM,EmailM,Office_NameM,Parameters] ->
                                         Name1 = case Name of
                                                     <<>> -> NameM;
                                                     _ -> Name
@@ -520,7 +523,7 @@ zconductor. ",[Domain]);
              ,[]
              ,['$1']
              }],
-    Link = "https://api.u-on.ru/" ++ binary:bin_to_list(Access_Token) ++ "/source.json",
+    Link = ?UON_CONNECT ++ binary:bin_to_list(Access_Token) ++ "/source.json",
     {_,{_,_,Answer1}} = httpc:request(get, {Link, []}, [{ssl,[{verify,0}]}], []),
     case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
         1 -> lager:info("
@@ -604,7 +607,7 @@ zconductor. ",[Domain,Line,Name,ets:select(z_convert:to_atom(Domain),Match)]);
     case ets:select(z_convert:to_atom(Domain),Match) of
         [] when Name =/= <<>> ->
             Access_Token = get_access_token(Domain),
-            Link = "https://api.u-on.ru/" ++ binary:bin_to_list(Access_Token) ++ "/source/create.json",
+            Link = ?UON_CONNECT ++ binary:bin_to_list(Access_Token) ++ "/source/create.json",
             DataBag = {[%{<<"active">>,1},
                         {<<"rs_name">>, Name}
                        ]},
@@ -708,7 +711,7 @@ zconductor. ",[Domain,From,To,Direction,_Line_Name,_Source]);
               end,
     case DataBag =/= 'no_user' andalso DataBag =/= 'no_direction' of
         true -> 
-            Link = "https://api.u-on.ru/" ++ binary:bin_to_list(Access_Token) ++ "/user/create.json",
+            Link = ?UON_CONNECT ++ binary:bin_to_list(Access_Token) ++ "/user/create.json",
             {Req,{_,_,Answer}} = httpc:request(post, {Link, [], "application/json", jiffy:encode(DataBag)},
                                                [{ssl,[{verify,0}]}], []),
             case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
@@ -767,7 +770,7 @@ zconductor. ",[Domain,From,To,Direction,Line_Name,_Line_Id,_Source,Client_Id,Cli
               end,
     case DataBag =/= 'no_user' andalso DataBag =/= 'no_direction' of
         true -> 
-            Link = "https://api.u-on.ru/" ++ binary:bin_to_list(Access_Token) ++ "/lead/create.json",
+            Link = ?UON_CONNECT ++ binary:bin_to_list(Access_Token) ++ "/lead/create.json",
             {_Req,{_,_,Answer}} = httpc:request(post, {Link, [], "application/json",
                                                        jiffy:encode(DataBag)}, [{ssl,[{verify,0}]}], []),
             case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
@@ -782,7 +785,7 @@ zconductor. ",[Domain,Link,DataBag,Answer]);
             Result = cnd_utils:get_value([<<"result">>],jiffy:decode(Answer)),
             case Result of
                 200 ->
-                    Link1 = "https://api.u-on.ru/" ++ binary:bin_to_list(Access_Token) ++ "/lead/search.json",
+                    Link1 = ?UON_CONNECT ++ binary:bin_to_list(Access_Token) ++ "/lead/search.json",
                     {Req1,{_,_,Answer1}} = httpc:request(post, {Link1, [], "application/json",
                                                                 jiffy:encode(DataBag)}, [{ssl,[{verify,0}]}], []),
                     case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
@@ -842,7 +845,7 @@ zconductor. ", [Domain,_Internal,_External,_CrmCreate,_Type,_Line,_Line_Num,_Crm
                         {<<"is_read">>,1},
                         {<<"tourist_id">>,CrmClientId}%,
                        ]},
-            Link = "https://api.u-on.ru/" ++ binary:bin_to_list(Access_Token) ++ "/notification/create.json",
+            Link = ?UON_CONNECT ++ binary:bin_to_list(Access_Token) ++ "/notification/create.json",
             {_Req,{_,_,Answer}} = httpc:request(post, {Link, [], "application/json",
                                                        jiffy:encode(DataBag)}, [{ssl,[{verify,0}]}], []),
             case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
@@ -927,7 +930,7 @@ zconductor. ",[Domain,User_Id,_CrmCallId,CrmClient_Name,Duration,Cause,Cause_Txt
                 {<<"direction">>,Direct},  
                 {<<"record_link">>,Url}  
                ]},
-    Link = "https://api.u-on.ru/" ++ binary:bin_to_list(Access_Token) ++ "/call_history/create.json",
+    Link = ?UON_CONNECT ++ binary:bin_to_list(Access_Token) ++ "/call_history/create.json",
     {Req,{_,_,Answer}} = httpc:request(post, {Link, [], "application/json",
                                               jiffy:encode(DataBag)}, [{ssl,[{verify,0}]}], []),
     case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
@@ -965,7 +968,7 @@ zconductor. ",[Domain,Client_Id1,Type1,Type_Id]);
                <<"DEAL">> -> <<"request">>;
                _ -> <<"user">>
            end,
-                                                %  curl -X POST --data  "client_ids=185461&status_ids=1,2,3,4,5,6,7,8,9" https://api.u-on.ru/wwV8O4U1Dkq8Uv4lLT061637496947/lead/search.json
+    %  curl -X POST --data  "client_ids=185461&status_ids=1,2,3,4,5,6,7,8,9" https://api.u-on.ru/wwV8O4U1Dkq8Uv4lLT061637496947/lead/search.json
     Client_Id = case Client_Id1 of
                     <<>> -> [Client_Id2|_] = get_searchCrmClientId(Domain,Type_Id),
                             Client_Id2;
@@ -973,7 +976,7 @@ zconductor. ",[Domain,Client_Id1,Type1,Type_Id]);
                 end,
     DataBag = case Type of
                   <<"lead">> ->
-                      Link_Lead = "https://api.u-on.ru/" ++ binary:bin_to_list(Access_Token) ++ "/status_lead.json",
+                      Link_Lead = ?UON_CONNECT ++ binary:bin_to_list(Access_Token) ++ "/status_lead.json",
                       {_,{_,_,Answer_Lead}} = httpc:request(get, {Link_Lead, []}, [{ssl,[{verify,0}]}], []),
                       case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
                             1 -> lager:info("
@@ -994,7 +997,7 @@ zconductor. ",[Domain,Type,Link_Lead,Answer_Lead]);
                       {[{ <<"client_ids">>, Client_Id },
                         { <<"status_ids">>, z_convert:to_binary(Statuses) }]};
                   <<"request">> ->
-                      Link_Deal = "https://api.u-on.ru/" ++ binary:bin_to_list(Access_Token) ++ "/status.json",
+                      Link_Deal = ?UON_CONNECT ++ binary:bin_to_list(Access_Token) ++ "/status.json",
                       {_,{_,_,Answer_Deal}} = httpc:request(get, {Link_Deal, []}, [{ssl,[{verify,0}]}], []),
                       case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
                             1 -> lager:info("
@@ -1018,7 +1021,7 @@ zconductor. ",[Domain,Type,Link_Deal,Answer_Deal]);
               end,
     case DataBag of
         <<>> -> Client_Id;
-        _ -> Link = "https://api.u-on.ru/" ++ binary:bin_to_list(Access_Token) ++ "/" ++ z_convert:to_list(Type) ++ "/search.json",
+        _ -> Link = ?UON_CONNECT ++ binary:bin_to_list(Access_Token) ++ "/" ++ z_convert:to_list(Type) ++ "/search.json",
              {Req,{_,_,Answer}} = httpc:request(post, {Link, [], "application/json",
                                                        jiffy:encode(DataBag)}, [{ssl,[{verify,0}]}], []),
              case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
@@ -1061,7 +1064,7 @@ zconductor. ",[Domain,CrmClientId,_Crmclienttype,CrmcreateId,_Crmcreatetype,CrmU
     end,
     Access_Token = get_access_token(Domain),
     DataBag = {[{<<"u_manager_id">>,CrmUser_Id}]},
-    Link = "https://api.u-on.ru/" ++ binary:bin_to_list(Access_Token) ++ "/user/update/"
+    Link = ?UON_CONNECT ++ binary:bin_to_list(Access_Token) ++ "/user/update/"
         ++ z_convert:to_list(CrmClientId) ++ ".json",
     {_,{_,_,Answer}}=httpc:request(post, {Link, [], "application/json", jiffy:encode(DataBag)},
                   [{ssl,[{verify,0}]}], []),
@@ -1078,7 +1081,7 @@ zconductor. ",[Domain,Link,DataBag,Answer]);
     DataBag_Create = {[{<<"source_id">>,LineId}]},
     case LineId of
         <<>> -> ok;
-        _ -> Link1 = "https://api.u-on.ru/" ++ binary:bin_to_list(Access_Token) ++ "/request/update/"
+        _ -> Link1 = ?UON_CONNECT ++ binary:bin_to_list(Access_Token) ++ "/request/update/"
                  ++ z_convert:to_list(CrmcreateId) ++ ".json",
              {_,{_,_,Answer1}}=httpc:request(post, {Link1, [], "application/json", jiffy:encode(DataBag_Create)},
                            [{ssl,[{verify,0}]}], []),
@@ -1121,7 +1124,7 @@ zconductor. ", [Domain,CrmUser_Id,_Own_Type,_Own_Id,_Who_Call,CrmClient,_Client_
                 {<<"tr_id">>,CrmClient},
                 {<<"text">>,Text}
                ]},
-    Link = "https://api.u-on.ru/" ++ binary:bin_to_list(Access_Token) ++ "/reminder/create.json",
+    Link = ?UON_CONNECT ++ binary:bin_to_list(Access_Token) ++ "/reminder/create.json",
     {Req,{_,_,Answer}} = httpc:request(post, {Link, [], "application/json",
                                               jiffy:encode(DataBag)}, [{ssl,[{verify,0}]}], []),
     case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
@@ -1153,7 +1156,7 @@ zconductor_~p: get_searchCrmEntities_phone: Phone: ~p
 zconductor. ",[Domain,Phone]);
         _ -> ok
     end,
-    Link = "https://api.u-on.ru/" ++ z_convert:to_list(Access_Token)
+    Link = ?UON_CONNECT ++ z_convert:to_list(Access_Token)
         ++ "/user/phone/" ++ z_convert:to_list(Phone) ++ ".json",
     {_,{_,_,Answer1}} = httpc:request(get, {Link, []}, [{ssl,[{verify,0}]}], []),
     case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
@@ -1180,7 +1183,7 @@ get_searchCrmEntities_id(Domain,Phone) ->
         1 -> lager:info("~p ~p",[<<"get_searchCrmEntities_id">>,[Phone]]);
         _ -> ok
     end,
-    Link = "https://api.u-on.ru/" ++ z_convert:to_list(Access_Token)
+    Link = ?UON_CONNECT ++ z_convert:to_list(Access_Token)
         ++ "/user/phone/" ++ z_convert:to_list(Phone) ++ ".json",
     {_,{_,_,Answer1}} = httpc:request(get, {Link, []}, [{ssl,[{verify,0}]}], []),
     case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
@@ -1209,7 +1212,7 @@ get_searchCrmClientId(Domain,Phone) ->
         1 -> lager:info("~p ~p",[<<"get_searchCrmClientId">>,[Phone]]);
         _ -> ok
     end,
-    Link = "https://api.u-on.ru/" ++ z_convert:to_list(Access_Token)
+    Link = ?UON_CONNECT ++ z_convert:to_list(Access_Token)
         ++ "/user/phone/" ++ z_convert:to_list(Phone) ++ ".json",
     case httpc:request(get, {Link, []}, [{ssl,[{verify,0}]}], []) of
         {_,{_,_,Answer1}} ->
@@ -1278,7 +1281,7 @@ zconductor:\tId: ~p
 zconductor. ",[Domain,_Type,Id]);
         _ -> ok
     end,
-    Link = "https://api.u-on.ru/" ++ z_convert:to_list(Access_Token)
+    Link = ?UON_CONNECT ++ z_convert:to_list(Access_Token)
         ++ "/user/" ++ z_convert:to_list(Id) ++ ".json",
     {_,{_,_,Answer1}} = httpc:request(get, {Link, []}, [{ssl,[{verify,0}]}], []),
     case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
@@ -1337,7 +1340,7 @@ zconductor. ",[Domain,Phone,Data]);
             DataBag = {[{<<"extended_fields">>,
                          {[{z_convert:to_binary(Field_Id),New_Field}]}
                         }]},
-            Link = "https://api.u-on.ru/" ++ z_convert:to_list(Access_Token)
+            Link = ?UON_CONNECT ++ z_convert:to_list(Access_Token)
                 ++ "/user/update/" ++ z_convert:to_list(Id) ++ ".json"
                 ++ "?extended_fields[" ++ z_convert:to_list(Field_Id) ++ "]=" ++ z_convert:to_list(New_Field),
             {_,{_,_,Answer}}=httpc:request(post, {Link, [], "application/json", jiffy:encode(DataBag)},
@@ -1364,7 +1367,7 @@ zconductor. ",[Domain]);
         _ -> ok
     end,
     Access_Token = get_access_token(Domain),
-    Link = "https://api.u-on.ru/" ++ z_convert:to_list(Access_Token)
+    Link = ?UON_CONNECT ++ z_convert:to_list(Access_Token)
         ++ "/extended_field/1.json",
     {_,{_,_,Answer1}} = httpc:request(get, {Link, []}, [{ssl,[{verify,0}]}], []),
     case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
@@ -1384,7 +1387,7 @@ zconductor. ",[Domain,Link,Answer1]);
                           {<<"name">>,<<"OnNet_Custom">>},
                           {<<"type">>,1}
                          ]},
-              Link2 = "https://api.u-on.ru/" ++ z_convert:to_list(Access_Token)
+              Link2 = ?UON_CONNECT ++ z_convert:to_list(Access_Token)
                   ++ "/extended_field/create.json",
               {_,{_,_,Answer2}}=httpc:request(post, {Link2, [], "application/json", jiffy:encode(DataBag)},
                             [{ssl,[{verify,0}]}], []),
@@ -1415,7 +1418,7 @@ zconductor. ",[Domain]);
                   [] -> <<>>;
                   File -> cnd_utils:get_value([Domain,<<"ws_authtoken">>],File)
               end,
-    Link = "https://api.u-on.ru/" ++ z_convert:to_list(Access_Token)
+    Link = ?UON_CONNECT ++ z_convert:to_list(Access_Token)
         ++ "/webhook/1.json",
     {_,{_,_,Answer1}} = httpc:request(get, {Link, []}, [{ssl,[{verify,0}]}], []),
     case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
@@ -1449,7 +1452,7 @@ zconductor. ",[Domain,Link,Answer1]);
                           {<<"url">>,Real_Url},
                           {<<"method">>,<<"POST">>}
                          ]},
-              Link1 = "https://api.u-on.ru/" ++ binary:bin_to_list(Access_Token) ++ "/webhook/create.json", %Add
+              Link1 = ?UON_CONNECT ++ binary:bin_to_list(Access_Token) ++ "/webhook/create.json", %Add
               {_,{_,_,_Answer_Create}} = httpc:request(post, {Link1, [], "application/json",
                                                               jiffy:encode(DataBag)}, [{ssl,[{verify,0}]}], []);
         [0] -> ok;
@@ -1458,7 +1461,7 @@ zconductor. ",[Domain,Link,Answer1]);
                             {<<"url">>,Real_Url},
                             {<<"method">>,<<"POST">>}
                            ]},
-                Link1 = "https://api.u-on.ru/" ++ binary:bin_to_list(Access_Token) ++ "/webhook/update/" ++ z_convert:to_list(Id) ++ ".json", %Update
+                Link1 = ?UON_CONNECT ++ binary:bin_to_list(Access_Token) ++ "/webhook/update/" ++ z_convert:to_list(Id) ++ ".json", %Update
                 {_,{_,_,_Answer_Update}} = httpc:request(post, {Link1, [], "application/json",
                                                                 jiffy:encode(DataBag)}, [{ssl,[{verify,0}]}], [])
     end.
@@ -1735,8 +1738,6 @@ uon_enable(Domain) ->
             end,
             case ets:select(z_convert:to_atom(Domain),Match) of
                 [] ->
-                    Client_Js = cnd_utils:get_client_js(Domain),
-                    Pbx_server = cnd_utils:get_value([Domain,<<"pbx_server">>],Client_Js),
                     crmflow:servers(Pbx_server,Domain,<<"uon">>),
                     Client_Js_En = cnd_utils:set_value([Domain,<<"enabled">>],<<"1">>,Client_Js),
                     JObj = #drivers{id = <<"file">>
