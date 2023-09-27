@@ -266,10 +266,11 @@ zconductor. ",[Domain, Client]);
             case Status1 of
                 ok -> Asign_New = get_searchCrmEntities_id(Domain,From),
                       Create_Client = cnd_utils:get_value(<<"create_client">>,Param),
-                      [Status2,Client2] = case Asign_New of
-                                              _ when Create_Client == 1 -> send_to_driver(Domain,'add_client',
+                      [Status2,Client2] = case Client1 of
+                                              <<>> when Create_Client == 1 -> send_to_driver(Domain,'add_client',
                                                                                              [From,To,Direction,Line_Name,Source]);
-                                              _ when Create_Client =/= 1 -> [ok,<<>>];
+                                              <<>> when Create_Client =/= 1 -> [ok,<<>>];
+                                              _ when Create_Client =/= 1 -> [ok,Client1];
                                               _ -> [ok,ok]
                                           end,
                       Client_New = case Client2 of
@@ -2047,6 +2048,13 @@ zconductor. ",[Domain,Direction, With]);
                                          _ -> ok
                                      end
                             end;
+                        ok when Driver == <<"uon">> ->
+                            case Newclient of
+                                <<"1">> -> send_to_driver(Domain,'update_client_lead',[Crmclientid,Crmclienttype,Crmcreate,
+                                                                                       Crmcreatetype,CrmUser_Id,With,With_Name]);
+                                _ -> old_client
+                            end,
+                            timer:sleep(5000), ets:delete(calls, UniqueId);
                         ok -> timer:sleep(5000), ets:delete(calls, UniqueId);
                         _ -> case cnd_utils:get_value(<<"debug">>,Param) of
                                  1 -> lager:info("

@@ -1,7 +1,7 @@
 var websocket = null;
 var pingTimeout = null;
 //var onnet_ws_status_local = 1;
-var onnet_server = "conductor";
+var onnet_server = "zconductor";
 var onnet_domain_ws;
 
 onnet_ws_enable = 0;

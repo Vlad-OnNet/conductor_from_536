@@ -785,9 +785,9 @@ zconductor. ",[Domain,Link,DataBag,Answer]);
             Result = cnd_utils:get_value([<<"result">>],jiffy:decode(Answer)),
             case Result of
                 200 ->
-                    Link1 = ?UON_CONNECT ++ binary:bin_to_list(Access_Token) ++ "/lead/search.json",
-                    {Req1,{_,_,Answer1}} = httpc:request(post, {Link1, [], "application/json",
-                                                                jiffy:encode(DataBag)}, [{ssl,[{verify,0}]}], []),
+                    Lead_Id = cnd_utils:get_value([<<"id">>],jiffy:decode(Answer)),
+                    Link1 = ?UON_CONNECT ++ binary:bin_to_list(Access_Token) ++ "/lead/" ++ z_convert:to_list(Lead_Id) ++ ".json",
+                    {Req1,{_,_,Answer1}} = httpc:request(get, {Link1, []}, [{ssl,[{verify,0}]}], []),
                     case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
                         1 -> lager:info("
 zconductor_~p: Answer Lead Search:
@@ -796,14 +796,15 @@ zconductor:\tAnswer1: ~p
 zconductor. ",[Domain,Link1,Answer1]);
                         _ -> ok
                     end,
-                    [Result1|_] = cnd_utils:get_value(<<"leads">>,jiffy:decode(Answer1)),
+                    [Result1|_] = cnd_utils:get_value(<<"lead">>,jiffy:decode(Answer1)),
                     case Req1 of
-                        ok when Result1 =/= undefined -> [ok,cnd_utils:get_value(<<"id">>,Result1),
+                        ok when Result1 =/= undefined andalso Result1 =/= [] -> [ok,cnd_utils:get_value(<<"id">>,Result1),
                                                           cnd_utils:get_value(<<"client_id">>,Result1)];
                         ok when Result1 == undefined -> [error,Answer1,undefined];
                         Status -> [Status,Answer1,error]
                     end;
-                _ -> [error,Answer,error]
+                _ -> lager:info("zconductor_146.onnet.su No Result: ~p, Answer: ~p~n",[Result, jiffy:decode(Answer)]),
+                    [error,Answer,error]
             end;
         false -> ['no_user_no_direction',DataBag,DataBag]
     end.
@@ -1077,13 +1078,21 @@ zconductor:\tAnswer: ~p
 zconductor. ",[Domain,Link,DataBag,Answer]);
         _ -> ok
     end,
-    [_,LineId] = get_line(Domain,[Line,Line_Name]),
-    DataBag_Create = {[{<<"source_id">>,LineId}]},
-    case LineId of
+    [_,LineId,_,_] = get_line(Domain,[Line,Line_Name]),
+    DataBag_Update_Lead =
+        case LineId of
+            <<>> when CrmUser_Id == <<>> -> <<>>;
+            <<>> when CrmUser_Id =/= <<>> -> {[{<<"manager_id">>,CrmUser_Id}]};
+            _ when CrmUser_Id == <<>> -> {[{<<"source_id">>,LineId}]};
+            _ when CrmUser_Id =/= <<>> -> {[{<<"source_id">>,LineId},{<<"manager_id">>,CrmUser_Id}]};
+            _ -> <<>>
+        end,
+    lager:info("zconductor_146.onnet.su TMP DataBag_Update_Lead: ~p ~p ~p",[DataBag_Update_Lead, LineId, CrmUser_Id]),
+    case DataBag_Update_Lead of
         <<>> -> ok;
         _ -> Link1 = ?UON_CONNECT ++ binary:bin_to_list(Access_Token) ++ "/request/update/"
                  ++ z_convert:to_list(CrmcreateId) ++ ".json",
-             {_,{_,_,Answer1}}=httpc:request(post, {Link1, [], "application/json", jiffy:encode(DataBag_Create)},
+             {_,{_,_,Answer1}}=httpc:request(post, {Link1, [], "application/json", jiffy:encode(DataBag_Update_Lead)},
                            [{ssl,[{verify,0}]}], []),
              case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
                 1 -> lager:info("
@@ -1091,7 +1100,7 @@ zconductor_~p: Answer Request Update:
 zconductor:\tLink1: ~p,
 zconductor:\tDataBag_Create: ~p,
 zconductor:\tAnswer1: ~p
-zconductor. ",[Domain,Link1,DataBag_Create,Answer1]);
+zconductor. ",[Domain,Link1,DataBag_Update_Lead,Answer1]);
                 _ -> ok
             end
     end.
