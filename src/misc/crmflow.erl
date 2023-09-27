@@ -1014,6 +1014,13 @@ zconductor. ", [Domain,CrmClientId,CrmClient_Name,CrmClientType,CrmCreateId,CrmC
                     _ -> ["1",From,To,<<"Неизвестный"/utf8>>]
                 end,
             {User1,User_Param1} = cnd_utils:get_user_by_phone(Domain,Internal),
+            lager:info("
+zconductor_~p: Ringing User Search:
+zconductor:\tLinkedId: ~p,
+zconductor:\tInternal: ~p,
+zconductor:\tExternal: ~p,
+zconductor:\tUser1: ~p
+zconductor. ", [Domain,LinkedId,Internal,External,User1]),
             {User,User_Param} = case User1 of
                         <<"-1">> -> Def_Phone = cnd_utils:get_value(<<"def_number">>,Param),
                                     cnd_utils:get_user_by_phone(Domain,Def_Phone);
@@ -1105,140 +1112,151 @@ zconductor. ", [Domain,LinkedId,From,To,With,With_Name1,With_Name,Direction,Firs
                               With/binary, ").<br />"/utf8,
                               "Ответственный: "/utf8,
                               Ent_FulName/binary, ").<br />"/utf8>>;
-                        _ when Driver == <<"bitrix24">> andalso C2Call_EventType == <<"ONEXTERNALCALLSTARTAUTO">> -> <<Direct_Ru/binary,
-                                                                                                                       " <a href='https://"/utf8, Domain/binary, "/crm/contact/details/"/utf8,
-                                                                                                                       (z_convert:to_binary(CrmClientId))/binary, "'>"/utf8,
-                                                                                                                       CrmClient_Name/binary, "("/utf8,
-                                                                                                                       To/binary, ")</a><br />"/utf8>>;
-                        _ when Driver == <<"bitrix24">> andalso C2Call_EventType == <<"ONEXTERNALCALLBACKSTART">> -> <<Direct_Ru/binary,
-                                                                                                                       " <a href='https://"/utf8, Domain/binary, "/crm/contact/details/"/utf8,
-                                                                                                                       (z_convert:to_binary(CrmClientId))/binary, "'>"/utf8,
-                                                                                                                       CrmClient_Name/binary, "("/utf8,
-                                                                                                                       To/binary, ")</a><br />"/utf8>>;
-                        _ when Driver == <<"bitrix24">> andalso C2Call_EventType =/= <<"ONEXTERNALCALLBACKSTART">> -> <<Direct_Ru/binary,
-                                                                                                                        " звонок <a href='https://"/utf8, Domain/binary, "/crm/contact/details/"/utf8,
-                                                                                                                        (z_convert:to_binary(CrmClientId))/binary, "'>"/utf8,
-                                                                                                                        CrmClient_Name/binary, "("/utf8,
-                                                                                                                        To/binary, ")</a><br />"/utf8>>;
-                        _ when Driver == <<"bitrix24">> -> <<Direct_Ru/binary,
-                                                             " звонок <a href='https://"/utf8, Domain/binary, "/crm/contact/details/"/utf8,
-                                                             (z_convert:to_binary(CrmClientId))/binary, "'>"/utf8,
-                                                             CrmClient_Name/binary, "("/utf8,
-                                                             To/binary, ")</a><br />"/utf8>>;
+                        _ when Driver == <<"bitrix24">> andalso C2Call_EventType == <<"ONEXTERNALCALLSTARTAUTO">> ->
+                            <<Direct_Ru/binary,
+                                " <a href='https://"/utf8, Domain/binary, "/crm/contact/details/"/utf8,
+                                (z_convert:to_binary(CrmClientId))/binary, "'>"/utf8,
+                                CrmClient_Name/binary, "("/utf8,
+                                To/binary, ")</a><br />"/utf8>>;
+                        _ when Driver == <<"bitrix24">> andalso C2Call_EventType == <<"ONEXTERNALCALLBACKSTART">> ->
+                            <<Direct_Ru/binary,
+                                " <a href='https://"/utf8, Domain/binary, "/crm/contact/details/"/utf8,
+                                (z_convert:to_binary(CrmClientId))/binary, "'>"/utf8,
+                                CrmClient_Name/binary, "("/utf8,
+                                To/binary, ")</a><br />"/utf8>>;
+                        _ when Driver == <<"bitrix24">> andalso C2Call_EventType =/= <<"ONEXTERNALCALLBACKSTART">> ->
+                            <<Direct_Ru/binary,
+                                " звонок <a href='https://"/utf8, Domain/binary, "/crm/contact/details/"/utf8,
+                                (z_convert:to_binary(CrmClientId))/binary, "'>"/utf8,
+                                CrmClient_Name/binary, "("/utf8,
+                                To/binary, ")</a><br />"/utf8>>;
+                        _ when Driver == <<"bitrix24">> ->
+                            <<Direct_Ru/binary,
+                                " звонок <a href='https://"/utf8, Domain/binary, "/crm/contact/details/"/utf8,
+                                (z_convert:to_binary(CrmClientId))/binary, "'>"/utf8,
+                                CrmClient_Name/binary, "("/utf8,
+                                To/binary, ")</a><br />"/utf8>>;
                         _ -> <<>>
                     end,
             Text2 = case CrmCreateId of
-                        <<>> when Driver == <<"uon">> -> <<"<a href='https://"/utf8, Domain/binary, "/request_add.php?active=0&client_id="/utf8,
-                                                           (z_convert:to_binary(CrmClientId))/binary, "'>Создать Обращение</a>"/utf8
-                                                %, "<br />
-                                                %<a href='https://"/utf8, Domain/binary, "/request_add.php?active=1&client_id="/utf8,
-                                                %(z_convert:to_binary(CrmClientId))/binary, "'>Создать Заявку</a>"/utf8
-                                                         >>;
-                        _ when Driver == <<"uon">> -> <<"<a href='https://"/utf8, Domain/binary, "/request_edit_lead.php?r_id="/utf8,
-                                                        (z_convert:to_binary(CrmCreateId))/binary, "'>"/utf8,
-                                                        (z_convert:to_binary(CrmCreateType))/binary, "</a><br />
-                                     <a href='https://"/utf8, Domain/binary, "/request_add.php'>Создать Заявку</a>"/utf8>>;
-                                                % /crm/lead/details/0/?contact_id=22
+                        <<>> when Driver == <<"uon">> ->
+                            <<"<a href='https://"/utf8, Domain/binary, "/request_add.php?active=0&client_id="/utf8,
+                                (z_convert:to_binary(CrmClientId))/binary, "'>Создать Обращение</a>"/utf8
+                                %, "<br />
+                                %<a href='https://"/utf8, Domain/binary, "/request_add.php?active=1&client_id="/utf8,
+                                %(z_convert:to_binary(CrmClientId))/binary, "'>Создать Заявку</a>"/utf8
+                            >>;
+                        _ when Driver == <<"uon">> ->
+                            <<"<a href='https://"/utf8, Domain/binary, "/request_edit_lead.php?r_id="/utf8,
+                                (z_convert:to_binary(CrmCreateId))/binary, "'>"/utf8,
+                                (z_convert:to_binary(CrmCreateType))/binary, "</a><br />
+                                <a href='https://"/utf8, Domain/binary, "/request_add.php'>Создать Заявку</a>"/utf8>>;
+                            % /crm/lead/details/0/?contact_id=22
                         <<>> when Driver == <<"bitrix24">> -> 
-                                                              [TypeDo,TypeDo_Name] = case bitrix24:get_crm_mode(Domain) of
-                                                                                         1 -> [<<"lead">>,<<"Лид"/utf8>>];
-                                                                                         2 -> [<<"deal">>,<<"Сделку"/utf8>>];
-                                                                                         _ -> [<<"lead">>,<<"Лид"/utf8>>]
-                                                                                     end,
-                                                              <<"<a href='https://"/utf8, Domain/binary, "/crm/", TypeDo/binary, "/details/0/?contact_id="/utf8,
-                                                                (z_convert:to_binary(CrmClientId))/binary, "'>Создать "/utf8, TypeDo_Name/binary, "</a>">>;
-                        _ when Driver == <<"bitrix24">> -> <<"<a href='https://"/utf8, Domain/binary, "/crm/",
-                                                                                             (z_convert:to_binary(CrmCreateType))/binary, "/details/"/utf8,
-                                                                                             (z_convert:to_binary(CrmCreateId))/binary, "'>"/utf8,
-                                                                                             (z_convert:to_binary(CrmCreateType))/binary, "</a>">>;
-                                                        _ -> <<>>
-                                                      end,
-                                                        Text = <<Text1/binary, Text2/binary>>,
-                                                        Create_Client = cnd_utils:get_value(<<"create_client">>,cnd_utils:get_client_parameters(Domain)),
-                                                        case CrmClientId of
-                                                            <<>> when Acc < 5 andalso Create_Client == 1 -> timer:sleep(400),
-                                                                                                            ringing(Domain,UniqueId,Acc + 1);
-                        <<>> when Acc >= 10 andalso Acc < 15  andalso Create_Client == 1 -> timer:sleep(400),
-                                                                                                                                ringing(Domain,UniqueId,Acc + 1);
-                        _ when Direction =/= <<"Internal">> andalso User =/= <<"-1">> ->
-                                                                case Driver of %%Исправить, поменять тексты на правильные для драйверов!!!
-                                                                    <<"uon">> when Acc < 10 -> ws_server_handler:send_to_ws_ringing(Domain,Internal,Direction,To,From,With,Text);
-                                                                    _ when Acc < 10 -> ws_server_handler:send_to_ws_ringing(Domain,Internal,Direction,To,From,With,Text);
-                                                                    _ -> no_send
-                                                                end,
-                                                                CrmCreate=0,
-                                                                [Status,Answer] = send_to_driver(Domain,'ringing',[Internal,
-                                                                                                                   External,
-                                                                                                                   CrmCreate,
-                                                                                                                   Type,
-                                                                                                                   With_Name,
-                                                                                                                   With,
-                                                                                                                   CrmClient,
-                                                                                                                   CrmClient_Type,
-                                                                                                                   CrmClientId,
-                                                                                                                   CrmCreateId,
-                                                                                                                   Show,
-                                                                                                                   User,
-                                                                                                                   Text]),
-                                                                Answer_Call_Id = case cnd_utils:get_value(<<"CALL_ID">>,Answer) of
-                                                                                    undefined -> <<>>;
-                                                                                    ACI -> ACI
-                                                                                end,
-                                                                WhoRing_New = case WhoRing of
-                                                                    <<>> -> [{Internal,Answer_Call_Id}];
-                                                                    [] -> [{Internal,Answer_Call_Id}];
-                                                                    WR when is_list(WR) -> case lists:keymember(Internal,1,WR) of
-                                                                                                true -> WR;
-                                                                                                false -> lists:append(WR,[{Internal,Answer_Call_Id}])
-                                                                                            end;
-                                                                    _ -> [{Internal,Answer_Call_Id}]
-                                                                end,
-                                                                case Status of
-                                                                    ok -> Props_Calls1 = [{#calls.crmcallid, cnd_utils:get_value(<<"CALL_ID">>,Answer)},
+                            [TypeDo,TypeDo_Name] =
+                                case bitrix24:get_crm_mode(Domain) of
+                                    1 -> [<<"lead">>,<<"Лид"/utf8>>];
+                                    2 -> [<<"deal">>,<<"Сделку"/utf8>>];
+                                    _ -> [<<"lead">>,<<"Лид"/utf8>>]
+                                end,
+                                <<"<a href='https://"/utf8, Domain/binary, "/crm/", TypeDo/binary, "/details/0/?contact_id="/utf8,
+                                    (z_convert:to_binary(CrmClientId))/binary, "'>Создать "/utf8, TypeDo_Name/binary, "</a>">>;
+                        _ when Driver == <<"bitrix24">> ->
+                            <<"<a href='https://"/utf8, Domain/binary, "/crm/",
+                                (z_convert:to_binary(CrmCreateType))/binary, "/details/"/utf8,
+                                (z_convert:to_binary(CrmCreateId))/binary, "'>"/utf8,
+                                (z_convert:to_binary(CrmCreateType))/binary, "</a>">>;
+                        _ -> <<>>
+                    end,
+                Text = <<Text1/binary, Text2/binary>>,
+                Create_Client = cnd_utils:get_value(<<"create_client">>,cnd_utils:get_client_parameters(Domain)),
+                case CrmClientId of
+                    <<>> when Acc < 5 andalso Create_Client == 1 -> timer:sleep(400),
+                        ringing(Domain,UniqueId,Acc + 1);
+                    <<>> when Acc >= 10 andalso Acc < 15  andalso Create_Client == 1 -> timer:sleep(400),
+                        ringing(Domain,UniqueId,Acc + 1);
+                    _ when Direction =/= <<"Internal">> andalso User =/= <<"-1">> ->
+                        case Driver of %%Исправить, поменять тексты на правильные для драйверов!!!
+                            <<"uon">> when Acc < 10 -> ws_server_handler:send_to_ws_ringing(Domain,Internal,Direction,To,From,With,Text);
+                            _ when Acc < 10 -> ws_server_handler:send_to_ws_ringing(Domain,Internal,Direction,To,From,With,Text);
+                            _ -> no_send
+                        end,
+                        CrmCreate=0,
+                        [Status,Answer] = send_to_driver(Domain,'ringing',[Internal,
+                                                                           External,
+                                                                           CrmCreate,
+                                                                           Type,
+                                                                           With_Name,
+                                                                           With,
+                                                                           CrmClient,
+                                                                           CrmClient_Type,
+                                                                           CrmClientId,
+                                                                           CrmCreateId,
+                                                                           Show,
+                                                                           User,
+                                                                           Text]),
+                        Answer_Call_Id = 
+                            case cnd_utils:get_value(<<"CALL_ID">>,Answer) of
+                                undefined -> <<>>;
+                                ACI -> ACI
+                            end,
+                            WhoRing_New =
+                                case WhoRing of
+                                    <<>> -> [{Internal,Answer_Call_Id}];
+                                    [] -> [{Internal,Answer_Call_Id}];
+                                    WR when is_list(WR) ->
+                                        case lists:keymember(Internal,1,WR) of
+                                            true -> WR;
+                                            false -> lists:append(WR,[{Internal,Answer_Call_Id}])
+                                        end;
+                                    _ -> [{Internal,Answer_Call_Id}]
+                                end,
+                                case Status of
+                                    ok -> Props_Calls1 = [{#calls.crmcallid, cnd_utils:get_value(<<"CALL_ID">>,Answer)},
                                                 %{#calls.crmcreate, CrmCreateId)},
                                                 %  {#calls.crmcreatetype, cnd_utils:get_value(<<"CRM_ENTITY_TYPE">>,Answer)},
-                                                                                          {#calls.with_name,With_Name},
-                                                                                          {#calls.who_ring,WhoRing_New},
-                                                                                          {#calls.crmuser_id, User}],
-                                                                          case cnd_utils:get_value(<<"debug">>,Param) of
-                                                                              1 -> lager:info("
+                                                          {#calls.with_name,With_Name},
+                                                          {#calls.who_ring,WhoRing_New},
+                                                          {#calls.crmuser_id, User}],
+                                          case cnd_utils:get_value(<<"debug">>,Param) of
+                                              1 -> lager:info("
 zconductor_~p: Ringing Ok Answer:
 zconductor:\tProps_Calls1: ~p,
 zconductor:\tWith_Name: ~p
 zconductor. ",[Domain,Props_Calls1,With_Name]);
-                                                                              _ -> ok
-                                                                          end,
-                                                                          ets:update_element(calls, UniqueId, Props_Calls1),
-                                                                          Props_CallsL = [{#calls.with_name,With_Name},{#calls.who_ring,WhoRing_New}],
-                                                                          ets:update_element(calls, LinkedId, Props_CallsL);
-                                                                    _ -> case cnd_utils:get_value(<<"debug">>,Param) of
-                                                                             1 -> lager:info("
+                                              _ -> ok
+                                          end,
+                                          ets:update_element(calls, UniqueId, Props_Calls1),
+                                          Props_CallsL = [{#calls.with_name,With_Name},{#calls.who_ring,WhoRing_New}],
+                                          ets:update_element(calls, LinkedId, Props_CallsL);
+                                    _ -> case cnd_utils:get_value(<<"debug">>,Param) of
+                                            1 -> lager:info("
 zconductor_~p: Ringing Error:
 zconductor:\tStatus: ~p,
 zconductor:\tAnswer: ~p,
 zconductor:\tUser: ~p
 zconductor. ",[Domain,Status,Answer,User]);
-                                                                             _ -> ok
-                                                                         end,
-                                                                         Props_Calls1 = [{#calls.with_name,With_Name},{#calls.who_ring,WhoRing_New}],
-                                                                         ets:update_element(calls, LinkedId, Props_Calls1)
-                                                                end;
-                        _ when Direction =/= <<"Internal">> andalso User == <<"-1">> ->
-                                                                Props_Calls1 = [{#calls.with_name,With_Name}],
-                                                                ets:update_element(calls, UniqueId, Props_Calls1);
-                                                            _ -> <<"Internal">>
-                                                        end;
-                        _ -> case cnd_utils:get_value(<<"debug">>,Param) of
-                                                                 1 -> lager:info("
+                                            _ -> ok
+                                        end,
+                                        Props_Calls1 = [{#calls.with_name,With_Name},{#calls.who_ring,WhoRing_New}],
+                                        ets:update_element(calls, LinkedId, Props_Calls1)
+                                end;
+                    _ when Direction =/= <<"Internal">> andalso User == <<"-1">> ->
+                        Props_Calls1 = [{#calls.with_name,With_Name}],
+                        ets:update_element(calls, UniqueId, Props_Calls1);
+                    _ -> <<"Internal">>
+                end;
+        _ -> case cnd_utils:get_value(<<"debug">>,Param) of
+                1 -> lager:info("
 zconductor_~p: Ringing ETS error:
 zconductor:\tUniqueId: ~p,
 zconductor:\tAcc: ~p
 zconductor:\tCalls: from,to,with_name,direction,linkedid,first_run:
 zconductor:\t~p
 zconductor. ",[Domain,UniqueId,Acc,ets:select(calls,MatchSpec_calls_U)]);
-                                                                 _ -> ok
-                end
-        end.
+                _ -> ok
+            end
+    end.
 
 -spec c2call_answer(any(), any()) -> any().
 c2call_answer(Domain,UniqueId) ->
