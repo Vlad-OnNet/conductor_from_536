@@ -530,7 +530,7 @@ zconductor. ",[Domain]);
 zconductor_~p: Answer Source Get:
 zconductor:\tLink: ~p,
 zconductor:\tAnswer1: ~p
-zconductor. ",[Link,Answer1]);
+zconductor. ",[Domain, Link,Answer1]);
         _ -> ok
     end,
     Answer = cnd_utils:get_value([<<"items">>],jiffy:decode(Answer1)),
