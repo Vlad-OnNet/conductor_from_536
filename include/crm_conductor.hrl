@@ -32,6 +32,36 @@
 -define(SUPER_NAME_ARGS_TYPE(N, I, Args, Type), {N, {I, 'start_link', Args}, Type, 'infinity', 'supervisor', [I]}).
 -define(SUPER_NAME_TYPE(N, I, Type), {N, {I, 'start_link', []}, Type, 'infinity', 'supervisor', [I]}).
 
+-define(MK_USER,
+    {[{<<"call_forward">>,
+       {[{<<"substitute">>,false}
+        ,{<<"enabled">>,false}
+        ,{<<"require_keypress">>,false}
+        ,{<<"keep_caller_id">>,false}
+        ,{<<"direct_calls_only">>,false}]}}
+     ,{<<"enabled">>, 'true'}
+     ,{<<"priv_level">>,<<"user">>}
+     ,{<<"vm_to_email_enabled">>,true}
+     ,{<<"fax_to_email_enabled">>,true}
+     ,{<<"verified">>,false}
+     ,{<<"timezone">>,<<"UTC">>}
+     ,{<<"record_call">>,false}
+     ,{<<"pvt_type">>, kzd_user:type()}
+     ]}).
+
+-define(DEFAULT_CALLFLOW,
+    {[{<<"flow">>,
+       {[{<<"children">>,{[]}},
+         {<<"data">>,{[]}},
+         {<<"module">>,<<"offnet">>}]}},
+      {<<"numbers">>,[<<"no_match">>]},
+      {<<"patterns">>,[]},
+      {<<"pvt_type">>,<<"callflow">>}
+    ]}).
+
+-define(ZZ_APP_NAME, <<"zconductor">>).
+-define(ONBILL_DB(ResellerId), <<(?ZZ_APP_NAME)/binary, "-", ResellerId/binary>>).
+
 -endif.
 
 -define(CRM_CONDUCTOR_MYSQL_POOL, 'crm_conductor_mysql_pool').

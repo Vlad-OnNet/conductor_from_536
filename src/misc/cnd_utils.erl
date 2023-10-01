@@ -33,6 +33,8 @@
         ,get_user_by_phone/2
         ,get_user_by_id/2
         ,get_user_by_username/2
+        ,create_account/3
+ %       ,create_user/2
         ]).
 
 -include_lib("crm_conductor.hrl").
@@ -883,3 +885,101 @@ get_user_by_username(Domain,Username) ->
                               {<<"expire">>,Expire}]}};
         _ -> {<<"-1">>,<<"no_user">>}
     end.
+
+-spec create_account(cb_context:context(), kz_json:object(), kz_term:ne_binary()) -> cb_context:context().
+create_account(Ctx, JObj, ResellerId) ->
+    lager:info("Create_Account: ResellerId: ~p~nContext: ~p~nJobj: ~p~n",[ResellerId, Ctx, JObj]),
+    lists:map(fun(X) ->
+        lager:info("~p", [X])
+    end, tuple_to_list(Ctx)),
+    Tree = crossbar_util:get_tree(ResellerId) ++ [ResellerId],
+    Props = [{<<"pvt_type">>, kzd_accounts:type()}
+            ,{<<"pvt_tree">>, Tree}
+            ],
+    Ctx1 = cb_context:set_account_id(Ctx, ResellerId),
+    Ctx2 = cb_context:set_doc(Ctx1, kz_json:set_values(Props, JObj)),
+    Ctx3 = cb_accounts:put(Ctx2),
+    case cb_context:resp_status(Ctx3) of
+        'success' ->
+            CreatedAccountId = kz_doc:id(cb_context:resp_data(Ctx3)),
+            kz_util:spawn(fun create_user/2, [JObj, CreatedAccountId]),
+            kz_util:spawn(fun create_default_callflow/1, [Ctx3]),
+            kz_util:spawn(fun collect_onbill_data/1, [Ctx3]),
+            Ctx3;
+        E ->
+            lager:info("Create account failed with reason: ~p",[E]),
+            Ctx3
+    end.
+
+-spec create_user(kz_json:object(), kz_term:ne_binary()) -> cb_context:context().
+create_user(JObj, AccountId) ->
+    lager:info("Create_User: AccountId: ~p, Jobj: ~p~n",[AccountId, JObj]),
+    %{[{<<"call_restriction">>,{[]}},{<<"notifications">>,{[{<<"voicemail_to_email">>,{[]}},{<<"fax_to_email">>,{[]}},{<<"deregister">>,{[]}}]}},{<<"provision">>,{[]}},{<<"apps">>,[]},{<<"language">>,<<"ru-ru">>},{<<"timezone">>,<<"Europe/Moscow">>},{<<"available_apps">>,[<<"voip">>,<<"pbxs">>]},{<<"is_trial_account">>,false},{<<"realm">>,<<"testtest.sip.onnet.su">>},{<<"companyname">>,<<"Co">>},{<<"contact">>,{[{<<"signup">>,{[{<<"client_ip">>,<<"94.125.7.250">>},{<<"last_name">>,<<"test">>},{<<"first_name">>,<<"test">>},{<<"password">>,<<kasdhaduyufafyhiuayfiuayfiayfia322"">>},{<<"number">>,<<"12345">>},{<<"email">>,<<"test@test.ru">>}]}},{<<"billing">>,{[{<<"number">>,<<"12345">>},{<<"email">>,<<"test@test.ru">>}]}}]}},{<<"username">>,<<"test@test.ru">>},{<<"name">>,<<"test test">>},{<<"enabled">>,true},{<<"music_on_hold">>,{[]}},{<<"preflow">>,{[]}},{<<"ringtones">>,{[]}},{<<"pvt_type">>,<<"account">>},{<<"pvt_vsn">>,<<"1">>},{<<"pvt_api_key">>,<<"67698dbcc2d21945e5552dbeb7f4a769d22695d9df9674560941ecd325b2f7a9">>},{<<"pvt_tree">>,[<<"d2047d303c22e5399c796a93848dcd9f">>]},{<<"pvt_cpaas_token">>,<<"0fe178608110c0f6388459c52060d6c96358d62bcff0477970e3bcf6a1db5b18">>},{<<"pvt_enabled">>,true},{<<"pvt_alphanum_name">>,<<"testtest">>}]}
+    timer:sleep(7000),
+    lager:debug("we are about to create user for: ~p",[AccountId]),
+    Email = kz_term:to_lower_binary(
+       kz_json:get_first_defined([[<<"contact">>,<<"signup">>,<<"email">>]
+                                  ,<<"email">>
+                                  ]
+                                  ,JObj
+                                 )
+    ),
+    Firstname =
+       kz_json:get_first_defined([[<<"contact">>,<<"signup">>,<<"first_name">>]
+                                  ,<<"first_name">>
+                                  ]
+                                  ,JObj
+    ),
+    Surname =
+       kz_json:get_first_defined([[<<"contact">>,<<"signup">>,<<"last_name">>]
+                                  ,<<"last_name">>
+                                  ]
+                                  ,JObj
+    ),
+    Phonenumber =
+       kz_json:get_first_defined([[<<"contact">>,<<"signup">>,<<"number">>],<<"number">>], JObj),
+%    UserPassword = kz_binary:rand_hex(10),
+%    UserPassword = crypto:hash(md5, cnd_utils:get_value([<<"contact">>,<<"signup">>,<<"password">>],JObj)),
+    UserPassword = cnd_utils:get_value([<<"contact">>,<<"signup">>,<<"password">>],JObj),
+    Props = props:filter_empty([
+        {[<<"username">>], Email}
+        ,{[<<"first_name">>], Firstname}
+        ,{[<<"last_name">>], Surname}
+        ,{[<<"email">>], Email}
+        ,{[<<"contact_phonenumber">>], Phonenumber}
+        ,{[<<"password">>], UserPassword}
+        ,{[<<"priv_level">>], <<"admin">>}
+        ]),
+    Ctx0 = cb_context:set_account_id(cb_context:new(), AccountId),
+    Ctx1 = cb_context:set_account_db(Ctx0, kz_util:format_account_db(AccountId)),
+    Ctx2 = cb_context:set_doc(Ctx1, kz_json:set_values(Props, ?MK_USER)),
+    Ctx3 = cb_context:set_req_data(Ctx2, kz_json:set_values(Props, ?MK_USER)),
+    cb_users_v2:create_user(cb_context:set_resp_status(cb_context:set_accepting_charges(Ctx3),'success')).
+
+-spec create_default_callflow(cb_context:context()) -> cb_context:context().
+create_default_callflow(Context) ->
+    timer:sleep(9000),
+    lager:debug("we are about to create default callflow"),
+    crossbar_doc:save(cb_context:set_doc(Context, ?DEFAULT_CALLFLOW)).
+
+-spec collect_onbill_data(cb_context:context()) -> cb_context:context().
+collect_onbill_data(Context) ->
+    timer:sleep(5000),
+    ReqData = cb_context:req_data(Context),
+    lager:debug("We are about to create onbill doc. ReqData: ~p",[ReqData]),
+    AccountId = kz_doc:id(cb_context:doc(Context)),
+    ResellerId = zz_util:find_reseller_id(AccountId),
+    zz_util:check_db(?ONBILL_DB(ResellerId)),
+    Props = props:filter_empty([{<<"account_name">>, kz_json:get_value(<<"companyname">>, ReqData)}
+                               ]),
+    lager:info("We are about to create onbill doc. Props: ~p",[Props]),
+    OnbillDoc = kz_json:from_list(Props),
+    lager:debug("We are about to create onbill doc. OnbillDoc: ~p",[OnbillDoc]),
+    crossbar_doc:save(cb_context:set_doc(Context
+                                        ,kz_doc:set_id(OnbillDoc, <<"onbill">>)
+                                        )
+                     ),
+    crossbar_doc:save(cb_context:set_doc(cb_context:set_account_db(Context, ?ONBILL_DB(ResellerId))
+                                        ,kz_doc:set_id(OnbillDoc, AccountId)
+                                        )
+                     ).
