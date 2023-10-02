@@ -15,7 +15,7 @@
         ,get_enabled_client_fields_by_kv/3
         ,get_clientfield_by_field/3
         ,update_clientfield_by_field/4
-        ,add_client_doc/7
+        ,add_client_doc/9
         ,add_manager_doc/8
         ,get_manager_doc/2
         ,get_manager_docs/1
@@ -182,8 +182,10 @@ update_clientfield_by_field(KeyName, KeyValue, FieldName, FieldValue) ->
                     ,kz_term:ne_binary()
                     ,kz_term:ne_binary()
                     ,kz_term:ne_binary()
+                    ,kz_term:ne_binary()
+                    ,kz_term:ne_binary()
                     ) -> any().
-add_client_doc(Domain, Date_Install, Driver, KazooAccountId, Access_Token, Refresh_Token, Token_Expires) ->
+add_client_doc(Domain, Date_Install, Driver, KazooAccountId, Access_Token, Refresh_Token, Token_Expires, Password, Account_Name) ->
     Parametres = [{<<"create_lead">>, 1}
                  ,{<<"create_repeat_lead">>, 1}
                  ,{<<"create_client">>, 1}
@@ -226,6 +228,8 @@ add_client_doc(Domain, Date_Install, Driver, KazooAccountId, Access_Token, Refre
               ,{<<"parameters">>, kz_json:from_list(Parametres)}
               ,{<<"pvt_created">>, kz_time:current_tstamp()}
               ,{<<"pvt_type">>, <<"client">>}
+              ,{<<"ws_account_name">>, Account_Name}
+              ,{<<"ws_password">>, Password}
               ],
     UpdateOptions = [{'update', []}
                     ,{'ensure_saved', 'true'}

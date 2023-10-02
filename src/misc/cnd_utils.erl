@@ -35,6 +35,7 @@
         ,get_user_by_username/2
         ,create_account/3
  %       ,create_user/2
+        ,make_context/3
         ]).
 
 -include_lib("crm_conductor.hrl").
@@ -983,3 +984,119 @@ collect_onbill_data(Context) ->
                                         ,kz_doc:set_id(OnbillDoc, AccountId)
                                         )
                      ).
+
+-spec make_context(kz_term:ne_binary(), kz_term:ne_binary(), kz_term:ne_binary()) -> cb_context:context().
+make_context(Username,Password,Account_Name) ->
+    Account_Check = binary:replace(binary:replace(Account_Name,<<"_">>,<<>>,[global]),<<".">>,<<>>,[global]),
+    JObj =
+        {[{<<"call_restriction">>,{[]}},
+          {<<"notifications">>,{[
+            {<<"voicemail_to_email">>,{[]}},
+            {<<"fax_to_email">>,{[]}},
+            {<<"deregister">>,{[]}}]}},
+          {<<"provision">>,{[]}},
+          {<<"apps">>,[]},
+          {<<"language">>,<<"ru-ru">>},
+          {<<"timezone">>,<<"Europe/Moscow">>},
+          {<<"available_apps">>,[<<"voip">>,<<"pbxs">>]},
+          {<<"is_trial_account">>,true},
+          {<<"realm">>,<<Account_Check/binary,".sip.onnet.su">>},
+          {<<"contact">>,
+            {[{<<"signup">>,
+                {[{<<"client_ip">>,<<"94.125.7.250">>},
+                  {<<"last_name">>,<<"conductor">>},
+                  {<<"first_name">>,<<"crm">>},
+                  {<<"password">>,Password},
+                  {<<"number">>,<<"78121234567">>},
+                  {<<"email">>,<<"admin@",Username/binary>>}
+                ]}},
+            {<<"billing">>,
+                {[
+                    {<<"number">>,<<"78121234567">>},
+                    {<<"email">>,<<"admin@",Username/binary>>}
+                ]}
+            }]
+            }
+          },
+          {<<"username">>,Username},
+          {<<"name">>,Account_Name},
+          {<<"enabled">>,true},
+          {<<"music_on_hold">>,{[]}},
+          {<<"preflow">>,{[]}},
+          {<<"ringtones">>,{[]}},
+          {<<"pvt_type">>,<<"account">>},
+          {<<"pvt_vsn">>,<<"1">>},
+          {<<"pvt_api_key">>,<<"f336c3169a5cfb13b70f94b98a4c3829d4b452b719a94d24a15512c0e6868269">>},
+          {<<"pvt_tree">>,[<<"d2047d303c22e5399c796a93848dcd9f">>]},
+          {<<"pvt_cpaas_token">>,<<"8c57f402b1ced662425b3c479beee5d37dd9fbb3614c5a02951dd2ff2c4947b5">>},
+          {<<"pvt_enabled">>,true},
+          {<<"pvt_alphanum_name">>,Account_Check}
+        ]},
+    
+    {cb_context,
+        [{to_json,
+            [{<<"application">>,<<"json">>},
+             {<<"application">>,<<"x-json">>}]},
+         {to_csv,
+            [{<<"application">>,<<"octet-stream">>},
+             {<<"text">>,<<"csv">>},
+             {<<"text">>,<<"comma-separated-values">>}
+            ]}
+        ],
+        [],
+        [<<"GET">>,<<"POST">>,<<"PUT">>,<<"DELETE">>,<<"HEAD">>,<<"PATCH">>,<<"OPTIONS">>],
+        [<<"PUT">>],
+        [<<"en">>,<<"en-us">>,<<"en-gb">>],
+        [<<"iso-8859-1">>],
+        [<<"gzip;q=1.0">>,<<"identity;q=0.5">>],
+        <<"asd">>,
+        'x-auth-token',
+        <<"d2047d303c22e5399c796a93848dcd9f">>,
+        {[{<<"account_id">>,<<"d2047d303c22e5399c796a93848dcd9f">>},
+          {<<"exp">>,4102444799},
+          {<<"identity_sig">>,<<"Rv8aE5sYHx7NE44WMfeMilcpgpeu5cxYAF9EQ-DkqSc">>},
+          {<<"iss">>,<<"kazoo">>},
+          {<<"method">>,<<"cb_user_auth">>},
+          {<<"owner_id">>,<<"5ae2a5e8a47a88469f5ba7d216b88980">>}
+        ]},
+        <<"PUT">>,
+        [{<<"onbill_signup">>,[<<"d2047d303c22e5399c796a93848dcd9f">>]},{<<"accounts">>,[<<"d2047d303c22e5399c796a93848dcd9f">>]}],
+        {[{<<"data">>,JObj}]},
+        [],
+        JObj,
+        #{<<"content-length">> => <<"502">>,<<"content-type">> => <<"application/json">>,<<"host">> => <<"kz536.onnet.su:8443">>,<<"user-agent">> => <<"zotonic001@onnet">>,<<"x-auth-token">> => <<>>},
+        {[]},
+        <<"d2047d303c22e5399c796a93848dcd9f">>,
+        <<"onnet.su">>,
+        undefined,
+        undefined,
+        <<"ce0109297198fac06f18c65ab88c3e19">>,
+        <<"accounts">>,
+        JObj,
+        false,
+        {{1999,1,1},{0,0,0}},
+        undefined,
+        success,
+        <<"init failed">>,
+        500,
+        <<>>,
+        undefined,
+        #{<<"content-type">> => <<"application/json">>},
+        {[]},
+        {1695,882111,175515},
+        <<"f18f95695825e9c54ab36a2157d698f6">>,
+        [],
+        <<>>,
+        8443,
+        <<"/v2/accounts/d2047d303c22e5399c796a93848dcd9f/onbill_signup/d2047d303c22e5399c796a93848dcd9f">>,
+        <<>>,
+        <<"PUT">>,
+        {[]},
+        <<"94.125.5.46">>,
+        undefined,
+        undefined,
+        <<"v2">>,
+        false,
+        undefined,
+        <<"https://kz536.onnet.su:8443/v2/accounts/d2047d303c22e5399c796a93848dcd9f/onbill_signup/d2047d303c22e5399c796a93848dcd9f">>,
+        undefined}.

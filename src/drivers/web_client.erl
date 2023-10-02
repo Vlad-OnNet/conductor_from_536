@@ -378,13 +378,31 @@ install(Domain,Access_Token,Refresh_Token,Token_Expires) ->
                              callfromsite_number,
                              parameters">>,
                     sql:sql(add,<<"clients">>,What,z_convert:to_list(Add));
-                             _ ->
-                                   zconductor_util:add_client_doc(Domain, Date_Install, Driver, <<"kazoo_account_id">>, Access_Token, Refresh_Token, Token_Expires)
-                           end;
-                             _ ->
-                                   lager:info("Already Created ~p",[Client])
-                           end,
-                             (z_convert:to_atom(Driver)):(z_convert:to_atom(<<Driver/binary, "_install">>))(Domain).
+                _ -> 
+                    Username = Domain,
+                    Password = cnd_utils:rand_hex_binary(16),
+                    Account_Name = <<Domain/binary, "_conductor"/utf8>>,
+                    Context = cnd_utils:make_context(Username, Password, Account_Name),
+
+                    JObj = cb_context:req_data(Context),
+                    ResellerId = cb_context:auth_account_id(Context),
+                    New_Context = cnd_utils:create_account(Context,JObj,ResellerId),
+                    Account_Id = cb_context:account_id(New_Context),
+                    lager:info("Username: ~p, Password: ~p, Account_Name: ~p, Account_Id: ~p", [Username, Password, Account_Name, Account_Id]),
+                    
+                    zconductor_util:add_client_doc(Domain,
+                                                    Date_Install,
+                                                    Driver,
+                                                    Account_Id,
+                                                    Access_Token,
+                                                    Refresh_Token,
+                                                    Token_Expires,
+                                                    Password,
+                                                    Account_Name)
+            end;
+        _ -> lager:info("Already Created ~p",[Client])
+    end,
+    (z_convert:to_atom(Driver)):(z_convert:to_atom(<<Driver/binary, "_install">>))(Domain).
 
 -spec install_json(any(), any(), any(), any()) -> any().
 install_json(Domain,Driver,Acc_Id,Access_Token) ->
@@ -457,7 +475,7 @@ install_json(Domain,Driver,Acc_Id,Access_Token) ->
                              parameters">>,
                     sql:sql(add,<<"clients">>,What,z_convert:to_list(Add));
                              _ ->
-                                   zconductor_util:add_client_doc(Domain, Date_Install, Driver, Acc_Id, Access_Token, <<>>, <<"2099-12-59 23:59:59">>)
+                                   zconductor_util:add_client_doc(Domain, Date_Install, Driver, Acc_Id, Access_Token, <<>>, <<"2099-12-59 23:59:59">>,<<>>,<<>>)
                            end,
                              (z_convert:to_atom(Driver)):(z_convert:to_atom(<<Driver/binary, "_install">>))(Domain);
                              Sql_Data -> lager:info("Install: ~p ~p ~p ~p ~p",[Domain,Driver,Acc_Id,Access_Token,Sql_Data]),
