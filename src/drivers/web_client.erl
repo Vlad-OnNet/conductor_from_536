@@ -474,23 +474,24 @@ install_json(Domain,Driver,Acc_Id,Access_Token) ->
                              callfromsite_number,
                              parameters">>,
                     sql:sql(add,<<"clients">>,What,z_convert:to_list(Add));
-                             _ ->
-                                   zconductor_util:add_client_doc(Domain, Date_Install, Driver, Acc_Id, Access_Token, <<>>, <<"2099-12-59 23:59:59">>,<<>>,<<>>)
-                           end,
-                             (z_convert:to_atom(Driver)):(z_convert:to_atom(<<Driver/binary, "_install">>))(Domain);
-                             Sql_Data -> lager:info("Install: ~p ~p ~p ~p ~p",[Domain,Driver,Acc_Id,Access_Token,Sql_Data]),
-                                         case Sql_Data of
-                                             [[Domain,Acc_Id]] -> lager:info("Already Created ~p",[Client]);
-                                             [[Domain,Def_Kazoo_Account]] when Def_Kazoo_Account == <<"some_ws_id">> orelse Def_Kazoo_Account == <<"kazoo_account_id">> ->
-                                                 case os:getenv("KAZOO_NODE") of
-                                                     'false' ->
-                                                         Req = "ws_account_id = \"" ++ z_convert:to_list(Acc_Id) ++ "\"",
-                                                         sql:sql(update,<<"clients">>,Req, "domain = \"" ++ z_convert:to_list(Domain) ++ "\"");
-                                                     _ ->
-                                                         zconductor_util:update_clientfield_by_field(<<"domain">>, Domain, <<"ws_account_id">>, Acc_Id)
-                                                 end
-                                         end
-                           end.
+                _ ->
+                    zconductor_util:add_client_doc(Domain, Date_Install, Driver, Acc_Id, Access_Token, <<>>, <<"2099-12-59 23:59:59">>,<<>>,<<>>)
+            end,
+            (z_convert:to_atom(Driver)):(z_convert:to_atom(<<Driver/binary, "_install">>))(Domain);
+        Sql_Data ->
+            lager:info("Install: ~p ~p ~p ~p ~p",[Domain,Driver,Acc_Id,Access_Token,Sql_Data]),
+            case Sql_Data of
+                [[Domain,Acc_Id]] -> lager:info("Already Created ~p",[Client]);
+                [[Domain,Def_Kazoo_Account]] when Def_Kazoo_Account == <<"some_ws_id">> orelse Def_Kazoo_Account == <<"kazoo_account_id">> ->
+                    case os:getenv("KAZOO_NODE") of
+                        'false' ->
+                            Req = "ws_account_id = \"" ++ z_convert:to_list(Acc_Id) ++ "\"",
+                            sql:sql(update,<<"clients">>,Req, "domain = \"" ++ z_convert:to_list(Domain) ++ "\"");
+                        _ ->
+                            zconductor_util:update_clientfield_by_field(<<"domain">>, Domain, <<"ws_account_id">>, Acc_Id)
+                    end
+            end
+    end.
 
 -spec get(any(), any(), any(), any()) -> any().
 get(Domain,Access_Token,Refresh_Token,Token_Expires) -> 
@@ -640,6 +641,7 @@ get(Domain,Access_Token,Refresh_Token,Token_Expires) ->
                                 true -> <<"checked">>;
                                 false -> <<"">>
                             end,
+            Ws_Username = <<"admin@"/utf8, Domain/binary>>,
             Ans = [{auth_id,Access_Token},
                    {domain, Domain},
                    {enabled, Enabled},
@@ -655,6 +657,9 @@ get(Domain,Access_Token,Refresh_Token,Token_Expires) ->
                    {sip_driver,cnd_utils:get_value([Domain,<<"sip_driver">>],Client_Js)},
                    {originate_context,cnd_utils:get_value([Domain,<<"originate_context">>],Client_Js)},
                    {request_url,cnd_utils:get_value([Domain,<<"request_url">>],Client_Js)},
+                   {ws_username,Ws_Username},
+                   {ws_password,cnd_utils:get_value([Domain,<<"ws_password">>],Client_Js)},
+                   {ws_account_name,cnd_utils:get_value([Domain,<<"ws_account_name">>],Client_Js)},
                    {prefix,Prefix},
                    {create_lead,Create_lead},
                    {create_repeat_lead,Create_repeat_lead},
@@ -791,7 +796,11 @@ get_json(Acc_Id) ->
                                     G_Num = lists:filtermap(fun(Y) ->
                                         {N, Num} = Y,
                                         N_Gr = cnd_utils:get_value(<<"group">>,Num),
-                                        N_Desc = cnd_utils:get_value(<<"descr">>,Num),
+                                        N_Desc =
+                                            case cnd_utils:get_value(<<"descr">>,Num) of
+                                                undefined -> <<>>;
+                                                ND -> ND
+                                            end,
                                         case Gr == N_Gr of
                                             true -> {true, {[{number, N},{descr, N_Desc}]}};
                                             false -> false

@@ -34,6 +34,7 @@
         ,get_user_by_id/2
         ,get_user_by_username/2
         ,create_account/3
+        ,create_account_other/3
  %       ,create_user/2
         ,make_context/3
         ]).
@@ -413,6 +414,8 @@ get_client_sql(Domain) ->
                       pbx_secret,
                       ws_authtoken,
                       ws_account_id,
+                      ws_account_name,
+                      ws_password,
                       domain,
                       access_token,
                       refresh_token,
@@ -443,6 +446,8 @@ get_client_sql(Domain) ->
              Ami_secret,
              Ws_authtoken,
              Ws_account_id,
+             Ws_account_name,
+             Ws_password,
              Domain,
              Access_token,
              Refresh_token,
@@ -469,6 +474,8 @@ get_client_sql(Domain) ->
                  {<<"pbx_secret">>,Ami_secret},
                  {<<"ws_authtoken">>,Ws_authtoken},
                  {<<"ws_account_id">>,Ws_account_id},
+                 {<<"ws_account_name">>,Ws_account_name},
+                 {<<"ws_password">>,Ws_password},
                  {<<"domain">>,Domain},
                  {<<"access_token">>,Access_token},
                  {<<"refresh_token">>,Refresh_token},
@@ -889,10 +896,6 @@ get_user_by_username(Domain,Username) ->
 
 -spec create_account(cb_context:context(), kz_json:object(), kz_term:ne_binary()) -> cb_context:context().
 create_account(Ctx, JObj, ResellerId) ->
-    lager:info("Create_Account: ResellerId: ~p~nContext: ~p~nJobj: ~p~n",[ResellerId, Ctx, JObj]),
-    lists:map(fun(X) ->
-        lager:info("~p", [X])
-    end, tuple_to_list(Ctx)),
     Tree = crossbar_util:get_tree(ResellerId) ++ [ResellerId],
     Props = [{<<"pvt_type">>, kzd_accounts:type()}
             ,{<<"pvt_tree">>, Tree}
@@ -903,19 +906,22 @@ create_account(Ctx, JObj, ResellerId) ->
     case cb_context:resp_status(Ctx3) of
         'success' ->
             CreatedAccountId = kz_doc:id(cb_context:resp_data(Ctx3)),
-            kz_util:spawn(fun create_user/2, [JObj, CreatedAccountId]),
-            kz_util:spawn(fun create_default_callflow/1, [Ctx3]),
-            kz_util:spawn(fun collect_onbill_data/1, [Ctx3]),
+            spawn('cnd_utils','create_account_other',[Ctx3, JObj, CreatedAccountId]),
             Ctx3;
         E ->
             lager:info("Create account failed with reason: ~p",[E]),
             Ctx3
     end.
 
+-spec create_account_other(cb_context:context(), kz_json:object(), kz_term:ne_binary()) -> cb_context:context().
+create_account_other(Ctx3, JObj, CreatedAccountId) ->
+    kz_util:spawn(fun create_user/2, [JObj, CreatedAccountId]),
+    kz_util:spawn(fun create_default_callflow/1, [Ctx3]),
+    kz_util:spawn(fun collect_onbill_data/1, [Ctx3]),
+    Ctx3.
+
 -spec create_user(kz_json:object(), kz_term:ne_binary()) -> cb_context:context().
 create_user(JObj, AccountId) ->
-    lager:info("Create_User: AccountId: ~p, Jobj: ~p~n",[AccountId, JObj]),
-    %{[{<<"call_restriction">>,{[]}},{<<"notifications">>,{[{<<"voicemail_to_email">>,{[]}},{<<"fax_to_email">>,{[]}},{<<"deregister">>,{[]}}]}},{<<"provision">>,{[]}},{<<"apps">>,[]},{<<"language">>,<<"ru-ru">>},{<<"timezone">>,<<"Europe/Moscow">>},{<<"available_apps">>,[<<"voip">>,<<"pbxs">>]},{<<"is_trial_account">>,false},{<<"realm">>,<<"testtest.sip.onnet.su">>},{<<"companyname">>,<<"Co">>},{<<"contact">>,{[{<<"signup">>,{[{<<"client_ip">>,<<"94.125.7.250">>},{<<"last_name">>,<<"test">>},{<<"first_name">>,<<"test">>},{<<"password">>,<<kasdhaduyufafyhiuayfiuayfiayfia322"">>},{<<"number">>,<<"12345">>},{<<"email">>,<<"test@test.ru">>}]}},{<<"billing">>,{[{<<"number">>,<<"12345">>},{<<"email">>,<<"test@test.ru">>}]}}]}},{<<"username">>,<<"test@test.ru">>},{<<"name">>,<<"test test">>},{<<"enabled">>,true},{<<"music_on_hold">>,{[]}},{<<"preflow">>,{[]}},{<<"ringtones">>,{[]}},{<<"pvt_type">>,<<"account">>},{<<"pvt_vsn">>,<<"1">>},{<<"pvt_api_key">>,<<"67698dbcc2d21945e5552dbeb7f4a769d22695d9df9674560941ecd325b2f7a9">>},{<<"pvt_tree">>,[<<"d2047d303c22e5399c796a93848dcd9f">>]},{<<"pvt_cpaas_token">>,<<"0fe178608110c0f6388459c52060d6c96358d62bcff0477970e3bcf6a1db5b18">>},{<<"pvt_enabled">>,true},{<<"pvt_alphanum_name">>,<<"testtest">>}]}
     timer:sleep(7000),
     lager:debug("we are about to create user for: ~p",[AccountId]),
     Email = kz_term:to_lower_binary(
@@ -939,8 +945,6 @@ create_user(JObj, AccountId) ->
     ),
     Phonenumber =
        kz_json:get_first_defined([[<<"contact">>,<<"signup">>,<<"number">>],<<"number">>], JObj),
-%    UserPassword = kz_binary:rand_hex(10),
-%    UserPassword = crypto:hash(md5, cnd_utils:get_value([<<"contact">>,<<"signup">>,<<"password">>],JObj)),
     UserPassword = cnd_utils:get_value([<<"contact">>,<<"signup">>,<<"password">>],JObj),
     Props = props:filter_empty([
         {[<<"username">>], Email}
@@ -988,6 +992,7 @@ collect_onbill_data(Context) ->
 -spec make_context(kz_term:ne_binary(), kz_term:ne_binary(), kz_term:ne_binary()) -> cb_context:context().
 make_context(Username,Password,Account_Name) ->
     Account_Check = binary:replace(binary:replace(Account_Name,<<"_">>,<<>>,[global]),<<".">>,<<>>,[global]),
+    Username_Check = binary:replace(binary:replace(Username,<<"_">>,<<>>,[global]),<<".">>,<<>>,[global]),
     JObj =
         {[{<<"call_restriction">>,{[]}},
           {<<"notifications">>,{[
@@ -1000,7 +1005,7 @@ make_context(Username,Password,Account_Name) ->
           {<<"timezone">>,<<"Europe/Moscow">>},
           {<<"available_apps">>,[<<"voip">>,<<"pbxs">>]},
           {<<"is_trial_account">>,true},
-          {<<"realm">>,<<Account_Check/binary,".sip.onnet.su">>},
+          {<<"realm">>,<<Username_Check/binary,".sip.onnet.su">>},
           {<<"contact">>,
             {[{<<"signup">>,
                 {[{<<"client_ip">>,<<"94.125.7.250">>},
