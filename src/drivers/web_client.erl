@@ -525,8 +525,13 @@ get(Domain,Access_Token,Refresh_Token,Token_Expires) ->
                                                 %             bitrix24:check_call_event(Domain),
             Managers = cnd_utils:get_managers_js(Domain),
             New_Managers =
+            
                 lists:map(fun(X) ->
-                                  {Manager_id,Manager_Data} = X,
+            % {[{<<"_id">>,<<"01c49722cd69f7fde5bfc7673df04dd8">>},{<<"_rev">>,<<"2659-6b2064c30457297f842370dda2a367a5">>},{<<"pvt_type">>,<<"manager">>},{<<"pvt_created">>,63857151059},{<<"parameters">>,{[{<<"show_notice">>,1},{<<"c2call_reverse">>,0},{<<"transport">>,<<"sip">>}]}},{<<"office_name">>,<<208,162,209,128,208,176,208,189,209,129,208,191,208,190,209,128,209,130,208,189,209,139,208,185,32,208,190,209,130,208,180,208,181,208,187>>},{<<"email">>,<<"daniel.vorobiov02@mail.ru">>},{<<"last_name">>,...},...]}
+                                  {Manager_id,Manager_Data} = case X of
+                                      {Manager_id1,Manager_Data1} -> {Manager_id1,Manager_Data1};
+                                      _ -> {cnd_utils:get_value(<<"manager_id">>,X),X}
+                                  end,
                                   Manager_phone1 = cnd_utils:get_value(<<"manager_phone">>,Manager_Data),
                                   Manager_mobile1 = cnd_utils:get_value(<<"mobile">>,Manager_Data),
                             %      Manager_username = cnd_utils:get_value(<<"username">>,Manager_Data),
