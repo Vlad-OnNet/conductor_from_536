@@ -1072,13 +1072,16 @@ zconductor:\t With: ~ts (~p)\n", [<<(z_convert:to_binary(Server))/binary, "_", D
                                   ],
                     ets:update_element(calls, UniqueId, Props_Calls),
                     ets:update_element(calls, LinkedId, Props_Calls),
-                    lager:info("
+                    case cnd_utils:get_value(<<"debug">>,Param) of
+                        1 -> lager:info("
 zconductor_~p: Answer Internal number for Internal Call:
 zconductor:\tLinkedId: ~p,
 zconductor:\tUniqueId: ~p,
 zconductor:\tFrom: ~p,
 zconductor:\tTo: ~p
-zconductor. ", [<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,LinkedId,UniqueId,CallerIdNum,Channel]),
+zconductor. ", [<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,LinkedId,UniqueId,CallerIdNum,Channel]);
+                        _ -> ok
+                    end,
                     spawn('erlami_handler','send_to_driver',[Server,'answer',{[{status,<<"Answer">>},
                                                                                {direction,<<"Internal">>},
                                                                                {linkedid,LinkedId},
@@ -2072,14 +2075,17 @@ zconductor. ", [z_convert:ti_binary(Server), z_convert:to_binary(Server), Do, Da
                            }],
             case ets:select(servers,MatchSpec_D) of
                 [[Domain]] ->
-                    lager:info("
+                    Param = cnd_utils:get_client_parameters(Domain),
+                    case cnd_utils:get_value(<<"debug">>,Param) of
+                        1 -> lager:info("
 zconductor_~p: SendToDriver Server:
 zconductor:\tServer: ~p,
 zconductor:\tDo: ~p,
 zconductor:\tData: ~p
-zconductor. ", [<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,z_convert:to_binary(Server), Do, Data]),
+zconductor. ", [<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,z_convert:to_binary(Server), Do, Data]);
+                        _ -> ok
+                    end,
                     spawn(statflow,z_convert:to_atom(Do),[z_convert:to_binary(Server),Data]),
-                    Param = cnd_utils:get_client_parameters(Domain),
                     case cnd_utils:get_value(<<"debug">>,Param) of
                         1 -> ok;%lager:info("Send to Driver: ~p ~p ~p ~p",[Domain,Server,Do,Data]);
                         _ -> ok

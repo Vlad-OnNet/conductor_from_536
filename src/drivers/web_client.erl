@@ -1222,10 +1222,11 @@ change_data_json(Acc_Id,Data_QS,Access_Token) ->
                                                           orelse Mobile_Old =/= X_Mobile
                                                           of
                                                             true ->
+                                                                lager:info("Change_Phone_Data: ~p ~p ~p ~p ~p",[Phone_Old,X_Phone,X_Transport,X_Show,X_C2call_reverse]),
                                                                 case Enabled of
                                                                     1 when Mobile_Old =/= X_Mobile
                                                                         orelse Phone_Old =/= X_Phone ->
-                                                                            crmflow:user_update_phone(Domain,X_Id,X_Phone,X_Mobile);
+                                                                            spawn(crmflow,user_update_phone,[Domain,X_Id,X_Phone,X_Mobile]);
                                                                     _ -> do_nothing
                                                                 end,
                                                                 case os:getenv("KAZOO_NODE") of
@@ -1240,11 +1241,11 @@ change_data_json(Acc_Id,Data_QS,Access_Token) ->
                                                                                 ++ "\" and manager_id ="
                                                                                 ++ z_convert:to_list(X_Id));
                                                                     _ ->
-                                                                        zconductor_util:update_manager_kv(Domain, X_Id, <<"manager_phone">>, X_Phone),
-                                                                        zconductor_util:update_manager_kv(Domain, X_Id, <<"parameters">>, X_Param),
+                                                                        spawn(zconductor_util,update_manager_kv,[Domain, X_Id, <<"manager_phone">>, X_Phone]),
+                                                                        spawn(zconductor_util,update_manager_kv,[Domain, X_Id, <<"parameters">>, X_Param]),
                                                                 %      zconductor_util:update_manager_kv(Domain, X_Id, <<"username">>, X_Username),
                                                                 %      zconductor_util:update_manager_kv(Domain, X_Id, <<"passwd">>, X_Passwd),
-                                                                        zconductor_util:update_manager_kv(Domain, X_Id, <<"mobile">>, X_Mobile)
+                                                                        spawn(zconductor_util,update_manager_kv,[Domain, X_Id, <<"mobile">>, X_Mobile])
                                                                 end,
                                                                 Props_Manager = [{#drivers.ip_internal_number, X_Phone}
                                                                                 ,{#drivers.phone_mobile, X_Mobile}
