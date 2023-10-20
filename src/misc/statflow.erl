@@ -281,6 +281,7 @@ ringing(Server,UniqueId,Acc) ->
                    ,[]
                    ,['$$']
                    }],
+    lager:info("Statflow Ringing: ~p ~p",[Server, MatchSpec_D]),
     [[Domain]] = ets:select(servers,MatchSpec_D),
     Param = statflow:get_client_parameters(Domain),
     MatchSpec_calls_U = [{#calls{id = UniqueId

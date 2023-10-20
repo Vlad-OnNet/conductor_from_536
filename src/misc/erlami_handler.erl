@@ -1576,7 +1576,11 @@ zconductor:\tAcc: ~p", [<<(z_convert:to_binary(Server))/binary, "_", Domain/bina
                             timer:sleep(2000),
                             Cdr1 = jiffy:decode(Cdr_Link),
                             {[{_,Cdr_1}|_]} = Cdr1,
-                            Destination = cnd_utils:get_value([UniqueId,<<"destination">>],Cdr_1),
+                            Destination =
+                                case cnd_utils:get_value([UniqueId,<<"destination">>],Cdr_1) of
+                                    undefined -> <<>>;
+                                    DE -> DE
+                                end,
                             EndTime = case cnd_utils:get_value(<<"endtime">>,Cdr_1) of
                                           <<>> -> Date;
                                           E -> E
