@@ -1014,13 +1014,16 @@ zconductor. ", [Domain,CrmClientId,CrmClient_Name,CrmClientType,CrmCreateId,CrmC
                     _ -> ["1",From,To,<<"Неизвестный"/utf8>>]
                 end,
             {User1,User_Param1} = cnd_utils:get_user_by_phone(Domain,Internal),
-            lager:info("
+            case cnd_utils:get_value(<<"debug">>,Param) of
+                1 -> lager:info("
 zconductor_~p: Ringing User Search:
 zconductor:\tLinkedId: ~p,
 zconductor:\tInternal: ~p,
 zconductor:\tExternal: ~p,
 zconductor:\tUser1: ~p
-zconductor. ", [Domain,LinkedId,Internal,External,User1]),
+zconductor. ", [Domain,LinkedId,Internal,External,User1]);
+                _ -> ok
+            end,
             {User,User_Param} = case User1 of
                         <<"-1">> -> Def_Phone = cnd_utils:get_value(<<"def_number">>,Param),
                                     cnd_utils:get_user_by_phone(Domain,Def_Phone);
@@ -1295,13 +1298,16 @@ zconductor. ",[Domain,UniqueId]);
                          ,[{'or',{'==','$99',To},{'==','$99',cnd_utils:number_change(To)}}]
                          ,['$$']
                          }],
-    lager:info("
+    case cnd_utils:get_value(<<"debug">>,Param) of
+        1 -> lager:info("
 zconductor_~p: C2call Answer:
 zconductor:\tFrom: ~p,
 zconductor:\tTo: ~p,
 zconductor:\tC2Calls:callid,context,from_id:
 zconductor:\t~p
-zconductor. ",[Domain,From,To,ets:select(c2calls,MatchSpec_C2calls)]),
+zconductor. ",[Domain,From,To,ets:select(c2calls,MatchSpec_C2calls)]);
+        _ -> ok
+    end,
     [[CallId,_Context,From_Id,_To]|_] = ets:select(c2calls,MatchSpec_C2calls),
     [[CallId_Base]] = ets:select(calls,MatchSpec_calls_L),
     case cnd_utils:get_value(<<"debug">>,Param) of
@@ -1450,11 +1456,15 @@ zconductor. ",[Domain,LinkedId1,Driver,ets:select(calls,MatchSpec_calls_L)]);
                                ets:update_element(calls, LinkedId1, Props_Calls),
                                LinkedId1
                        end;
-                   Req_Answer -> lager:info("
+                   Req_Answer ->
+                       case cnd_utils:get_value(<<"debug">>,Param) of
+                           1 -> lager:info("
 zconductor_~p: Answer Call without CrmCallId:
 zconductor:\tUniqueId: ~p,
 zconductor:\tReq_Answer: ~p
-zconductor. ",[Domain,UniqueId, Req_Answer]),
+zconductor. ",[Domain,UniqueId, Req_Answer]);
+                           _ -> ok
+                       end,
                                  case Count =< 10 of
                                      true -> timer:sleep(500),
                                              answer(Domain,UniqueId,Count + 1);
@@ -1510,11 +1520,14 @@ zconductor. ",[Domain,UniqueId,ets:select(calls,MatchSpec_U)]);
                                                 % destroy(Domain,User,CrmCallId),
                     case Status of
                         ok ->  ets:delete(calls, UniqueId);
-                        _ -> lager:info("
+                        _ -> case cnd_utils:get_value(<<"debug">>,Param) of
+                                1 -> lager:info("
 zconductor_~p: Destroy Error:
 zconductor:\tStatus: ~p,
 zconductor:\tAnswer: ~p
-zconductor. ",[Domain,Status,Answer])
+zconductor. ",[Domain,Status,Answer]);
+                                _ -> ok
+                            end
                     end;
                 _ -> ets:delete(calls, UniqueId)
             end
@@ -1837,19 +1850,26 @@ zconductor. ",[Domain,Reminder_Interval]);
                                       _ -> CrmUser_Id
                                   end,
                     case Own_Id of
-                        <<>> -> lager:info("
+                        <<>> ->
+                            case cnd_utils:get_value(<<"debug">>,Param) of
+                                1 -> lager:info("
 zconductor_~p: Add Reminder Error: ~p
 zconductor. ",[Domain,<<"no_own_id">>]);
+                                _ -> ok
+                            end;
                         _ -> [Status1,Answer1] = 
                                  send_to_driver(Domain,'reminder_add',[CrmUser_Id1,Own_Type,Own_Id,Who_Call,CrmClient,
                                                                        Client_Type,Subject,Text,Date_Start,Date_End,Direct]),
                              case Status1 of
                                  ok -> timer:sleep(5000), ets:delete(calls, UniqueId);
-                                 _ -> lager:info("
+                                 _ -> case cnd_utils:get_value(<<"debug">>,Param) of
+                                        1 -> lager:info("
 zconductor_~p: Add Reminder Error:
 zconductor:\tStatus1: ~p,
 zconductor:\tAnswer1: ~p
-zconductor. ",[Domain,Status1,Answer1])
+zconductor. ",[Domain,Status1,Answer1]);
+                                        _ -> ok
+                                    end
                              end
                     end
             end

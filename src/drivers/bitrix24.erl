@@ -79,12 +79,7 @@ zconductor_~p: refresh_token: ~p ",[Domain, Domain]);
     Data1 = cnd_utils:set_value([Domain,<<"access_token">>],Access_Token,Data),
     Data2 = cnd_utils:set_value([Domain,<<"refresh_token">>],Refresh_Token_New,Data1),
     Data3 = cnd_utils:set_value([Domain,<<"token_expires">>],Token_Expires,Data2),
-    lager:info("
-zconductor_~p: Access Token Data:
-zconductor:\tAccess_Token: ~p,
-zconductor:\tRefresh_Token_New: ~p,
-zconductor:\tToken_Expires: ~p
-zconductor. ",[Domain,Access_Token,Refresh_Token_New,Token_Expires]),
+    
     case Access_Token =/= "" andalso Access_Token =/= undefined  of
         true ->
             case os:getenv("KAZOO_NODE") of
@@ -1088,11 +1083,8 @@ zconductor. ",[Domain
                                   _ -> ok
                               end,
                               [Source_Id,Source] = case ets:select(z_convert:to_atom(Domain),Match_Source) of
-                                                       [] ->
-                                                           lager:info("
-zconductor_~p: get_lines X: ~p
-zconductor. ", [Domain,X]),
-                                                           [add_source(Domain,cnd_utils:get_value([<<"NUMBER">>],X),cnd_utils:get_value([<<"NAME">>],X)),
+                                                       [] -> [add_source(Domain,cnd_utils:get_value([<<"NUMBER">>],X),
+                                                                                    cnd_utils:get_value([<<"NAME">>],X)),
                                                             cnd_utils:get_value([<<"NUMBER">>],X)];
                                                        [[Source_Id1,Source1]|_] ->
                                                            [binary:replace(Source_Id1,<<"source_">>,<<>>),Source1]
@@ -1220,11 +1212,14 @@ zconductor. ", [Domain,Line,Name,_E]);
         [[Name1,_Id,Source_Id,Source]|_] ->
             [New_Id,NewName] = update_line(Domain,[Line,Name,Name1,Source_Id]),
                                                 %    lager:info("get_line Name1 (2) p: ~p",[Name1]),
-            lager:info("
+            case cnd_utils:get_value(<<"debug">>,Param) of
+                1 -> lager:info("
 zconductor_~p: get_line update_line:
 zconductor:\tNew_Id: ~p,
 zconductor:\tNewName: ~ts
-zconductor. ",[Domain,New_Id,NewName]),
+zconductor. ",[Domain,New_Id,NewName]);
+                _ -> ok
+            end,
             [z_convert:to_binary(NewName),New_Id,Source_Id,Source];
         [] -> case cnd_utils:get_value(<<"debug">>,Param) of
                   1 -> lager:info("
@@ -1281,13 +1276,16 @@ zconductor. ",[Domain,Link,DataBag,Answer1]);
     ets:insert_new(z_convert:to_atom(Domain), Jobj),
     case Answer of
         undefined when Err =/= <<"INTERNAL_SERVER_ERROR">> ->
-            lager:info("
+            case cnd_utils:get_value(<<"debug">>,Param) of
+                1 -> lager:info("
 zconductor_~p: Error Add Line:
 zconductor:\tLink: ~p,
 zconductor:\tDataBag: ~p,
 zconductor:\tAnswer1: ~p,
 zconductor:\tErr: ~p
 zconductor. ",[Domain,Link,DataBag,Answer1,Err]);
+                _ -> ok
+            end;
         _ -> do_nothing
     end.
 
@@ -2450,7 +2448,10 @@ zconductor. ",[Domain,Link_Deal]);
     Fields = cnd_utils:get_value([Domain,<<"isrequired">>],Client_Js),
     case Fields =/= {[Contact_Fields,Company_Fields,Lead_Fields,Deal_Fields]} of
         true ->
-            lager:info("Fields: ~p, New_Fields: ~p",[Fields,{[Contact_Fields,Company_Fields,Lead_Fields,Deal_Fields]}]),
+            case cnd_utils:get_value(<<"debug">>,Param) of
+                1 -> lager:info("Fields: ~p, New_Fields: ~p",[Fields,{[Contact_Fields,Company_Fields,Lead_Fields,Deal_Fields]}]);
+                _ -> ok
+            end,
             Client_Js_New = cnd_utils:set_value([Domain,<<"isrequired">>],JS,Client_Js),
             Props = [{#drivers.file, jiffy:encode(Client_Js_New)}],
             ets:update_element(z_convert:to_atom(Domain), <<"file">>, Props),
@@ -2468,12 +2469,6 @@ get_access_token(Domain) ->
     Data = cnd_utils:get_client_js(Domain),
     Token_Expires = cnd_utils:get_value([Domain,<<"token_expires">>],Data),
     Now = os:system_time(second),
-    lager:info("
-zconductor_~p: Get Access Token Times:
-zconductor:\tNow: ~p,
-zconductor:\tToken_Expires: ~p,
-zconductor:\tNow>=Token_Expires: ~p
-zconductor. ",[Domain,Now, z_convert:to_integer(Token_Expires), Now >= z_convert:to_integer(Token_Expires)]),
     case Now >= z_convert:to_integer(Token_Expires) of
         true -> refresh_token(z_convert:to_binary(Domain)),
                 timer:sleep(1000),
@@ -2945,6 +2940,7 @@ zconductor. ", [Domain,C2call_reverse == 1 orelse C2Call_Reverse_User == 1,
 
 -spec bitrix24_install(any()) -> any().
 bitrix24_install(Domain) ->
+    Param = cnd_utils:get_client_parameters(Domain),
     case ets:info(z_convert:to_atom(Domain)) of
         undefined -> Name = z_convert:to_atom(Domain),
                      ets:new(Name, ['set'
@@ -2964,12 +2960,15 @@ bitrix24_install(Domain) ->
                   <<>> -> ok;
                   undefined -> ok;
                   Pbx_server -> 
-                        lager:info("
+                        case cnd_utils:get_value(<<"debug">>,Param) of
+                           1 -> lager:info("
 zconductor_~p: bitrix24_install:
 zconductor:\tMatch: ~p,
 zconductor:\tPbx_server: ~p,
 zconductor:\tEts_Match: ~p
-zconductor. ", [Domain,Match, Pbx_server, ets:select(z_convert:to_atom(Domain),Match)]),
+zconductor. ", [Domain,Match, Pbx_server, ets:select(z_convert:to_atom(Domain),Match)]);
+                            _ -> ok
+                        end,
                     crmflow:servers(Pbx_server,Domain,<<"bitrix24">>)
               end,
               JObj = #drivers{id = <<"file">>
@@ -3064,7 +3063,7 @@ bitrix24_enable(Domain) ->
     Pbx_user = cnd_utils:get_value([Domain,<<"pbx_username">>],Client_Js),
     Pbx_port = cnd_utils:get_value([Domain,<<"pbx_port">>],Client_Js),
     Pbx_secret = cnd_utils:get_value([Domain,<<"pbx_secret">>],Client_Js),
-    case Pbx_server =/= <<"0">> andalso Pbx_secret =/= <<"password">> andalso Pbx_port =/= undefined andalso Pbx_user =/= undefined of
+    case Pbx_server =/= <<"0">> andalso Pbx_server =/= 0 andalso Pbx_secret =/= <<"password">> andalso Pbx_port =/= undefined andalso Pbx_user =/= undefined of
         true -> Match = [{#drivers{file = '$1'
                                   ,_='_'
                                   },[],['$$']}],
