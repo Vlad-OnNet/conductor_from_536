@@ -27,7 +27,7 @@ start(_Type, _Args) ->
     cnd_ets:setup(),
     erlami_customers:start_children(),
     erlami_customers:start_listeners(),
-    kazoo_client:start_ws(),
+   % kazoo_client:start_ws(),
     zconductor_sup:start_link().
 
 %%------------------------------------------------------------------------------

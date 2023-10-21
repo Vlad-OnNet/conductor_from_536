@@ -307,12 +307,14 @@ zconductor. ",
             Get = lists:foldl(fun(X,Acc) ->
                       Active = cnd_utils:get_value([<<"ACTIVE">>],X),
                       ID = cnd_utils:get_value([<<"ID">>],X),
+                      Req_Phone = case cnd_utils:get_value([<<"UF_PHONE_INNER">>],X) of
+                                      null -> <<>>;
+                                      RPh -> RPh
+                                  end,
+                      lager:info("Get_Users Req_Phone: ~p",[Req_Phone]),
                       case Active of
-                          true -> 
-                              Req_Phone = case cnd_utils:get_value([<<"UF_PHONE_INNER">>],X) of
-                                              null -> <<>>;
-                                              RPh -> RPh
-                                            end,
+                          true when Req_Phone =/= <<>> andalso Req_Phone =/= undefined ->
+                              lager:info("Get_Users Work: ~p",[Req_Phone]),
                               Email = case cnd_utils:get_value([<<"EMAIL">>],X) of
                                           null -> <<>>;
                                           Em -> Em
@@ -621,25 +623,22 @@ zconductor. ",
                                       end
                               end,
                               lists:delete(ID,Acc);
-                                  false -> case cnd_utils:get_user_by_id(Domain,ID) of
-                                               {<<"-1">>,<<"no_user">>} -> ok;
-                                               _ ->
-                                                   ets:delete(z_convert:to_atom(Domain), ID),
-                                                   case os:getenv("KAZOO_NODE") of
-                                                       'false' ->
-                                                           sql:sql(update,managers,"active = 0",
-                                                                   "domain = \"" ++  z_convert:to_list(Domain)
-                                                                   ++ "\" and manager_id = \""
-                                                                   ++ z_convert:to_list(ID) ++ "\"");
-                                                       _ ->
-                                                           zconductor_util:update_manager_kv(Domain
-                                                                                            ,ID
-                                                                                            ,<<"active">>
-                                                                                            ,0)
-                                                   end
-                                           end,
-                                           Acc
-                             end
+                          _ -> case cnd_utils:get_user_by_id(Domain,ID) of
+                                  {<<"-1">>,<<"no_user">>} -> ok;
+                                  _ ->
+                                      ets:delete(z_convert:to_atom(Domain), ID),
+                                      case os:getenv("KAZOO_NODE") of
+                                          'false' ->
+                                              sql:sql(update,managers,"active = 0",
+                                                               "domain = \"" ++  z_convert:to_list(Domain)
+                                                               ++ "\" and manager_id = \""
+                                                               ++ z_convert:to_list(ID) ++ "\"");
+                                          _ ->
+                                              zconductor_util:update_manager_kv(Domain, ID, <<"active">>, 0)
+                                      end
+                              end,
+                              Acc
+                      end
                   end,Ids, Answer),
                   get_users(Domain,Start + 50,Get)
     end.
@@ -3009,11 +3008,11 @@ bitrix24_sync_update(Domain) ->
                                        },
                         ets:insert_new(z_convert:to_atom(Domain), JObj),
                         timer:sleep(1000),
-                        get_users(z_convert:to_binary(Domain)),
-                        timer:sleep(1000),
                         case ets:info(z_convert:to_atom(Domain)) of 
                             undefined -> ok;
                             _ -> get_offices(z_convert:to_binary(Domain)),
+                                 timer:sleep(1000),
+                                 spawn(bitrix24,get_users,[z_convert:to_binary(Domain)]),
                                  timer:sleep(1000),
                                  get_sources(Domain),
                                  timer:sleep(1000),
@@ -3022,11 +3021,11 @@ bitrix24_sync_update(Domain) ->
                                  check_call_event(z_convert:to_binary(Domain))
                         end;
                     _ -> timer:sleep(1000),
-                         get_users(z_convert:to_binary(Domain)),
-                         timer:sleep(1000),
                          case ets:info(z_convert:to_atom(Domain)) of 
                              undefined -> ok;
                              _ -> get_offices(z_convert:to_binary(Domain)),
+                                  timer:sleep(1000),
+                                  spawn(bitrix24,get_users,[z_convert:to_binary(Domain)]),
                                   timer:sleep(1000),
                                   get_sources(Domain),
                                   timer:sleep(1000),
@@ -3086,11 +3085,11 @@ bitrix24_enable(Domain) ->
                         erlami_customers:start_child(Domain, Pbx_server, z_convert:to_integer(Pbx_port), Pbx_user, Pbx_secret),
                         erlami_customers:start_listener(Pbx_server),
                         timer:sleep(1000),
-                        get_users(z_convert:to_binary(Domain)),
-                        timer:sleep(1000),
                         case ets:info(z_convert:to_atom(Domain)) of 
                             undefined -> ok;
                             _ -> get_offices(z_convert:to_binary(Domain)),
+                                 timer:sleep(1000),
+                                 spawn(bitrix24,get_users,[z_convert:to_binary(Domain)]),
                                  timer:sleep(1000),
                                  get_sources(Domain),
                                  timer:sleep(1000),
@@ -3103,11 +3102,11 @@ bitrix24_enable(Domain) ->
                         erlami_customers:start_child(Domain, Pbx_server, z_convert:to_integer(Pbx_port), Pbx_user, Pbx_secret),
                         erlami_customers:check_listener(Pbx_server),
                         timer:sleep(1000),
-                        get_users(z_convert:to_binary(Domain)),
-                        timer:sleep(1000),
                         case ets:info(z_convert:to_atom(Domain)) of 
                             undefined -> ok;
                             _ -> get_offices(z_convert:to_binary(Domain)),
+                                 timer:sleep(1000),
+                                 spawn(bitrix24,get_users,[z_convert:to_binary(Domain)]),
                                  timer:sleep(1000),
                                  get_sources(Domain),
                                  timer:sleep(1000),

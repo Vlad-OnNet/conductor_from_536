@@ -226,9 +226,15 @@ zconductor. ",
                        Name = cnd_utils:get_value([<<"u_name">>],X),
                        Last_Name = cnd_utils:get_value([<<"u_surname">>],X),
                        Office_Name = crmflow:get_office(Domain,cnd_utils:get_value([<<"office_id">>],X)),
+                       IP_Phone = cnd_utils:get_value([<<"ip_internal_number">>],X),
+                       Req_Phone = case cnd_utils:get_value([<<"u_phone">>],X) of
+                                        <<>> -> IP_Phone;
+                                        undefined -> IP_Phone;
+                                        RP -> RP
+                                   end,
+                     %  lager:info("Uon Users: ~p", [X]),
                        case Active == 1 of
-                           true ->
-                               Req_Phone = cnd_utils:get_value([<<"ip_internal_number">>],X),
+                           true when Req_Phone =/= <<>> andalso Req_Phone =/= undefined ->
                                Req_Phone_Mobile = 
                                     case is_binary(cnd_utils:get_value([<<"u_phone_mobile">>],X)) of
                                         true -> binary:replace(
@@ -286,7 +292,7 @@ zconductor. ",
                                                                 ,office_id = cnd_utils:get_value([<<"office_id">>],X)
                                                                 ,office_name = Office_Name
                                                                 ,phone_mobile = Req_Phone_Mobile
-                                                                ,phone = cnd_utils:get_value([<<"u_phone">>],X)
+                                                                ,phone = IP_Phone
                                                                 ,ip_internal_number = Req_Phone
                                                                 ,token = <<>>
                                                                 ,username = <<>>
@@ -310,7 +316,7 @@ zconductor. ",
                                                         ,{#drivers.office_id, cnd_utils:get_value([<<"office_id">>],X)}
                                                         ,{#drivers.office_name, Office_Name}
                                                         ,{#drivers.phone_mobile, Req_Phone_Mobile}
-                                                        ,{#drivers.phone, cnd_utils:get_value([<<"u_phone">>],X)}
+                                                        ,{#drivers.phone, IP_Phone}
                                                         ,{#drivers.ip_internal_number, Req_Phone}
                                                         ,{#drivers.parameters, jiffy:encode({[
                                                                                               {<<"show_notice">>, 1},
@@ -385,7 +391,7 @@ zconductor. ",
                                                                  ,office_id = cnd_utils:get_value([<<"office_id">>],X)
                                                                  ,office_name = Office_Name1
                                                                  ,phone_mobile = Req_Phone_Mobile
-                                                                 ,phone = cnd_utils:get_value([<<"u_phone">>],X)
+                                                                 ,phone = IP_Phone
                                                                  ,ip_internal_number = Req_Phone 
                                                                  ,token = Token
                                                                  ,expire = Expire
@@ -402,7 +408,7 @@ zconductor. ",
                                                          ,{#drivers.office_id, cnd_utils:get_value([<<"office_id">>],X)}
                                                          ,{#drivers.office_name, Office_Name1}
                                                          ,{#drivers.phone_mobile, Req_Phone_Mobile}
-                                                         ,{#drivers.phone, cnd_utils:get_value([<<"u_phone">>],X)}
+                                                         ,{#drivers.phone, IP_Phone}
                                                          ,{#drivers.ip_internal_number, Req_Phone}
                                                          ,{#drivers.token, Token}
                                                          ,{#drivers.expire, Expire}
@@ -482,27 +488,21 @@ zconductor. ",
                                         end
                                 end,
                                 lists:delete(U_ID,Acc);
-                                    false ->
-                                       case cnd_utils:get_user_by_id(Domain,U_ID) of
-                                           {<<"-1">>,<<"no_user">>} -> ok;
-                                           _ ->
-                                               ets:delete(z_convert:to_atom(Domain), U_ID),
-                                               case os:getenv("KAZOO_NODE") of
-                                                   'false' ->
-                                                       sql:sql(update,managers,"active = 0",
-                                                               "domain = \"" ++  z_convert:to_list(Domain)
-                                                               ++ "\" and manager_id = \""
-                                                               ++ z_convert:to_list(U_ID) ++ "\"");
-                                                   _ ->
-                                                       zconductor_util:update_manager_kv(Domain
-                                                                                        ,U_ID
-                                                                                        ,<<"active">>
-                                                                                        ,0)
-                                               end
-                                       end,
-                                       Acc
-                               end
-                        end, Ids, Answer),
+                            _ -> case cnd_utils:get_user_by_id(Domain,U_ID) of
+                                    {<<"-1">>,<<"no_user">>} -> ok;
+                                    _ -> ets:delete(z_convert:to_atom(Domain), U_ID),
+                                        case os:getenv("KAZOO_NODE") of
+                                            'false' ->
+                                                sql:sql(update,managers,"active = 0",
+                                                           "domain = \"" ++  z_convert:to_list(Domain)
+                                                           ++ "\" and manager_id = \""
+                                                           ++ z_convert:to_list(U_ID) ++ "\"");
+                                            _ -> zconductor_util:update_manager_kv(Domain, U_ID, <<"active">>,0)
+                                        end
+                                end,
+                                Acc
+                        end
+                end, Ids, Answer),
                 Get
     end.
 

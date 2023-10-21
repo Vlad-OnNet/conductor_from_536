@@ -1132,6 +1132,7 @@ change_data_json(Acc_Id,Data_QS,Access_Token) ->
                                     zconductor_util:update_clientfield_by_field(<<"domain">>, Domain, <<"pbx_username">>, Pbx_username),
                                     zconductor_util:update_clientfield_by_field(<<"domain">>, Domain, <<"pbx_secret">>, Pbx_secret),
                                     zconductor_util:update_clientfield_by_field(<<"domain">>, Domain, <<"ws_account_id">>, Acc_Id),
+                                    zconductor_util:update_clientfield_by_field(<<"domain">>, Domain, <<"pvt_account_id">>, Acc_Id),
                                     zconductor_util:update_clientfield_by_field(<<"domain">>, Domain, <<"ws_authtoken">>, Ws_authtoken),
                                     zconductor_util:update_clientfield_by_field(<<"domain">>, Domain, <<"sip_driver">>, Sip_driver),
                                     zconductor_util:update_clientfield_by_field(<<"domain">>, Domain, <<"originate_context">>, Originate_context),
@@ -1156,6 +1157,7 @@ change_data_json(Acc_Id,Data_QS,Access_Token) ->
                                              {<<"pbx_secret">>,Pbx_secret},
                                              {<<"ws_authtoken">>,Ws_authtoken},
                                              {<<"ws_account_id">>,Acc_Id},
+                                             {<<"pvt_account_id">>,Acc_Id},
                                              {<<"domain">>,Domain},
                                              {<<"access_token">>,Access_token},
                                              {<<"refresh_token">>,Refresh_token},
@@ -1245,7 +1247,8 @@ change_data_json(Acc_Id,Data_QS,Access_Token) ->
                                                                         spawn(zconductor_util,update_manager_kv,[Domain, X_Id, <<"parameters">>, X_Param]),
                                                                 %      zconductor_util:update_manager_kv(Domain, X_Id, <<"username">>, X_Username),
                                                                 %      zconductor_util:update_manager_kv(Domain, X_Id, <<"passwd">>, X_Passwd),
-                                                                        spawn(zconductor_util,update_manager_kv,[Domain, X_Id, <<"mobile">>, X_Mobile])
+                                                                        spawn(zconductor_util,update_manager_kv,[Domain, X_Id, <<"mobile">>, X_Mobile]),
+                                                                        spawn(zconductor_util,update_manager_kv,[Domain, X_Id, <<"pvt_account_id">>, Acc_Id])
                                                                 end,
                                                                 Props_Manager = [{#drivers.ip_internal_number, X_Phone}
                                                                                 ,{#drivers.phone_mobile, X_Mobile}
