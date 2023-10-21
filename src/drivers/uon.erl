@@ -489,15 +489,23 @@ zconductor. ",
                                 end,
                                 lists:delete(U_ID,Acc);
                             _ -> case cnd_utils:get_user_by_id(Domain,U_ID) of
-                                    {<<"-1">>,<<"no_user">>} -> ok;
+                                    {<<"-1">>,<<"no_user">>} -> ok; %,
+                                %    zconductor_util:delete_manager(Domain, U_ID);
                                     _ -> ets:delete(z_convert:to_atom(Domain), U_ID),
                                         case os:getenv("KAZOO_NODE") of
                                             'false' ->
-                                                sql:sql(update,managers,"active = 0",
-                                                           "domain = \"" ++  z_convert:to_list(Domain)
-                                                           ++ "\" and manager_id = \""
-                                                           ++ z_convert:to_list(U_ID) ++ "\"");
-                                            _ -> zconductor_util:update_manager_kv(Domain, U_ID, <<"active">>,0)
+                                            %    sql:sql(update,managers,"active = 0",
+                                            %               "domain = \"" ++  z_convert:to_list(Domain)
+                                            %               ++ "\" and manager_id = \""
+                                            %               ++ z_convert:to_list(U_ID) ++ "\"");
+                                                sql:sql(delete,managers,
+                                                        "domain = \"" ++  z_convert:to_list(Domain)
+                                                        ++ "\" and manager_id = \""
+                                                        ++ z_convert:to_list(U_ID) ++ "\"");
+                                          _ ->
+                                            %    zconductor_util:update_manager_kv(Domain, U_ID, <<"active">>, 0)
+                                                zconductor_util:delete_manager(Domain, U_ID)
+                                            
                                         end
                                 end,
                                 Acc

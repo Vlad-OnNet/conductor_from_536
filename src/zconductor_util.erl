@@ -20,6 +20,7 @@
         ,get_manager_doc/2
         ,get_manager_docs/1
         ,update_manager_kv/4
+        ,delete_manager/2
         ]).
 
 -spec db_classify(kz_term:ne_binary()) -> 'ok'.
@@ -298,7 +299,7 @@ get_manager_doc(Domain, ManagerId) ->
                                                            kz_json:get_value([<<"doc">>,<<"username">>], JObj) == ManagerId
                 ]
             of
-                [Manager] -> Manager;
+                [Manager|_] -> Manager;
                 _ ->
                     'undefined'
             end;
@@ -324,3 +325,11 @@ update_manager_kv(Domain, ManagerId, K, V) ->
             kz_datamgr:update_doc(?ZCONDUCTOR_DB, kz_doc:id(Doc), UpdateOptions)
     end.
 
+-spec delete_manager(kz_term:ne_binary(), kz_term:ne_binary()) -> any().
+delete_manager(Domain, ManagerId) ->
+    case get_manager_doc(Domain, ManagerId) of
+        'undefined' ->
+            'not_found';
+        Doc ->
+            kz_datamgr:del_doc(?ZCONDUCTOR_DB, kz_doc:id(Doc))
+    end.

@@ -311,10 +311,8 @@ zconductor. ",
                                       null -> <<>>;
                                       RPh -> RPh
                                   end,
-                      lager:info("Get_Users Req_Phone: ~p",[Req_Phone]),
                       case Active of
                           true when Req_Phone =/= <<>> andalso Req_Phone =/= undefined ->
-                              lager:info("Get_Users Work: ~p",[Req_Phone]),
                               Email = case cnd_utils:get_value([<<"EMAIL">>],X) of
                                           null -> <<>>;
                                           Em -> Em
@@ -624,17 +622,24 @@ zconductor. ",
                               end,
                               lists:delete(ID,Acc);
                           _ -> case cnd_utils:get_user_by_id(Domain,ID) of
-                                  {<<"-1">>,<<"no_user">>} -> ok;
+                                  {<<"-1">>,<<"no_user">>} -> ok; %,
+                                %  zconductor_util:delete_manager(Domain, ID);
                                   _ ->
                                       ets:delete(z_convert:to_atom(Domain), ID),
                                       case os:getenv("KAZOO_NODE") of
                                           'false' ->
-                                              sql:sql(update,managers,"active = 0",
-                                                               "domain = \"" ++  z_convert:to_list(Domain)
-                                                               ++ "\" and manager_id = \""
-                                                               ++ z_convert:to_list(ID) ++ "\"");
+                                            %  sql:sql(update,managers,"active = 0",
+                                            %                   "domain = \"" ++  z_convert:to_list(Domain)
+                                            %                   ++ "\" and manager_id = \""
+                                            %                   ++ z_convert:to_list(ID) ++ "\"");
+                                              sql:sql(delete,managers,
+                                                        "domain = \"" ++  z_convert:to_list(Domain)
+                                                        ++ "\" and manager_id = \""
+                                                        ++ z_convert:to_list(ID) ++ "\"");
                                           _ ->
-                                              zconductor_util:update_manager_kv(Domain, ID, <<"active">>, 0)
+                                            %  zconductor_util:update_manager_kv(Domain, ID, <<"active">>, 0)
+                                              zconductor_util:delete_manager(Domain, ID)
+                                              
                                       end
                               end,
                               Acc
