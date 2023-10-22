@@ -1,36 +1,3 @@
--ifndef(MILLISECONDS_IN_SECOND).
-
--define(MILLISECONDS_IN_SECOND, 1000).
--define(MILLISECONDS_IN_MINUTE, (?MILLISECONDS_IN_SECOND * ?SECONDS_IN_MINUTE)).
--define(MILLISECONDS_IN_HOUR, (?MILLISECONDS_IN_SECOND * ?SECONDS_IN_HOUR)).
--define(MILLISECONDS_IN_DAY, (?MILLISECONDS_IN_SECOND * ?SECONDS_IN_DAY)).
-
--define(MICROSECONDS_IN_SECOND, (1000 * ?MILLISECONDS_IN_SECOND)).
-
--define(SECONDS_IN_MINUTE,     60).
--define(SECONDS_IN_HOUR,     3600).
--define(SECONDS_IN_DAY,     86400).
--define(SECONDS_IN_WEEK,   604800).
--define(SECONDS_IN_YEAR, 31540000).
-
--define(MINUTES_IN_HOUR, 60).
--define(HOURS_IN_DAY, 24).
-
--define(WORKER(I), {I, {I, 'start_link', []}, 'permanent', 5 * ?MILLISECONDS_IN_SECOND, 'worker', [I]}).
--define(WORKER_ARGS(I, Args), {I, {I, 'start_link', Args}, 'permanent', 5 * ?MILLISECONDS_IN_SECOND, 'worker', [I]}).
--define(WORKER_TYPE(I, Type), {I, {I, 'start_link', []}, Type, 5 * ?MILLISECONDS_IN_SECOND, 'worker', [I]}).
--define(WORKER_ARGS_TYPE(I, Args, Type), {I, {I, 'start_link', Args}, Type, 5 * ?MILLISECONDS_IN_SECOND, 'worker', [I]}).
--define(WORKER_NAME_ARGS(I, N, Args), {N, {I, 'start_link', Args}, 'permanent', 5 * ?MILLISECONDS_IN_SECOND, 'worker', [I]}).
--define(WORKER_NAME_ARGS_TYPE(N, I, Args, Type), {N, {I, 'start_link', Args}, Type, 5 * ?MILLISECONDS_IN_SECOND, 'worker', [I]}).
--define(WORKER_APP_INIT(I, T), {I, {I, 'start_link', []}, 'temporary', T * ?MILLISECONDS_IN_SECOND, 'worker', [I]}).
-
--define(SUPER(I), {I, {I, 'start_link', []}, 'permanent', 'infinity', 'supervisor', [I]}).
--define(SUPER_TYPE(I, Type), {I, {I, 'start_link', []}, Type, 'infinity', 'supervisor', [I]}).
--define(SUPER_ARGS(I, Args), {I, {I, 'start_link', Args}, 'permanent', 'infinity', 'supervisor', [I]}).
--define(SUPER_ARGS_TYPE(I, Args, Type), {I, {I, 'start_link', Args}, Type, 'infinity', 'supervisor', [I]}).
--define(SUPER_NAME_ARGS(I, N, Args), {N, {I, 'start_link', Args}, 'permanent', 'infinity', 'supervisor', [I]}).
--define(SUPER_NAME_ARGS_TYPE(N, I, Args, Type), {N, {I, 'start_link', Args}, Type, 'infinity', 'supervisor', [I]}).
--define(SUPER_NAME_TYPE(N, I, Type), {N, {I, 'start_link', []}, Type, 'infinity', 'supervisor', [I]}).
 
 -define(MK_USER,
     {[{<<"call_forward">>,
@@ -58,11 +25,6 @@
       {<<"patterns">>,[]},
       {<<"pvt_type">>,<<"callflow">>}
     ]}).
-
--define(ZZ_APP_NAME, <<"zconductor">>).
--define(ONBILL_DB(ResellerId), <<(?ZZ_APP_NAME)/binary, "-", ResellerId/binary>>).
-
--endif.
 
 -define(CRM_CONDUCTOR_MYSQL_POOL, 'crm_conductor_mysql_pool').
 
@@ -212,3 +174,4 @@
               ,newclient = <<"">> :: binary()
               ,first_run = <<"">> :: binary()
               }).
+

@@ -12,6 +12,7 @@
         ]).
 
 -include_lib("crm_conductor.hrl").
+-include("zconductor.hrl").
 
 -record(state, {}).
 
