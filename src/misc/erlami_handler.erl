@@ -580,8 +580,7 @@ zconductor. ", [LinkedId,From,Exten_NoChange]);
       %  [true,_,_,_,_,_,_] ->
         [true,_,_,_,_,_] ->
             case cnd_utils:get_value(<<"debug_erlami_unknown">>,Param) of
-                1 -> spawn('erlami_handler','forward_event',[Event, Server]),
-                     lager:info("
+                1 -> lager:info("
 zconductor_~p: NewChannel UnNown Call:,
 zconductor:\tLinkedId == UniqueId: ~p,
 zconductor:\tChannelStateCheck: ~p,
@@ -687,7 +686,7 @@ zconductor:\tTo: ~p,
 zconductor:\tWith: ~ts (~p)
 zconductor. ", [<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,
                                          LinkedId,UniqueId,CallerIdNum,Exten,Calleridname,FromDid]);
-                                         _ -> ok
+                _ -> ok
             end,
             Props_Calls = [{#calls.answer_internal, Exten}
                           ,{#calls.to, Exten}
