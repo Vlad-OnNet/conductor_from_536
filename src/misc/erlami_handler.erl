@@ -354,25 +354,21 @@ zconductor. ", [<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,Lin
             case cnd_utils:get_value(<<"no_outbound">>,Param_Number) of
                 1 -> not_send;
                 _ -> case cnd_utils:get_value(<<"debug">>,Param) of
-                         0 -> ok;
-                         1 -> case cnd_utils:get_value(<<"debug">>,Param) of
-                                  1 -> spawn('erlami_handler','send_to_driver',[Server,'create_call',UniqueId]),
-                                       lager:info("
+                        1 -> lager:info("
 zconductor_~p: NewChannel Simple Outbound Call.
 zconductor:\tLinkedId: ~p,
 zconductor:\tFrom: ~p,
 zconductor:\tTo: ~p
 zconductor. ", [<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,LinkedId,Calleridnum, cnd_utils:number_change(Exten_Real)]),
-                                       lager:info("
+                            lager:info("
 zconductor_~p: Ringing Internal number for Outbound Call:
 zconductor:\tLinkedId: ~p,
 zconductor:\tFrom: ~p,
 zconductor:\tTo: ~p
 zconductor. ", [<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,LinkedId,Calleridnum,cnd_utils:number_change(Exten_Real)]);
-                                  _ -> ok
-                              end;
                          _ -> ok
-                     end
+                     end,
+                     spawn('erlami_handler','send_to_driver',[Server,'create_call',UniqueId])
             end;
       %  [true,true,true,false,false,true,true] -> % Внутренний звонок
         [true,true,false,false,true,true] -> % Внутренний звонок
