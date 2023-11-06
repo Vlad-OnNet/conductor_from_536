@@ -2,6 +2,7 @@
 -module(kazoo_customers).
 
 -include_lib("crm_conductor.hrl").
+-include("zconductor.hrl").
 
 -export([add_kazoo_subscriptions/0
         ,get_customers_realms/0
@@ -179,3 +180,4 @@ check_device(X, _, _, Type, Acc) when Type == <<"softphone">> orelse Type == <<"
     lists:append(Acc,[{cnd_utils:get_value([<<"username">>],X),cnd_utils:get_value([<<"device_type">>],X)}]);
 check_device(_, _, _, _, Acc) ->
     Acc.
+

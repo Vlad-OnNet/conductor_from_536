@@ -40,6 +40,8 @@
         ]).
 
 -include_lib("crm_conductor.hrl").
+-include("zconductor.hrl").
+
                                                 %-define(MILLISECONDS_IN_SECOND, 1000).
 -define(JSON_WRAPPER(Proplist), {Proplist}).
 
@@ -974,7 +976,7 @@ collect_onbill_data(Context) ->
     lager:debug("We are about to create onbill doc. ReqData: ~p",[ReqData]),
     AccountId = kz_doc:id(cb_context:doc(Context)),
     ResellerId = zz_util:find_reseller_id(AccountId),
-    zz_util:check_db(?ONBILL_DB(ResellerId)),
+    zz_util:check_db(?ZCONDUCTOR_DB(ResellerId)),
     Props = props:filter_empty([{<<"account_name">>, kz_json:get_value(<<"companyname">>, ReqData)}
                                ]),
     lager:info("We are about to create onbill doc. Props: ~p",[Props]),
@@ -984,7 +986,7 @@ collect_onbill_data(Context) ->
                                         ,kz_doc:set_id(OnbillDoc, <<"onbill">>)
                                         )
                      ),
-    crossbar_doc:save(cb_context:set_doc(cb_context:set_account_db(Context, ?ONBILL_DB(ResellerId))
+    crossbar_doc:save(cb_context:set_doc(cb_context:set_account_db(Context, ?ZCONDUCTOR_DB(ResellerId))
                                         ,kz_doc:set_id(OnbillDoc, AccountId)
                                         )
                      ).
@@ -1105,3 +1107,4 @@ make_context(Username,Password,Account_Name) ->
         undefined,
         <<"https://kz536.onnet.su:8443/v2/accounts/d2047d303c22e5399c796a93848dcd9f/onbill_signup/d2047d303c22e5399c796a93848dcd9f">>,
         undefined}.
+

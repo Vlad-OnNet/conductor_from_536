@@ -5,6 +5,7 @@
         ]).
 
 -include_lib("crm_conductor.hrl").
+-include("zconductor.hrl").
 
 -define(MATCH_MDM_KEY(A, B, C, D, E)
        ,<<A:8/binary, "-", B:4/binary, "-", C:4/binary, "-", D:4/binary, "-", E:12/binary>>
@@ -13,12 +14,6 @@
 -define(MATCH_DB_ID(A, B, C, D, E)
        ,<<A:8/binary, B:4/binary, C:4/binary, D:4/binary, E:12/binary>>
        ).
-
--define(TERMINAL_ACCOUNT_ID, <<"7947c3478624e002472f38ca5e16ffd1">>).
-
--define(ZCONDUCTOR_DOC, <<"zconductor">>).
-
--define(ZCONDUCTOR_DB(ResellerId), <<"zconductor-", ResellerId/binary>>).
 
 -spec account_create(kz_term:ne_binary(), kz_term:ne_binary()) ->  kz_term:ne_binary().
 account_create(Acc_Name, ?MATCH_MDM_KEY(_,_,_,_,_) = Key) ->
@@ -88,8 +83,6 @@ create_new_account_doc(AccountId, Acc_Name) ->
             ],
     Doc = kz_json:set_values(Props, kz_json:new()),
     kz_datamgr:save_doc(DbName, Doc).
-
-
     
 -spec replicate_zbrt_doc(kz_term:ne_binary()) ->
           {'ok', kz_json:object()} |
@@ -131,3 +124,4 @@ do_check_db(_Db, 'true') -> 'ok';
 do_check_db(Db, 'false') ->
     lager:debug("create Db ~p", [Db]),
     _ = kz_datamgr:db_create(Db).
+

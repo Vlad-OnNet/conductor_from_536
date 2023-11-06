@@ -12,6 +12,7 @@
         ]).
 
 -include("crm_conductor.hrl").
+-include("zconductor.hrl").
 
 -define(SERVER, ?MODULE).
 
