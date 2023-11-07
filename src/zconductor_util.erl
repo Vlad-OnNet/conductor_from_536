@@ -21,6 +21,7 @@
         ,get_manager_docs/1
         ,update_manager_kv/4
         ,delete_manager/2
+        ,account_id_by_domain/1
         ]).
 
 -spec db_classify(kz_term:ne_binary()) -> 'ok'.
@@ -333,3 +334,15 @@ delete_manager(Domain, ManagerId) ->
         Doc ->
             kz_datamgr:del_doc(?ZCONDUCTOR_DB, kz_doc:id(Doc))
     end.
+
+-spec account_id_by_domain(kz_term:ne_binary()) -> any().
+account_id_by_domain(Domain) ->
+    ViewOptions = [{'startkey', Domain} ,{'endkey', Domain}],
+    case kz_datamgr:get_results(?ZCONDUCTOR_DB, ?ZCONDUCTOR_LISTING_BY_DOMAIN, ViewOptions) of
+        {'ok', [JObj]} ->
+            kz_json:get_value([<<"value">>,<<"account_id">>],JObj);
+        {'error', _R} ->
+            lager:debug("unable to get account_id_by_domain of"),
+            'undefined'
+    end.
+

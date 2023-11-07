@@ -9,6 +9,7 @@
 
 -define(MANAGERS, <<"zconductor/managers_listing">>).
 -define(CLIENTS, <<"zconductor/clients_listing">>).
+-define(ZCONDUCTOR_LISTING_BY_DOMAIN, <<"zconductor/listing_by_domain">>).
 -define(ENABLED_CLIENTS, <<"zconductor/enabled_clients_listing">>).
 
 -define(ZCONDUCTOR_DOC, <<"zconductor">>).
