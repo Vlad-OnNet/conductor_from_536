@@ -9,7 +9,7 @@
             "map": "function(doc) { if (doc.pvt_type != 'client' || !doc.pvt_enabled || doc.pvt_deleted) return; emit(doc._id, {'id': doc._id, 'enabled':doc.pvt_enabled}); }"
         },
         "listing_by_domain": {
-            "map": "function(doc) { if (doc.pvt_type != 'client' || doc.pvt_deleted) return; var domain = doc.domain.toLowerCase(); domain = domain.replace(/[^a-z0-9-.]/g, ''); var account_id = doc.pvt_account_id || doc.ws_account_id; emit(domain, {'account_id': account_id}); }"
+            "map": "function(doc) { if (doc.pvt_type != 'client' || doc.pvt_deleted) return; var domain = doc.domain.toLowerCase(); domain = domain.replace(/[^a-z0-9-.]/g, ''); var account_id = doc.pvt_account_id || doc.ws_account_id; emit(domain, {'client_doc_id': doc._id, 'account_id': account_id}); }"
         },
         "managers_listing": {
             "map": "function(doc) { if (doc.pvt_type != 'manager' || doc.pvt_deleted) return; emit(doc._id, {'id': doc._id, 'domain':doc.domain, 'manager_id':doc.manager_id}); }"
