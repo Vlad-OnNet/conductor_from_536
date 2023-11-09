@@ -1728,8 +1728,11 @@ uon_sync_update(Domain) ->
                     sql:sql(update,<<"clients">>,"enabled=0,disabled_cause=\"Stop Uon\"","domain = \""
                             ++ z_convert:to_list(Domain) ++ "\"");
                 _ ->
-                    zconductor_util:update_clientfield_by_field(<<"domain">>, Domain, <<"pvt_enabled">>, 'false'),
-                    zconductor_util:update_clientfield_by_field(<<"domain">>, Domain, <<"disabled_cause">>, <<"Stop Uon">>)
+                    UpdProps = [{<<"pvt_enabled">>, 'false'}
+                               ,{<<"disabled_cause">>, <<"Stop Uon">>}
+                               ],
+                    zconductor_util:update_client_doc_by_domain(Domain, UpdProps)
+
             end
     end,
     ok.
@@ -1760,8 +1763,10 @@ uon_enable(Domain) ->
                     sql:sql(update,<<"clients">>,"enabled=1,disabled_cause=\"Start UON\"","domain = \""
                             ++ z_convert:to_list(Domain) ++ "\"");
                 _ ->
-                    zconductor_util:update_clientfield_by_field(<<"domain">>, Domain, <<"pvt_enabled">>, 'true'),
-                    zconductor_util:update_clientfield_by_field(<<"domain">>, Domain, <<"disabled_cause">>, <<"Start UON">>)
+                    UpdProps = [{<<"pvt_enabled">>, 'true'}
+                               ,{<<"disabled_cause">>, <<"Start Uon">>}
+                               ],
+                    zconductor_util:update_client_doc_by_domain(Domain, UpdProps)
             end,
             case ets:select(z_convert:to_atom(Domain),Match) of
                 [] ->
@@ -1808,8 +1813,10 @@ uon_enable(Domain) ->
                     sql:sql(update,<<"clients">>,"enabled=0,disabled_cause=\"Stop Uon\"","domain = \""
                             ++ z_convert:to_list(Domain) ++ "\"");
                 _ ->
-                    zconductor_util:update_clientfield_by_field(<<"domain">>, Domain, <<"pvt_enabled">>, 'false'),
-                    zconductor_util:update_clientfield_by_field(<<"domain">>, Domain, <<"disabled_cause">>, <<"Stop UON">>)
+                    UpdProps = [{<<"pvt_enabled">>, 'false'}
+                               ,{<<"disabled_cause">>, <<"Stop Uon">>}
+                               ],
+                    zconductor_util:update_client_doc_by_domain(Domain, UpdProps)
             end
     end,
     ok.
@@ -1821,8 +1828,10 @@ uon_disable(Domain) ->
             sql:sql(update,<<"clients">>,"enabled=0,disabled_cause=\"Stop Uon\"","domain = \""
                     ++ z_convert:to_list(Domain) ++ "\"");
         _ ->
-            zconductor_util:update_clientfield_by_field(<<"domain">>, Domain, <<"pvt_enabled">>, 'false'),
-            zconductor_util:update_clientfield_by_field(<<"domain">>, Domain, <<"disabled_cause">>, <<"Stop UON">>)
+            UpdProps = [{<<"pvt_enabled">>, 'false'}
+                       ,{<<"disabled_cause">>, <<"Stop Uon">>}
+                       ],
+            zconductor_util:update_client_doc_by_domain(Domain, UpdProps)
     end,
     case cnd_utils:get_client_js(Domain) of
         [] -> ok;
