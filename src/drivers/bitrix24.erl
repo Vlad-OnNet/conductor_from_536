@@ -92,9 +92,9 @@ zconductor_~p: refresh_token: ~p ",[Domain, Domain]);
                            ,"domain = \"" ++ z_convert:to_list(Domain) ++ "\"");
                 _ ->
                     PropsList = [{<<"access_token">>, Access_Token}
-                            ,{<<"refresh_token">>, Refresh_Token_New}
-                            ,{<<"token_expires">>, Token_Expires}
-                            ],
+                                ,{<<"refresh_token">>, Refresh_Token_New}
+                                ,{<<"token_expires">>, Token_Expires}
+                                ],
                     zconductor_util:update_client_doc_by_domain(Domain, PropsList)
             end;
         false -> ok %, lager:info("Access Token: ~p ",[Access_Token])
