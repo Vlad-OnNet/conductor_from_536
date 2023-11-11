@@ -1,0 +1,165 @@
+<html>
+  <head>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf8">
+    <title>Websocket client</title>
+    Server: <input id="serverhost" type="text">
+    Username: <input id="user" type="text">
+    Password <input id="pass" type="password">
+    <script src="/static/js/jquery.min.js"></script>
+    <script src="/static/js/md5_generator.js"></script>
+    <script type="text/javascript">
+      
+      var websocket = null;
+      var pingTimeout = null;
+
+//      $(document).ready(init);
+      
+      function server_write() {
+          server = $("#serverhost").val();
+          login = $("#user").val();
+          pass=$("#pass").val();
+          creds=$.md5(login + ":" + pass);
+          $('#server').val("wss://" + window.location.host + "/crm_conductor?server=" + server + "&authtoken=" + creds);
+          connect();
+      };
+
+      function init() {
+          if(!("WebSocket" in window)){  
+              $('#status').append('<p><span style="color: red;">websockets are not supported </span></p>');
+              $("#navigation").hide();  
+          } else {
+              $('#status').append('<p><span style="color: green;">websockets are supported </span></p>');
+          //    connect();
+          };
+              $("#connected").hide(); 	
+              $("#content").hide(); 	
+      };
+
+      function connect()
+      {
+        if(websocket === null){
+          wsHost = $("#server").val();
+          websocket = new WebSocket(wsHost);
+          showScreen('<b>Connecting to: ' +  wsHost + '</b>'); 
+          websocket.onopen = function(evt) { onOpen(evt) }; 
+          websocket.onclose = function(evt) { onClose(evt) }; 
+          websocket.onmessage = function(evt) { onMessage(evt) }; 
+          websocket.onerror = function(evt) { onError(evt) }; 
+    //      if(pingTimeout !== null) {clearInterval(pingTimeout)};
+          pingTimeout = setTimeout(send_ping, 10000);
+        }
+      };  
+      
+      function disconnect() {
+          websocket.close();
+      }; 
+
+      function toggle_connection(){
+          if(!websocket){ connect(); }
+          else {
+              if(websocket.readyState == websocket.OPEN){
+                  disconnect();
+              } else {
+                  connect();
+              };
+          }
+      };
+
+      function sendTxt() {
+          if(websocket.readyState == websocket.OPEN){
+              txt = $("#send_txt").val();
+              websocket.send(txt);
+              showScreen('sending: ' + txt); 
+          } else {
+               showScreen('websocket is not connected'); 
+          };
+      };
+
+      function onOpen(evt) { 
+          var time = new Date();
+          showScreen('<span style="color: green;">CONNECTED - ' + time.getHours() + ':' + time.getMinutes() + ':' + time.getSeconds() + ' </span>'); 
+          $("#connected").fadeIn('slow');
+          $("#content").fadeIn('slow');
+      };  
+
+      function onClose(evt) { 
+          console.log("Close: " + websocket.readyState);
+          console.log(evt);
+          var time = new Date();
+          showScreen('<span style="color: red;">DISCONNECTED - ' + time.getHours() + ':' + time.getMinutes() + ':' + time.getSeconds() + ' </span>');
+      };  
+
+      function onMessage(evt) { 
+          if(evt.data == "pong" || evt.data == "{[{\"pong\": \"pong\"}]}" ){
+          //    clearTimeout(pingTimeout);
+              console.log('pong recieved');
+          } else {
+              try {console.log(JSON.parse(evt.data));}
+              catch(e) {console.log(evt.data);}
+              showScreen('<span style="color: blue;">RESPONSE: ' + evt.data+ '</span>');
+          };
+      };  
+
+      function onError(evt) {
+          showScreen('<span style="color: red;">ERROR: ' + evt.data+ '</span>');
+      };
+
+      function showScreen(txt) { 
+          $('#output').prepend('<p>' + txt + '</p>');
+      };
+
+      function clearScreen() 
+      { 
+          $('#output').html("");
+      };
+
+      function send_ping() 
+      { 
+          if (websocket.readyState > 1) {
+              pingTimeout = clearTimeout(pingTimeout);
+              websocket = null;
+              setTimeout(connect, 2000);
+          }
+          else if (websocket.readyState == 1) {
+//          pingTimeout = setTimeout(connect, 2000);
+              console.log('sending ping');
+//              websocket.send('ping');
+              websocket.send('{[{"ping": "ping"}]}');
+              pingTimeout = clearTimeout(pingTimeout);
+              pingTimeout = setTimeout(send_ping, 10000);
+          }
+      };
+
+
+    </script>
+  </head>
+
+  <body>
+    <div id="header">
+        <h1>Websocket client</h1>
+        <div id="status"></div>
+    </div>
+
+
+    <div id="navigation">
+        <p id="connecting">
+            <input type='text' id="server" value=""></input>
+            <button type="button" onclick="server_write()">connection</button>
+            <button type="button" onclick="toggle_connection()">disconnect/connect</button>
+        </p>
+        <div id="connected">
+            <p>
+                <input type='text' id="send_txt" value=></input>
+                <button type="button" onclick="sendTxt();">send</button>
+            </p>
+        </div>
+        <div id="content">
+            <button id="clear" onclick="clearScreen()" >Clear text</button>
+            <div id="output"></div>
+        </div>
+    </div>
+    <div>
+        <a href="static/OnNet_Chrome_Module_v3/OnNet_Chrome_Module_v3.zip">Расширение</a>
+    </div>
+  </body>
+</html> 

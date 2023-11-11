@@ -1,0 +1,358 @@
+@charset"UTF-8";
+
+/* CSS Document */
+ html, body {
+    margin: 0;
+    padding: 0;
+    font-family:'Open Sans', sans-serif;
+    color: #494949;
+}
+
+.onnet_incomming_call_top {
+    width: 202px;
+    height: 40px;
+    margin: 5px auto 0;
+    display: none;
+}
+
+.onnet_popup {
+    width: 300px;
+    border: double;
+    color: #000;
+    font-size:16;
+    background-color: #fff;
+    border-color: #4cae4c;
+    border-radius: 5px;
+    padding: 10px;
+    display:none;
+    margin-bottom: 10px;
+}
+#onnet_errorMessage {
+    display: none;
+}
+#onnet_wrapper {
+    opacity: 0.7;
+    box-shadow: 0 0 5px rgb(0 0 0 / 90%);
+    width:212px;
+    align:center;
+    padding:5px;
+    background-color:#424952;
+    float:right;
+    position:fixed;
+//    bottom: 40px;
+    right:10px;
+    border-radius: 10px;
+    z-index: 9999;
+}
+
+.onnet_span_phone {
+    font-weight: bold;
+    font-size: 16px;
+}
+
+.onnet_manager_button {
+    display: none;
+    float: left;
+    width: 100%;
+    color: #FFF;
+    background-color: red;
+    border-radius: 5px;
+    margin: 1px auto;
+    padding: 2px 5px;
+    cursor: pointer;
+    cursor: hand;
+    text-align: left;
+}
+
+.onnet_manager_button:hover {
+    background: #006C00!important;
+}
+
+.onnet_manager_button:active {
+    background: #006C00;
+    border: solid 1px black;
+    padding: 1px 4px;
+}
+
+#onnet_phone_managers::-webkit-scrollbar {
+  width: 0;
+}
+
+#onnet_phone_managers {
+    overflow: auto;
+    max-height: 80%;
+    max-width: 180px;
+    min-height: 30px;
+    display: none;
+    background: gray;
+    opacity: 0.7;
+    box-shadow: 0 0 5px rgb(0 0 0 / 90%);
+    align: center;
+    padding: 15px 5px 5px 5px;
+    background-color: #424952;
+    position: fixed;
+//    bottom: 40px;
+//    right: 226px;
+    border-radius: 10px;
+    z-index: 9999;
+}
+.onnet_callInfo {
+    width: 162px;
+ //   height: 70px;
+    display:block;
+    float:left;
+}
+#onnet_connectedCall .onnet_callInfo {
+    width: 140px;
+}
+#onnet_dialPad div{
+    -moz-user-select: -moz-none;
+    -khtml-user-select: none;
+    -webkit-user-select: none;
+    -ms-user-select: none;
+    user-select: none;
+}
+.onnet_callInfo h3 {
+    width: 166px;
+    color: #389400;
+    margin: 10px 0 10px 0;
+    color: white;
+    display:block;
+}
+
+#onnet_incomingCall .onnet_callInfo, #onnet_incomingCall .onnet_callInfo h3, #onnet_incomingCall .onnet_callInfo p {
+    width:212px;
+}
+.onnet_callInfo p {
+    width: 166px;
+    margin: 0px 0px 5px 0px;
+    color: white;
+    display:block;
+}
+#onnet_answer, #onnet_answer_top, #onnet_hangUp, #onnet_reject, #onnet_reject_top, #onnet_connectCall, #onnet_mute, #onnet_blind_transfer, #onnet_pbx_secret_save {
+    color: #FFF;
+    background-color: #389400;
+    width: 40px;
+    height: 40px;
+    float: right;
+    text-align: center;
+    font-size: 24px;
+//    margin: 10px 0px 10px 0px;
+    border-radius: 25px 25px 25px 25px;
+    -moz-border-radius: 25px 25px 25px 25px;
+    -webkit-border-radius: 25px 25px 25px 25px;
+    cursor: pointer;
+    cursor: hand;
+}
+#onnet_mute:active, #onnet_connectCall:active, #onnet_reject:active, #onnet_reject_top:active, #onnet_hangUp:active, #onnet_answer:active, #onnet_answer_top:active, #onnet_blind_transfer {
+    background-color: #B6B6B6;
+    -webkit-box-shadow: 0px 1px 7px 2px rgba(0, 0, 0, 0.45);
+    -moz-box-shadow: 0px 1px 7px 2px rgba(0, 0, 0, 0.45);
+    box-shadow: 0px 1px 7px 2px rgba(0, 0, 0, 0.45);
+    border: none;
+}
+#onnet_hangUp, #onnet_reject, #onnet_reject_top {
+    -ms-transform: rotate(180deg);
+    /* IE 9 */
+    -webkit-transform: rotate(180deg);
+    /* Chrome, Safari, Opera */
+    transform: rotate(180deg);
+}
+#onnet_hangUp {
+    background-color: #A90002;
+}
+#onnet_hangUp .fa {
+    margin-top: 8px!important;
+}
+#onnet_reject, #onnet_reject_top {
+    background-color: #A90002;
+    color: #FFF;
+    margin-right: 10px;
+}
+
+#onnet_connectCall, #onnet_answer, #onnet_answer_top, #onnet_mute, #onnet_blind_transfer, #onnet_reject, #onnet_reject_top, #onnet_hangUp {
+    background-size: 24px;
+    background-position: center;
+    background-repeat: no-repeat;
+}
+#onnet_popup_close {
+    width:8px;
+    height:8px;
+    background-size: 8px;
+    background-position: center;
+    background-repeat: no-repeat;
+}
+
+#onnet_connectCall, #onnet_mute, #onnet_blind_transfer, #onnet_pbx_secret_save {
+    color: #FFF;
+    background-color: #389400;
+    width:40px;
+    height: 40px;
+    font-size: 24px;
+    text-align: center;
+    margin: 0;
+    border-radius: 5px 5px 5px 5px;
+    -moz-border-radius: 5px 5px 5px 5px;
+    -webkit-border-radius: 5px 5px 5px 5px;
+    cursor: pointer;
+    cursor: hand;
+}
+#onnet_mute {
+    color: #545454;
+    margin: 0 auto;
+    width: 40px;
+    height: 40px;
+    margin: 5px 10px 5px 50px!important;
+//    margin: 5px 86px 5px 0px!important;
+    border-radius: 25px 25px 25px 25px;
+    -moz-border-radius: 25px 25px 25px 25px;
+    -webkit-border-radius: 25px 25px 25px 25px;
+    background-color: #FFF;
+    float: left;
+}
+#onnet_blind_transfer {
+    color: #545454;
+    margin: 0 auto;
+    width: 40px;
+    height: 40px;
+    margin: 5px 50px 5px 10px!important;
+//    margin: 5px 86px 5px 0px!important;
+    border-radius: 25px 25px 25px 25px;
+    -moz-border-radius: 25px 25px 25px 25px;
+    -webkit-border-radius: 25px 25px 25px 25px;
+    background-color: #FFF;
+}
+.onnet_muteActive {
+    color: #FFF;
+    background-color:#389400;
+}
+#onnet_to, #onnet_pbx_data {
+//    border-bottom: 2px solid #BBBBBB;
+    text-align: left;
+}
+#onnet_toField, #onnet_pbx_secret{
+//    margin-top: 20px;
+    padding: 0 5px;
+    font-size: 20px;
+    font-family:'Open Sans', sans-serif;
+    width: 158px;
+    height: 40px;
+    border-radius: 5px!important;
+    -moz-border-radius: 2px 2px 2px 2px;
+    -webkit-border-radius: 2px 2px 2px 2px;
+    border: 0px solid #B8B8B8;
+}
+
+#onnet_dialPad {
+//    width: 140px;
+//    height: 208px;
+    margin:0 auto;
+}
+#onnet_dialPad div {
+/*    float: left;
+    width: 50px;
+    height: 50px;
+    text-align: center;
+    font-size: 26px;
+    margin: 25px 15px 0px 15px;
+    box-sizing:border-box;
+    -moz-box-sizing:border-box;
+    -webkit-box-sizing:border-box;
+    border-radius: 10px;
+    -moz-border-radius: 10px;
+    -webkit-border-radius: 10px;
+    border: 1px solid #E8E8E8;
+    padding-top: 5px;
+    */
+    font-family: Arial;
+    font-size: 20px;
+    padding:18px 0;
+    width: 66px;
+    background: #334e61;
+    border: 2px white solid;
+    color: white;
+    text-align: center;
+    float:left;
+    display: block
+}
+
+#onnet_dialPad .onnet_btnphone_l {
+            margin-left:2px;
+        }
+        
+#onnet_dialPad div:hover {
+    background-color: #389400;
+    color: #FFF;
+    cursor: pointer;
+    cursor: hand;
+}
+#onnet_dialPad div:active {
+    background-color: #B2B2B2;
+ //   -webkit-box-shadow: 0px 1px 7px 2px rgba(0, 0, 0, 0.45);
+ //   -moz-box-shadow: 0px 1px 7px 2px rgba(0, 0, 0, 0.45);
+ //   box-shadow: 0px 1px 7px 2px rgba(0, 0, 0, 0.45);
+ //   border: none;
+}
+#onnet_answer .fa, #onnet_answer_top .fa, #onnet_reject .fa, #onnet_reject_top .fa, #onnet_hangUp .fa, #onnet_mute .fa, #onnet_blind_transfer .fa, #onnet_connectCall .fa {
+    margin-top: 8px;
+}
+#onnet_answer .fa, #onnet_answer_top .fa {
+    -webkit-animation: callp 1s;
+    animation: callp 1s;
+    -webkit-animation-iteration-count: infinite;
+    -webkit-animation-direction: alternate;
+    -webkit-animation-play-state: running;
+    animation-iteration-count: infinite;
+    animation-direction: alternate;
+    animation-play-state: running;
+}
+@-webkit-keyframes onnet_callp {
+    from {
+        color: #FFF;
+    }
+    to {
+        color: #389400;
+    }
+}
+@keyframes onnet_callp {
+    from {
+        color: #FFF;
+    }
+    to {
+        color: #389400;
+    }
+}
+#onnet_reject, #onnet_reject_top {
+    width: 72px;
+}
+#onnet_answer, #onnet_answer_top {
+    width: 120px;
+    -webkit-animation: call 1s;
+    animation: call 1s;
+    -webkit-animation-iteration-count: infinite;
+    -webkit-animation-direction: alternate;
+    -webkit-animation-play-state: running;
+    animation-iteration-count: infinite;
+    animation-direction: alternate;
+    animation-play-state: running;
+}
+@-webkit-keyframes onnet_call {
+    from {
+        background: #389400;
+    }
+    to {
+        background: #FFF;
+    }
+}
+@keyframes onnet_call {
+    from {
+        background: #389400;
+    }
+    to {
+        background: #FFF;
+    }
+}
+
+#onnet_little_phone_button .fa {
+    color: green;
+}

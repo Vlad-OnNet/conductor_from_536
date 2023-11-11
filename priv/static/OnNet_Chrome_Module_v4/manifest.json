@@ -1,0 +1,65 @@
+{
+    "action": {
+        "default_icon": "images/onnet_icon_small.png",
+        "default_popup": "options.html",
+        "default_title": "OnNet CRM Module"
+    },
+    "background": {
+        "service_worker": "js/background.js"
+    },
+    "content_scripts": [
+        {
+            "exclude_matches": [
+                "*://*.u-on.ru/login.*"
+            ],
+            "js": [
+                "js/jquery.min.js",
+                "js/onnet_html.js"
+            ],
+            "matches": [
+                "*://*/*"
+            ]
+        }
+    ],
+    "host_permissions": [
+        "*://*/*"
+    ],
+    "manifest_version": 3,
+    "name": "OnNet WS and JsSIP",
+    "optional_permissions": [],
+    "options_page": "options.html",
+    "permissions": [
+        "contextMenus",
+        "tabs",
+        "activeTab",
+        "notifications",
+        "webRequest",
+        "storage"
+    ],
+    "version": "3.0.0",
+    "web_accessible_resources": [
+        {
+            "matches": [
+                "<all_urls>"
+            ],
+            "resources": [
+                "js/background.js",
+                "audio.html",
+                "jssip.html",
+                "images/inbound_call.wav",
+                "css/onnet.css",
+                "css/onnet_jssip.css",
+                "css/call.png",
+                "css/cancel_white.png",
+                "css/cancel.png",
+                "css/phone.png",
+                "css/fa-phone.png",
+                "css/fa-phone-rotate.png",
+                "css/fa-microphone.png",
+                "css/fa-microphone-slash.png",
+                "css/fa-exchange.png",
+                "js/audio.js"
+            ]
+        }
+    ]
+}

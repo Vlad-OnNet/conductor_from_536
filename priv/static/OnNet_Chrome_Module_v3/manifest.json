@@ -1,0 +1,50 @@
+{
+    "background": {
+        "scripts": [
+            "js/jssip.min.js",
+            "js/onnet_ws.js",
+            "js/onnet_jssip.js"
+        ]
+    },
+    "browser_action": {
+        "default_icon": "images/onnet_icon_small.png",
+        "default_popup": "options.html",
+        "default_title": "OnNet CRM Module"
+    },
+    "content_scripts": [
+        {
+            "exclude_matches": [
+                "*://*.u-on.ru/login.*"
+            ],
+            "js": [
+                "js/jquery.min.js",
+                "js/315d59fbdb.js",
+                "js/onnet_html.js"
+            ],
+            "matches": [
+                "*://*/*"
+            ]
+        }
+    ],
+    "manifest_version": 2,
+    "name": "OnNet WS and JsSIP",
+    "options_page": "options.html",
+    "permissions": [
+        "contextMenus",
+        "tabs",
+        "activeTab",
+        "notifications",
+        "webRequest",
+        "storage"
+    ],
+    "version": "2.0.0",
+    "web_accessible_resources": [
+        "images/inbound_call.wav",
+        "css/onnet.css",
+        "css/onnet_jssip.css",
+        "css/call.png",
+        "css/cancel_white.png",
+        "css/phone.png",
+        "js/audio.js"
+    ]
+}

@@ -1,0 +1,24 @@
+{application,zconductor,
+  [
+    {applications,[kazoo
+                  ,kazoo_amqp
+                  ,kazoo_apps
+                  ,kazoo_stdlib
+                  ,kazoo_data
+                  ,kernel
+
+                  ,erlami
+
+                  ,lager
+                  ,stdlib
+                  ]
+    },
+
+    {description,"Zconductor - CRM integrations app"},
+    {env,[{is_kazoo_app,true}]},
+    {mod,{zconductor_app,[]}},
+    {modules,[]},
+    {registered,[zconductor_cache,zconductor_sup]},
+    {vsn,"4.0.0"}
+  ]
+}.
