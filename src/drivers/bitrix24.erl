@@ -290,8 +290,7 @@ zconductor. ",[Domain,Start,Link,Answer1]);
                      case cnd_utils:get_value(<<"debug">>,Param) of
                          1 -> lager:info("
 zconductor_~p: Error: bitrix24:get_users / Get_Users Anwer: ~p
-zconductor. ",
-                                         [Domain,<<Err/binary, ";", Err_Desc/binary>>]);
+zconductor. ", [Domain,<<Err/binary, ";", Err_Desc/binary>>]);
                          _ -> ok
                      end,
                                                 % bitrix24_disable(Domain),
@@ -1669,7 +1668,7 @@ zconductor_~p: Answer Destroy Hide Message:
 zconductor:\tLink: ~p,
 zconductor:\tAnswer: ~p
 zconductor. ",[Domain,Link,Answer]);
-                 _ -> ok
+                    _ -> ok
                 end,
                 Result = cnd_utils:get_value([<<"result">>],jiffy:decode(Answer)),
                 case Result of
@@ -2754,8 +2753,13 @@ zconductor. ",[Domain,self(),Data]);
     C2call_reverse = cnd_utils:get_value(<<"c2call_reverse">>,Param),
     C2Call_Reverse_User = case User_Params of
                               <<"no_user">> -> 0;
-                              [Params|_] -> cnd_utils:get_value(<<"c2call_reverse">>,Params);
+                              [CRU|_] -> cnd_utils:get_value(<<"c2call_reverse">>,CRU);
                               _ -> 0
+                          end,
+    Sip_Type_User = case User_Params of
+                              <<"no_user">> -> Sip_Type;
+                              [STU|_] -> cnd_utils:get_value(<<"transport">>,STU);
+                              _ -> Sip_Type
                           end,
     case cnd_utils:get_user_by_id(Domain,From_Id) of
         {<<"-1">>,_} -> ok;
@@ -2880,7 +2884,7 @@ zconductor. ",[Domain,
                                 1 -> lager:info("
 zconductor_~p: C2Call Data Revers?:
 zconductor:\tC2call_Revers==1: ~p,
-zconductor:\tSip_Type: ~p,
+zconductor:\tSip_Type_User: ~p,
 zconductor:\tFrom_Id: ~p,
 zconductor:\tFrom: ~p,
 zconductor:\tAmi_Server: ~p,
@@ -2892,7 +2896,7 @@ zconductor:\tPrefix+To: ~p,
 zconductor:\tOriginate_Context: ~p,
 zconductor:\tJObj_L: ~p
 zconductor. ", [Domain,C2call_reverse == 1 orelse C2Call_Reverse_User == 1,
-                             Sip_Type,From_Id,From,Ami_Server,To,User_Phone,Call_Id,Domain,
+                             Sip_Type_User,From_Id,From,Ami_Server,To,User_Phone,Call_Id,Domain,
                              <<(z_convert:to_binary(Prefix))/binary, To/binary>>,Originate_Context,JObj_L]);
                                 _ -> ok
                             end,
@@ -2900,7 +2904,7 @@ zconductor. ", [Domain,C2call_reverse == 1 orelse C2Call_Reverse_User == 1,
                             case C2call_reverse == 1 orelse C2Call_Reverse_User == 1 of
                                 true -> erlami_client:send_action(z_convert:to_atom(Ami_Server),
                                             erlami_message:new_action("originate",
-                                                %    [{"channel", z_convert:to_list(<<Sip_Type/binary, "/",
+                                                %    [{"channel", z_convert:to_list(<<Sip_Type_User/binary, "/",
                                                 [{"channel", z_convert:to_list(<<"local/",
                                                     (z_convert:to_binary(Prefix))/binary,
                                                     %%     To/binary, "@", 
@@ -2919,7 +2923,7 @@ zconductor. ", [Domain,C2call_reverse == 1 orelse C2Call_Reverse_User == 1,
                                                 {"async","true"}]), fun erlami_handler:response_callback/2);
                                 false -> erlami_client:send_action(z_convert:to_atom(Ami_Server),
                                             erlami_message:new_action("originate",
-                                                [{"channel", z_convert:to_list(<<Sip_Type/binary, "/",
+                                                [{"channel", z_convert:to_list(<<Sip_Type_User/binary, "/",
                                                     %%     From/binary, "@", 
                                                     %%     Originate_Context/binary>>)},
                                                     From/binary>>)},
