@@ -297,8 +297,10 @@ ami_enable(Domain) ->
             sql:sql(update,<<"clients">>,"enabled=1, disabled_cause=\"AMI Connected Request\"","crm_api_url = \""
                     ++ z_convert:to_list(Domain) ++ "\"");
         _ ->
-            zconductor_util:update_clientfield_by_field(<<"domain">>, Domain, <<"pvt_enabled">>, 'true'),
-            zconductor_util:update_clientfield_by_field(<<"domain">>, Domain, <<"disabled_cause">>, <<"AMI Connected Request">>)
+            UpdProps = [{<<"pvt_enabled">>, 'true'}
+                       ,{<<"disabled_cause">>, <<"AMI Connected Request">>}
+                       ],
+            zconductor_util:update_client_doc_by_domain(Domain, UpdProps)
     end,
     case Ami_Server of
         'not_found' ->
@@ -482,13 +484,17 @@ install_json(Domain,Driver,Acc_Id,Access_Token) ->
             lager:info("Install: ~p ~p ~p ~p ~p",[Domain,Driver,Acc_Id,Access_Token,Sql_Data]),
             case Sql_Data of
                 [[Domain,Acc_Id]] -> lager:info("Already Created ~p",[Client]);
-                [[Domain,Def_Kazoo_Account]] when Def_Kazoo_Account == <<"some_ws_id">> orelse Def_Kazoo_Account == <<"kazoo_account_id">> ->
+                [[Domain,Def_Kazoo_Account]] when Def_Kazoo_Account == <<"some_ws_id">>
+                                                  orelse Def_Kazoo_Account == <<"kazoo_account_id">> ->
                     case os:getenv("KAZOO_NODE") of
                         'false' ->
                             Req = "ws_account_id = \"" ++ z_convert:to_list(Acc_Id) ++ "\"",
                             sql:sql(update,<<"clients">>,Req, "domain = \"" ++ z_convert:to_list(Domain) ++ "\"");
                         _ ->
-                            zconductor_util:update_clientfield_by_field(<<"domain">>, Domain, <<"ws_account_id">>, Acc_Id)
+                            UpdProps = [{<<"ws_account_id">>, Acc_Id}
+                                       ,{<<"pvt_account_id">>, Acc_Id}
+                                       ],
+                            zconductor_util:update_client_doc_by_domain(Domain, UpdProps)
                     end
             end
     end.
@@ -509,9 +515,11 @@ get(Domain,Access_Token,Refresh_Token,Token_Expires) ->
                             ++ "\", token_expires = \"" ++ z_convert:to_list(Token_Expires)
                             ++ "\"", "domain = \"" ++ z_convert:to_list(Domain) ++ "\"");
                 _ ->
-                    zconductor_util:update_clientfield_by_field(<<"domain">>, Domain, <<"access_token">>, Access_Token),
-                    zconductor_util:update_clientfield_by_field(<<"domain">>, Domain, <<"refresh_token">>, Refresh_Token),
-                    zconductor_util:update_clientfield_by_field(<<"domain">>, Domain, <<"token_expires">>, Token_Expires)
+                    UpdProps = [{<<"access_token">>, Access_Token}
+                               ,{<<"refresh_token">>, Refresh_Token}
+                               ,{<<"token_expires">>, Token_Expires}
+                               ],
+                    zconductor_util:update_client_doc_by_domain(Domain, UpdProps)
             end,
             Props = [{#drivers.file, jiffy:encode(Data3)}],
             case ets:info(z_convert:to_atom(Domain)) of
@@ -1127,24 +1135,26 @@ change_data_json(Acc_Id,Data_QS,Access_Token) ->
                                         ++ "\'",
                                     sql:sql(update,<<"clients">>,Req, "domain = \"" ++ z_convert:to_list(Domain) ++ "\"");
                                 _ ->
-                                    zconductor_util:update_clientfield_by_field(<<"domain">>, Domain, <<"pbx_server">>, Pbx_server),
-                                    zconductor_util:update_clientfield_by_field(<<"domain">>, Domain, <<"pbx_port">>, Pbx_port),
-                                    zconductor_util:update_clientfield_by_field(<<"domain">>, Domain, <<"pbx_username">>, Pbx_username),
-                                    zconductor_util:update_clientfield_by_field(<<"domain">>, Domain, <<"pbx_secret">>, Pbx_secret),
-                                    zconductor_util:update_clientfield_by_field(<<"domain">>, Domain, <<"ws_account_id">>, Acc_Id),
-                                    zconductor_util:update_clientfield_by_field(<<"domain">>, Domain, <<"pvt_account_id">>, Acc_Id),
-                                    zconductor_util:update_clientfield_by_field(<<"domain">>, Domain, <<"ws_authtoken">>, Ws_authtoken),
-                                    zconductor_util:update_clientfield_by_field(<<"domain">>, Domain, <<"sip_driver">>, Sip_driver),
-                                    zconductor_util:update_clientfield_by_field(<<"domain">>, Domain, <<"originate_context">>, Originate_context),
-                                    zconductor_util:update_clientfield_by_field(<<"domain">>, Domain, <<"rec_proto">>, Rec_proto),
-                                    zconductor_util:update_clientfield_by_field(<<"domain">>, Domain, <<"rec_port">>, Rec_port),
-                                    zconductor_util:update_clientfield_by_field(<<"domain">>, Domain, <<"callfromsite_number">>, Callfromsite_number),
-                                    zconductor_util:update_clientfield_by_field(<<"domain">>, Domain, <<"def_number">>, Def_number),
-                                    zconductor_util:update_clientfield_by_field(<<"domain">>, Domain, <<"request_url">>, Request_url),
-                                    zconductor_util:update_clientfield_by_field(<<"domain">>, Domain, <<"prefix">>, Prefix),
-                                    zconductor_util:update_clientfield_by_field(<<"domain">>, Domain, <<"parameters">>, Parameters),
-                                    zconductor_util:update_clientfield_by_field(<<"domain">>, Domain, <<"groups">>, Groups_Js),
-                                    zconductor_util:update_clientfield_by_field(<<"domain">>, Domain, <<"numbers">>, Numbers_Js)
+                                    UpdProps = [{<<"pbx_server">>, Pbx_server}
+                                               ,{<<"pbx_port">>, Pbx_port}
+                                               ,{<<"pbx_username">>, Pbx_username}
+                                               ,{<<"pbx_secret">>, Pbx_secret}
+                                               ,{<<"ws_account_id">>, Acc_Id}
+                                               ,{<<"pvt_account_id">>, Acc_Id}
+                                               ,{<<"ws_authtoken">>, Ws_authtoken}
+                                               ,{<<"sip_driver">>, Sip_driver}
+                                               ,{<<"originate_context">>, Originate_context}
+                                               ,{<<"rec_proto">>, Rec_proto}
+                                               ,{<<"rec_port">>, Rec_port}
+                                               ,{<<"callfromsite_number">>, Callfromsite_number}
+                                               ,{<<"def_number">>, Def_number}
+                                               ,{<<"request_url">>, Request_url}
+                                               ,{<<"prefix">>, Prefix}
+                                               ,{<<"parameters">>, Parameters}
+                                               ,{<<"groups">>, Groups_Js}
+                                               ,{<<"numbers">>, Numbers_Js}
+                                               ],
+                                    zconductor_util:update_client_doc_by_domain(Domain, UpdProps)
                             end,
                             Client_Js_Old = cnd_utils:get_client_js(Domain),
                             Client_Js = {[{Domain,

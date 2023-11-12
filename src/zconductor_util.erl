@@ -21,6 +21,10 @@
         ,get_manager_docs/1
         ,update_manager_kv/4
         ,delete_manager/2
+        ,account_id_by_domain/1
+        ,locate_client_by_domain/1
+        ,client_doc_by_domain/1
+        ,update_client_doc_by_domain/2
         ]).
 
 -spec db_classify(kz_term:ne_binary()) -> 'ok'.
@@ -236,9 +240,12 @@ add_client_doc(Domain, Date_Install, Driver, KazooAccountId, Access_Token, Refre
                     ,{'ensure_saved', 'true'}
                     ,{'create', Creates}
                     ],
-    kz_datamgr:update_doc(?ZCONDUCTOR_DB
-                         ,kz_datamgr:get_uuid()
-                         ,UpdateOptions).
+    ClientDocId = kz_datamgr:get_uuid(),
+    AccountDb = kz_util:format_account_id(KazooAccountId, 'encoded'),
+    kz_datamgr:update_doc(AccountDb
+                         ,ClientDocId
+                         ,UpdateOptions),
+    replicate_client_doc(KazooAccountId, ClientDocId).
 
 -spec add_manager_doc(kz_term:ne_binary(), kz_term:ne_binary(), kz_term:ne_binary(), kz_term:ne_binary(),
                       kz_term:ne_binary(), kz_term:ne_binary(), kz_term:ne_binary(), kz_term:ne_binary()) -> any().
@@ -332,4 +339,82 @@ delete_manager(Domain, ManagerId) ->
             'not_found';
         Doc ->
             kz_datamgr:del_doc(?ZCONDUCTOR_DB, kz_doc:id(Doc))
+    end.
+
+-spec account_id_by_domain(kz_term:ne_binary()) -> any().
+account_id_by_domain(Domain) ->
+    ViewOptions = [{'startkey', Domain} ,{'endkey', Domain}],
+    case kz_datamgr:get_results(?ZCONDUCTOR_DB, ?ZCONDUCTOR_LISTING_BY_DOMAIN, ViewOptions) of
+        {'ok', [JObj]} ->
+            kz_json:get_value([<<"value">>,<<"account_id">>], JObj);
+        E ->
+            lager:debug("unable to get account_id_by_domain ~p: ~p",[Domain, E]),
+            'undefined'
+    end.
+
+-spec locate_client_by_domain(kz_term:ne_binary()) -> any().
+locate_client_by_domain(Domain) ->
+    ViewOptions = [{'startkey', Domain} ,{'endkey', Domain}],
+    case kz_datamgr:get_results(?ZCONDUCTOR_DB, ?ZCONDUCTOR_LISTING_BY_DOMAIN, ViewOptions) of
+        {'ok', [JObj]} ->
+            {kz_json:get_value([<<"value">>,<<"account_id">>], JObj)
+            ,kz_json:get_value([<<"value">>,<<"client_doc_id">>], JObj)};
+        E ->
+            lager:debug("unable to get account_id_by_domain ~p: ~p",[Domain, E]),
+            'undefined'
+    end.
+
+-spec client_doc_by_domain(kz_term:ne_binary()) -> any().
+client_doc_by_domain(Domain) ->
+    ViewOptions = [{'startkey', Domain} ,{'endkey', Domain},'include_docs'],
+    case kz_datamgr:get_results(?ZCONDUCTOR_DB, ?ZCONDUCTOR_LISTING_BY_DOMAIN, ViewOptions) of
+        {'ok', [JObj]} ->
+            {'ok', kz_json:get_json_value(<<"doc">>, JObj)};
+        E ->
+            lager:debug("unable to get client_doc_by_domain ~p: ~p", [Domain, E]),
+            E
+    end.
+
+-spec replicate_client_doc(kz_term:ne_binary(), kz_term:ne_binary()) ->
+          {'ok', kz_json:object()} |
+          {'error', any()}.
+replicate_client_doc(AccountId, ClientDocId) ->
+    AccountDb = kz_util:format_account_id(AccountId, 'encoded'),
+    case kz_datamgr:open_doc(AccountDb, ClientDocId) of
+        {ok, Doc} ->
+            DelKeysList = [<<"_attachments">>
+                          ,<<"_rev">>
+                          ],
+            SetNewPropsList = [{<<"pvt_modified">>, kz_time:current_tstamp()}
+                              ],
+            Props = lists:reverse(kz_json:to_proplist(Doc)),
+            Props1 = props:delete_keys(DelKeysList, Props),
+            Props2 = props:set_values(SetNewPropsList, Props1),
+            UpdateOptions = [{'create', Props2}
+                            ,{'update', Props2}
+                            ,{'ensure_saved', 'true'}
+                            ],
+            kz_datamgr:update_doc(?ZCONDUCTOR_DB, ClientDocId, UpdateOptions);
+        E ->
+            E
+    end.
+
+% kz_datamgr:get_results(<<"zconductor">>, <<"zconductor/listing_by_domain">>, [{'startkey', <<"portal.vezdevoz.ru">>} ,{'endkey', <<"portal.vezdevoz.ru">>},'include_docs']).
+
+-spec update_client_doc_by_domain(kz_term:ne_binary(), kz_term:proplist()) ->
+          {'ok', kz_json:object()} |
+          {'error', any()}.
+update_client_doc_by_domain(Domain, Props) ->
+    case locate_client_by_domain(Domain) of
+        {AccountId, ClientDocId} ->
+            AccountDb = kz_util:format_account_id(AccountId, 'encoded'),
+            UpdateOptions = [{'update', Props}
+                            ,{'ensure_saved', 'true'}
+                            ,{'create', []}
+                            ],
+            kz_datamgr:update_doc(AccountDb
+                                 ,ClientDocId
+                                 ,UpdateOptions),
+           replicate_client_doc(AccountId, ClientDocId);
+        E -> E
     end.

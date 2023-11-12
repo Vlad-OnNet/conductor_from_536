@@ -91,18 +91,11 @@ zconductor_~p: refresh_token: ~p ",[Domain, Domain]);
                             ++ "\", token_expires = \"" ++ z_convert:to_list(Token_Expires) ++ "\""
                            ,"domain = \"" ++ z_convert:to_list(Domain) ++ "\"");
                 _ ->
-                    zconductor_util:update_clientfield_by_field(<<"domain">>
-                                                               ,Domain
-                                                               ,<<"access_token">>
-                                                               ,Access_Token),
-                    zconductor_util:update_clientfield_by_field(<<"domain">>
-                                                               ,Domain
-                                                               ,<<"refresh_token">>
-                                                               ,Refresh_Token_New),
-                    zconductor_util:update_clientfield_by_field(<<"domain">>
-                                                               ,Domain
-                                                               ,<<"token_expires">>
-                                                               ,Token_Expires)
+                    PropsList = [{<<"access_token">>, Access_Token}
+                                ,{<<"refresh_token">>, Refresh_Token_New}
+                                ,{<<"token_expires">>, Token_Expires}
+                                ],
+                    zconductor_util:update_client_doc_by_domain(Domain, PropsList)
             end;
         false -> ok %, lager:info("Access Token: ~p ",[Access_Token])
     end,
@@ -2463,7 +2456,9 @@ zconductor. ",[Domain,Link_Deal]);
                     Req = "isrequired = \'" ++ z_convert:to_list(jiffy:encode(JS)) ++ "\'",
                     sql:sql(update,<<"clients">>,Req, "domain = \"" ++ z_convert:to_list(Domain) ++ "\"");
                 _ ->
-                    zconductor_util:update_clientfield_by_field(<<"domain">>, Domain, <<"isrequired">>, JS)
+                    Props = [{<<"isrequired">>, JS}
+                            ],
+                    zconductor_util:update_client_doc_by_domain(Domain, Props)
             end;
         false -> ok
     end.
@@ -3049,8 +3044,10 @@ bitrix24_sync_update(Domain) ->
                     sql:sql(update,<<"clients">>,"enabled=0,disabled_cause=\"Stop Bitrix\"","domain = \""
                             ++ z_convert:to_list(Domain) ++ "\"");
                 _ ->
-                    zconductor_util:update_clientfield_by_field(<<"domain">>, Domain, <<"pvt_enabled">>, 'false'),
-                    zconductor_util:update_clientfield_by_field(<<"domain">>, Domain, <<"disabled_cause">>, <<"Stop Bitrix">>)
+                    Props = [{<<"pvt_enabled">>, 'false'}
+                            ,{<<"disabled_cause">>, <<"Stop Bitrix">>}
+                            ],
+                    zconductor_util:update_client_doc_by_domain(Domain, Props)
             end
     end,
     ok.
@@ -3080,8 +3077,10 @@ bitrix24_enable(Domain) ->
                         sql:sql(update,<<"clients">>,"enabled=1,disabled_cause=\"Start Bitrix\"","domain = \""
                                 ++ z_convert:to_list(Domain) ++ "\"");
                     _ ->
-                        zconductor_util:update_clientfield_by_field(<<"domain">>, Domain, <<"pvt_enabled">>, 'true'),
-                        zconductor_util:update_clientfield_by_field(<<"domain">>, Domain, <<"disabled_cause">>, <<"Start Bitrix">>)
+                        Props = [{<<"pvt_enabled">>, 'true'}
+                                ,{<<"disabled_cause">>, <<"Start Bitrix">>}
+                                ],
+                        zconductor_util:update_client_doc_by_domain(Domain, Props)
                 end,
                 case ets:select(z_convert:to_atom(Domain),Match) of
                     [] ->
@@ -3130,8 +3129,10 @@ bitrix24_enable(Domain) ->
                     sql:sql(update,<<"clients">>,"enabled=0,disabled_cause=\"Stop Bitrix\"","domain = \""
                             ++ z_convert:to_list(Domain) ++ "\"");
                 _ ->
-                    zconductor_util:update_clientfield_by_field(<<"domain">>, Domain, <<"pvt_enabled">>, 'false'),
-                    zconductor_util:update_clientfield_by_field(<<"domain">>, Domain, <<"disabled_cause">>, <<"Stop Bitrix">>)
+                    Props = [{<<"pvt_enabled">>, 'false'}
+                            ,{<<"disabled_cause">>, <<"Stop Bitrix">>}
+                            ],
+                    zconductor_util:update_client_doc_by_domain(Domain, Props)
             end
     end,
     ok.
@@ -3143,8 +3144,10 @@ bitrix24_disable(Domain) ->
             sql:sql(update,<<"clients">>,"enabled=0,disabled_cause=\"Stop Bitrix\"","domain = \""
                     ++ z_convert:to_list(Domain) ++ "\"");
         _ ->
-            zconductor_util:update_clientfield_by_field(<<"domain">>, Domain, <<"pvt_enabled">>, 'false'),
-            zconductor_util:update_clientfield_by_field(<<"domain">>, Domain, <<"disabled_cause">>, <<"Stop Bitrix">>)
+            Props = [{<<"pvt_enabled">>, 'false'}
+                    ,{<<"disabled_cause">>, <<"Stop Bitrix">>}
+                    ],
+            zconductor_util:update_client_doc_by_domain(Domain, Props)
     end,
     Match = [{#drivers{file = '$1'
                       ,_='_'
