@@ -25,6 +25,7 @@
         ,locate_client_by_domain/1
         ,client_doc_by_domain/1
         ,update_client_doc_by_domain/2
+        ,update_manager_doc_by_domain/3
         ]).
 
 -spec db_classify(kz_term:ne_binary()) -> 'ok'.
@@ -250,67 +251,89 @@ add_client_doc(Domain, Date_Install, Driver, KazooAccountId, Access_Token, Refre
 -spec add_manager_doc(kz_term:ne_binary(), kz_term:ne_binary(), kz_term:ne_binary(), kz_term:ne_binary(),
                       kz_term:ne_binary(), kz_term:ne_binary(), kz_term:ne_binary(), kz_term:ne_binary()) -> any().
 add_manager_doc(Domain, ManagerId, ManagerPhone, Mobile,Name,Last_Name,Email,Office) ->
-    Creates = [{<<"domain">>, Domain}
-              ,{<<"manager_id">>, ManagerId}
-              ,{<<"active">>, 1}
-              ,{<<"manager_phone">>, ManagerPhone}
-              ,{<<"mobile">>, Mobile}
-              ,{<<"username">>, <<>>}
-              ,{<<"passwd">>, <<>>}
-              ,{<<"token">>, <<>>}
-              ,{<<"expire">>, kz_time:current_tstamp()}
-              ,{<<"name">>, Name}
-              ,{<<"last_name">>, Last_Name}
-              ,{<<"email">>, Email}
-              ,{<<"office_name">>, Office}
-              ,{<<"parameters">>, {[{show_notice,1},
-                                    {c2call_reverse,0},
-                                    {transport,<<"sip">>},
-                                    {numbers,<<>>},
-                                    {queues,<<>>}
-                                   ]}
-               }
-              ,{<<"pvt_created">>, kz_time:current_tstamp()}
-              ,{<<"pvt_type">>, <<"manager">>}
-              ],
-    UpdateOptions = [{'update', []}
-                    ,{'ensure_saved', 'true'}
-                    ,{'create', Creates}
-                    ],
-    kz_datamgr:update_doc(?ZCONDUCTOR_DB
-                         ,kz_datamgr:get_uuid()
-                         ,UpdateOptions).
+    case account_id_by_domain(Domain) of
+        ?MATCH_ACCOUNT_RAW(AccountId) ->
+            AccountDb = kz_util:format_account_id(AccountId, 'encoded'),
+            Creates = [{<<"domain">>, Domain}
+                      ,{<<"manager_id">>, ManagerId}
+                      ,{<<"active">>, 1}
+                      ,{<<"manager_phone">>, ManagerPhone}
+                      ,{<<"mobile">>, Mobile}
+                      ,{<<"username">>, <<>>}
+                      ,{<<"passwd">>, <<>>}
+                      ,{<<"token">>, <<>>}
+                      ,{<<"expire">>, kz_time:current_tstamp()}
+                      ,{<<"name">>, Name}
+                      ,{<<"last_name">>, Last_Name}
+                      ,{<<"email">>, Email}
+                      ,{<<"office_name">>, Office}
+                      ,{<<"parameters">>, {[{show_notice,1},
+                                            {c2call_reverse,0},
+                                            {transport,<<"sip">>},
+                                            {numbers,<<>>},
+                                            {queues,<<>>}
+                                           ]}
+                       }
+                      ,{<<"pvt_created">>, kz_time:current_tstamp()}
+                      ,{<<"pvt_type">>, <<"manager">>}
+                      ,{<<"pvt_account_id">>, AccountId}
+                      ,{<<"pvt_account_db">>, AccountDb}
+                      ],
+            UpdateOptions = [{'update', []}
+                            ,{'ensure_saved', 'true'}
+                            ,{'create', Creates}
+                            ],
+            kz_datamgr:update_doc(AccountDb
+                                 ,kz_datamgr:get_uuid()
+                                 ,UpdateOptions);
+        E -> 
+            lager:info("no account_id found tor domain ~p: ~p", [Domain, E])
+    end.
 
 -spec get_manager_docs(kz_term:ne_binary()) -> any().
 get_manager_docs(Domain) ->
-    case kz_datamgr:get_results(?ZCONDUCTOR_DB, ?MANAGERS, ['include_docs']) of
-        {'ok', JObjs} ->
-            [kz_json:get_value(<<"doc">>, JObj) || JObj <- JObjs
-                                                       ,kz_json:get_value([<<"doc">>,<<"domain">>], JObj) == Domain
-            ];
-        _ ->
+    case account_id_by_domain(Domain) of
+        ?MATCH_ACCOUNT_RAW(AccountId) ->
+            AccountDb = kz_util:format_account_id(AccountId, 'encoded'),
+            case kz_datamgr:get_results(AccountDb, ?ACCOUNT_MANAGERS, ['include_docs']) of
+                {'ok', JObjs} ->
+                    [kz_json:get_value(<<"doc">>, JObj) || JObj <- JObjs
+                                                               ,kz_json:get_value([<<"doc">>,<<"domain">>], JObj) == Domain
+                    ];
+                _ ->
+                    []
+            end;
+        E -> 
+            lager:info("no account_id found tor domain ~p: ~p", [Domain, E]),
             []
     end.
 
 -spec get_manager_doc(kz_term:ne_binary(), kz_term:ne_binary()) -> any().
 get_manager_doc(Domain, ManagerId) ->
-    case kz_datamgr:get_results(?ZCONDUCTOR_DB, ?MANAGERS, ['include_docs']) of
-        {'ok', []} ->
-            'undefined';
-        {'ok', JObjs} ->
-            case 
-                [kz_json:get_value(<<"doc">>, JObj) || JObj <- JObjs
-                                                           ,kz_json:get_value([<<"doc">>,<<"domain">>], JObj) == Domain
-                                                           ,kz_json:get_value([<<"doc">>,<<"manager_id">>], JObj) == ManagerId
-                                                           orelse
-                                                           kz_json:get_value([<<"doc">>,<<"username">>], JObj) == ManagerId
-                ]
-            of
-                [Manager|_] -> Manager;
+    case account_id_by_domain(Domain) of
+        ?MATCH_ACCOUNT_RAW(AccountId) ->
+            AccountDb = kz_util:format_account_id(AccountId, 'encoded'),
+            case kz_datamgr:get_results(AccountDb, ?ACCOUNT_MANAGERS, ['include_docs']) of
+                {'ok', []} ->
+                    'undefined';
+                {'ok', JObjs} ->
+                    case 
+                        [kz_json:get_value(<<"doc">>, JObj) || JObj <- JObjs
+                                                                   ,kz_json:get_value([<<"doc">>,<<"domain">>], JObj) == Domain
+                                                                   ,kz_json:get_value([<<"doc">>,<<"manager_id">>], JObj) == ManagerId
+                                                                   orelse
+                                                                   kz_json:get_value([<<"doc">>,<<"username">>], JObj) == ManagerId
+                        ]
+                    of
+                        [Manager|_] -> Manager;
+                        _ ->
+                            'undefined'
+                    end;
                 _ ->
                     'undefined'
             end;
-        _ ->
+        E -> 
+            lager:info("no account_id found tor domain ~p: ~p", [Domain, E]),
             'undefined'
     end.
 
@@ -334,11 +357,18 @@ update_manager_kv(Domain, ManagerId, K, V) ->
 
 -spec delete_manager(kz_term:ne_binary(), kz_term:ne_binary()) -> any().
 delete_manager(Domain, ManagerId) ->
-    case get_manager_doc(Domain, ManagerId) of
-        'undefined' ->
-            'not_found';
-        Doc ->
-            kz_datamgr:del_doc(?ZCONDUCTOR_DB, kz_doc:id(Doc))
+    case account_id_by_domain(Domain) of
+        ?MATCH_ACCOUNT_RAW(AccountId) ->
+            AccountDb = kz_util:format_account_id(AccountId, 'encoded'),
+            case get_manager_doc(Domain, ManagerId) of
+                'undefined' ->
+                    'not_found';
+                Doc ->
+                    kz_datamgr:del_doc(AccountDb, kz_doc:id(Doc))
+            end;
+        E -> 
+            lager:info("no account_id found tor domain ~p: ~p", [Domain, E]),
+            'not_found'
     end.
 
 -spec account_id_by_domain(kz_term:ne_binary()) -> any().
@@ -417,4 +447,21 @@ update_client_doc_by_domain(Domain, Props) ->
                                  ,UpdateOptions),
            replicate_client_doc(AccountId, ClientDocId);
         E -> E
+    end.
+
+-spec update_manager_doc_by_domain(kz_term:ne_binary(), kz_term:ne_binary(), kz_term:proplist()) ->
+          {'ok', kz_json:object()} |
+          {'error', any()}.
+update_manager_doc_by_domain(Domain, ManagerId, Props) ->
+    case get_manager_doc(Domain, ManagerId) of
+        'undefined' ->
+            'not_found';
+        Doc ->
+            UpdateOptions = [{'update', Props}
+                            ,{'ensure_saved', 'true'}
+                            ,{'create', []}
+                            ],
+            kz_datamgr:update_doc(kz_json:get_value(<<"pvt_account_db">>, Doc)
+                                 ,kz_doc:id(Doc)
+                                 ,UpdateOptions)
     end.

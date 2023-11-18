@@ -7,6 +7,7 @@
 -define(ZCONDUCTOR_DB, <<"zconductor">>).
 -define(ZCONDUCTOR_DB(ResellerId), <<"zconductor-", ResellerId/binary>>).
 
+-define(ACCOUNT_MANAGERS, <<"account_zconductor/managers_listing">>).
 -define(MANAGERS, <<"zconductor/managers_listing">>).
 -define(CLIENTS, <<"zconductor/clients_listing">>).
 -define(ZCONDUCTOR_LISTING_BY_DOMAIN, <<"zconductor/listing_by_domain">>).

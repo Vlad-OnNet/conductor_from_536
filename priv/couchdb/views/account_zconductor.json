@@ -7,6 +7,9 @@
         },
         "managers": {
             "map": "function(doc) { if (doc.pvt_type != 'manager' || doc.pvt_deleted ) return; emit(doc._id, {'id': doc._id}); }"
+        },
+        "managers_listing": {
+            "map": "function(doc) { if (doc.pvt_type != 'manager' || doc.pvt_deleted) return; emit(doc._id, {'id': doc._id, 'domain':doc.domain, 'manager_id':doc.manager_id}); }"
         }
     }
 }
