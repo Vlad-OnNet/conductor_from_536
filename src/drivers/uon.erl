@@ -442,45 +442,39 @@ zconductor. ",
                                                                 ++ z_convert:to_list(U_ID) ++ "\"");
                                                     _ ->
                                                         case Req_Phone =/= <<>> andalso Req_Phone =/= M_Phone of
-                                                            true -> zconductor_util:update_manager_kv(Domain
-                                                                                                     ,U_ID
-                                                                                                     ,<<"manager_phone">>
-                                                                                                     ,Phone);
+                                                            true -> zconductor_util:update_manager_doc_by_domain(Domain
+                                                                                                                ,U_ID
+                                                                                                                ,[{<<"manager_phone">>,Phone}]);
                                                             false -> ok
                                                         end,
                                                         case Req_Phone_Mobile =/= <<>> andalso Req_Phone_Mobile =/= Mobile of
-                                                            true -> zconductor_util:update_manager_kv(Domain
-                                                                                                     ,U_ID
-                                                                                                     ,<<"mobile">>
-                                                                                                     ,Req_Phone_Mobile);
+                                                            true -> zconductor_util:update_manager_doc_by_domain(Domain
+                                                                                                                ,U_ID
+                                                                                                                ,[{<<"mobile">>,Req_Phone_Mobile}]);
                                                             false -> ok
                                                         end,
                                                         case Name =/= <<>> andalso Name =/= NameM of
-                                                            true -> zconductor_util:update_manager_kv(Domain
-                                                                                                     ,U_ID
-                                                                                                     ,<<"name">>
-                                                                                                     ,Name);
+                                                            true -> zconductor_util:update_manager_doc_by_domain(Domain
+                                                                                                                ,U_ID
+                                                                                                                ,[{<<"name">>,Name}]);
                                                             false -> ok
                                                         end,
                                                         case Last_Name =/= <<>> andalso Last_Name =/= Last_NameM of
-                                                            true -> zconductor_util:update_manager_kv(Domain
-                                                                                                     ,U_ID
-                                                                                                     ,<<"last_name">>
-                                                                                                     ,Last_Name);
+                                                            true -> zconductor_util:update_manager_doc_by_domain(Domain
+                                                                                                                ,U_ID
+                                                                                                                ,[{<<"last_name">>,Last_Name}]);
                                                             false -> ok
                                                         end,
                                                         case Email =/= <<>> andalso Email =/= EmailM of
-                                                            true -> zconductor_util:update_manager_kv(Domain
-                                                                                                     ,U_ID
-                                                                                                     ,<<"email">>
-                                                                                                     ,Email);
+                                                            true -> zconductor_util:update_manager_doc_by_domain(Domain
+                                                                                                                ,U_ID
+                                                                                                                ,[{<<"email">>,Email}]);
                                                             false -> ok
                                                         end,
                                                         case Office_Name =/= <<>> andalso Office_Name =/= Office_NameM of
-                                                            true -> zconductor_util:update_manager_kv(Domain
-                                                                                                     ,U_ID
-                                                                                                     ,<<"office_name">>
-                                                                                                     ,Office_Name);
+                                                            true -> zconductor_util:update_manager_doc_by_domain(Domain
+                                                                                                                ,U_ID
+                                                                                                                ,[{<<"office_name">>,Office_Name}]);
                                                             false -> ok
                                                         end
                                                 end;
@@ -503,7 +497,7 @@ zconductor. ",
                                                         ++ "\" and manager_id = \""
                                                         ++ z_convert:to_list(U_ID) ++ "\"");
                                           _ ->
-                                            %    zconductor_util:update_manager_kv(Domain, U_ID, <<"active">>, 0)
+                                            %    zconductor_util:update_manager_doc_by_domain(Domain, U_ID, [{<<"active">>, 0}])
                                                 zconductor_util:delete_manager(Domain, U_ID)
                                             
                                         end
