@@ -1253,12 +1253,12 @@ change_data_json(Acc_Id,Data_QS,Access_Token) ->
                                                                                 ++ "\" and manager_id ="
                                                                                 ++ z_convert:to_list(X_Id));
                                                                     _ ->
-                                                                        spawn(zconductor_util,update_manager_kv,[Domain, X_Id, <<"manager_phone">>, X_Phone]),
-                                                                        spawn(zconductor_util,update_manager_kv,[Domain, X_Id, <<"parameters">>, X_Param]),
-                                                                %      zconductor_util:update_manager_kv(Domain, X_Id, <<"username">>, X_Username),
-                                                                %      zconductor_util:update_manager_kv(Domain, X_Id, <<"passwd">>, X_Passwd),
-                                                                        spawn(zconductor_util,update_manager_kv,[Domain, X_Id, <<"mobile">>, X_Mobile]),
-                                                                        spawn(zconductor_util,update_manager_kv,[Domain, X_Id, <<"pvt_account_id">>, Acc_Id])
+                                                                        spawn(zconductor_util,update_manager_doc_by_domain,[Domain, X_Id, [{<<"manager_phone">>, X_Phone}]]),
+                                                                        spawn(zconductor_util,update_manager_doc_by_domain,[Domain, X_Id, [{<<"parameters">>, X_Param}]]),
+                                                                %      zconductor_util:update_manager_doc_by_domain(Domain, X_Id, [{<<"username">>, X_Username}]),
+                                                                %      zconductor_util:update_manager_doc_by_domain(Domain, X_Id, [{<<"passwd">>, X_Passwd}]),
+                                                                        spawn(zconductor_util,update_manager_doc_by_domain,[Domain, X_Id, [{<<"mobile">>, X_Mobile}]]),
+                                                                        spawn(zconductor_util,update_manager_doc_by_domain,[Domain, X_Id, [{<<"pvt_account_id">>, Acc_Id}]])
                                                                 end,
                                                                 Props_Manager = [{#drivers.ip_internal_number, X_Phone}
                                                                                 ,{#drivers.phone_mobile, X_Mobile}
