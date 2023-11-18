@@ -28,13 +28,8 @@ start_children() ->
 
 -spec get_customers_creds() -> any().
 get_customers_creds() ->
-    case os:getenv("KAZOO_NODE") of
-        'false' ->
-            sql:sql(get,<<"clients">>,"crm_api_url,pbx_server,pbx_port,pbx_username,pbx_secret","enabled=1 and pbx_server not like '%sip.onnet.su' group by pbx_server");
-        _ ->
-            Clients = zconductor_util:aster_enabled_clients_docs(),
-            [creds(ClientJObj) || ClientJObj <- Clients]
-    end.
+    Clients = zconductor_util:aster_enabled_clients_docs(),
+    [creds(ClientJObj) || ClientJObj <- Clients].
 
 creds(ClientJObj) ->
     [kz_json:get_value(<<"crm_api_url">>, ClientJObj)
@@ -45,14 +40,8 @@ creds(ClientJObj) ->
 
 -spec get_customers_servers() -> any().
 get_customers_servers() ->
-    case os:getenv("KAZOO_NODE") of
-        'false' ->
-            ServersList = sql:sql(get,<<"clients">>,"pbx_server","enabled=1 and pbx_server not like '%sip.onnet.su' group by pbx_server"),
-            [Server || [Server] <- ServersList];
-        _ ->
-            [kz_json:get_value(<<"pbx_server">>, ClientJObj)
-             || ClientJObj <- zconductor_util:aster_enabled_clients_docs()]
-    end.
+    [kz_json:get_value(<<"pbx_server">>, ClientJObj)
+     || ClientJObj <- zconductor_util:aster_enabled_clients_docs()].
 
 -spec start_child(any(), any(), any(), any(), any()) -> any().
 start_child(Crm_Api_Url, AsteriskServer, Port1, Username, Secret) ->
@@ -120,22 +109,15 @@ check_listener(Server) ->
 
 -spec restart_erlami_bitrix24(any()) -> any().
 restart_erlami_bitrix24(Domain) ->
-    case os:getenv("KAZOO_NODE") of
-        'false' ->
-            [[PbxServer]] = sql:sql(get,<<"clients">>,"pbx_server","domain = '" ++ z_convert:to_list(Domain) ++ "'"),
+    case
+        zconductor_util:get_enabled_client_fields_by_kv(<<"domain">>, Domain, <<"pbx_server">>)
+    of
+        [PbxServer] when is_binary(PbxServer) ->
             restart_erlami(PbxServer),
             bitrix24:bitrix24_sync_update(Domain);
-        _ ->
-            case
-                zconductor_util:get_enabled_client_fields_by_kv(<<"domain">>, Domain, <<"pbx_server">>)
-            of
-                [PbxServer] when is_binary(PbxServer) ->
-                    restart_erlami(PbxServer),
-                    bitrix24:bitrix24_sync_update(Domain);
-                E ->
-                    lager:info("restart_erlami_bitrix24/1 Error obtaining domain ~p: ~p",[Domain, E]),
-                    'not_found'
-            end
+        E ->
+            lager:info("restart_erlami_bitrix24/1 Error obtaining domain ~p: ~p",[Domain, E]),
+            'not_found'
     end.
 
 -spec restart_erlami(any()) -> any().

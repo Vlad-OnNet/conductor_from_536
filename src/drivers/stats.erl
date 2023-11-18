@@ -270,35 +270,15 @@ get_users(Domain,Ids) ->
                                                        case Req_Phone of
                                                            <<>> -> ok;
                                                            Phone -> 
-                                                               case os:getenv("KAZOO_NODE") of
-                                                                   'false' ->
-                                                                       Data = "\"" ++ z_convert:to_list(Domain) ++ "\", "
-                                                                           ++ z_convert:to_list(cnd_utils:get_value([<<"u_id">>],X))
-                                                                           ++ ", \"" ++ z_convert:to_list(Phone) ++ "\""
-                                                                           ++ ", \"" ++ z_convert:to_list(Name) ++ "\""
-                                                                           ++ ", \"" ++ z_convert:to_list(Last_Name) ++ "\""
-                                                                           ++ ", \"" ++ z_convert:to_list(Email) ++ "\""
-                                                                           ++ ", \"" ++ z_convert:to_list(Office_Name) ++ "\""
-                                                                           ++ ", \"" ++ z_convert:to_list(Req_Phone_Mobile) ++ "\"",
-                                                                       sql:sql(add,managers,"domain,
-                                                                      manager_id,
-                                                                               manager_phone,
-                                                                               name,
-                                                                               last_name,
-                                                                               email,
-                                                                               office_name,
-                                                                               mobile",Data);
-                                            _ ->
-                                                                                      zconductor_util:add_manager_doc(Domain
-                                                                                                                     ,cnd_utils:get_value([<<"u_id">>],X)
-                                                                                                                     ,Phone
-                                                                                                                     ,Req_Phone_Mobile
-                                                                                                                     ,Name
-                                                                                                                     ,Last_Name
-                                                                                                                     ,Email
-                                                                                                                     ,Office_Name)
-                                                                              end
-                                                                               end;
+                                                               zconductor_util:add_manager_doc(Domain
+                                                                                              ,cnd_utils:get_value([<<"u_id">>],X)
+                                                                                              ,Phone
+                                                                                              ,Req_Phone_Mobile
+                                                                                              ,Name
+                                                                                              ,Last_Name
+                                                                                              ,Email
+                                                                                              ,Office_Name)
+                                                       end;
                                                                                    [[Token,Expire,M_Phone,Mobile,Username,NameM,Last_NameM,EmailM,Office_NameM,Parameters]] ->
                                                                                       Name1 = case Name of
                                                                                                   <<>> -> NameM;
@@ -361,20 +341,6 @@ get_users(Domain,Ids) ->
                                                                                                      orelse (Email =/= <<>> andalso Email =/= EmailM)
                                                                                                      orelse (Office_Name =/= <<>> andalso Office_Name =/= Office_NameM)
                                                                                                      ->
-                                                                                              case os:getenv("KAZOO_NODE") of
-                                                                                                  'false' ->
-                                                                                                      sql:sql(update,managers,
-                                                                                                              "manager_phone = \"" ++ z_convert:to_list(Phone) 
-                                                                                                              ++ "\", mobile = \""  ++ z_convert:to_list(Req_Phone_Mobile)
-                                                                                                              ++ "\", name = \""  ++ z_convert:to_list(Name)
-                                                                                                              ++ "\", last_name = \""  ++ z_convert:to_list(Last_Name)
-                                                                                                              ++ "\", email = \""  ++ z_convert:to_list(Email)
-                                                                                                              ++ "\", office_name = \""  ++ z_convert:to_list(Office_Name)
-                                                                                                              ++ "\"",
-                                                                                                              "domain = \"" ++  z_convert:to_list(Domain)
-                                                                                                              ++ "\" and manager_id = \""
-                                                                                                              ++ z_convert:to_list(cnd_utils:get_value([<<"u_id">>],X)) ++ "\"");
-                                                                                                  _ ->
                                                                                                       case Req_Phone =/= <<>> andalso Req_Phone =/= M_Phone of
                                                                                                           true -> zconductor_util:update_manager_doc_by_domain(Domain
                                                                                                                                                               ,cnd_utils:get_value([<<"u_id">>],X)
@@ -410,8 +376,7 @@ get_users(Domain,Ids) ->
                                                                                                                                                               ,cnd_utils:get_value([<<"u_id">>],X)
                                                                                                                                                               ,[{<<"office_name">> ,Office_Name}]);
                                                                                                           false -> ok
-                                                                                                      end
-                                                                                              end;
+                                                                                                      end;
                                                                                           _ -> ok
                                                                                       end
                                                                               end,
@@ -421,17 +386,7 @@ get_users(Domain,Ids) ->
                                                                                           {<<"-1">>,<<"no_user">>} -> ok;
                                                                                           _ ->
                                                                                               ets:delete(z_convert:to_atom(Domain), cnd_utils:get_value([<<"u_id">>],X)),
-                                                                                              case os:getenv("KAZOO_NODE") of
-                                                                                                  'false' ->
-                                                                                                      sql:sql(update,managers,"active = 0",
-                                                                                                              "domain = \"" ++  z_convert:to_list(Domain)
-                                                                                                              ++ "\" and manager_id = \""
-                                                                                                              ++ z_convert:to_list(cnd_utils:get_value([<<"u_id">>],X)) ++ "\"");
-                                                                                                  _ ->
-                                                                                                      zconductor_util:update_manager_doc_by_domain(Domain
-                                                                                                                                                  ,cnd_utils:get_value([<<"u_id">>],X)
-                                                                                                                                                  ,[{<<"active">> ,0}])
-                                                                                              end
+                                                                                              zconductor_util:update_manager_doc_by_domain(Domain,cnd_utils:get_value([<<"u_id">>],X),[{<<"active">> ,0}])
                                                                                       end,
                                                                                       Acc
                                                                               end

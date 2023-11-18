@@ -82,22 +82,14 @@ zconductor_~p: refresh_token: ~p ",[Domain, Domain]);
     
     case Access_Token =/= "" andalso Access_Token =/= undefined  of
         true ->
-            case os:getenv("KAZOO_NODE") of
-                'false' ->
-                    sql:sql(update
-                           ,<<"clients">>
-                           ,"access_token = \"" ++ z_convert:to_list(Access_Token)
-                            ++ "\", refresh_token = \""  ++ z_convert:to_list(Refresh_Token_New)
-                            ++ "\", token_expires = \"" ++ z_convert:to_list(Token_Expires) ++ "\""
-                           ,"domain = \"" ++ z_convert:to_list(Domain) ++ "\"");
-                _ ->
-                    PropsList = [{<<"access_token">>, Access_Token}
-                                ,{<<"refresh_token">>, Refresh_Token_New}
-                                ,{<<"token_expires">>, Token_Expires}
-                                ],
-                    zconductor_util:update_client_doc_by_domain(Domain, PropsList)
-            end;
-        false -> ok %, lager:info("Access Token: ~p ",[Access_Token])
+            PropsList = [{<<"access_token">>, Access_Token}
+                        ,{<<"refresh_token">>, Refresh_Token_New}
+                        ,{<<"token_expires">>, Token_Expires}
+                        ],
+            zconductor_util:update_client_doc_by_domain(Domain, PropsList);
+        false ->
+            % lager:info("Access Token: ~p ",[Access_Token]),
+            ok 
     end,
     Props = [{#drivers.file, jiffy:encode(Data3)}],
     ets:update_element(z_convert:to_atom(Domain), <<"file">>, Props).
@@ -447,34 +439,14 @@ zconductor. ", [Domain,<<Err/binary, ";", Err_Desc/binary>>]);
                                       case Req_Phone of
                                           <<>> -> ok;
                                           Phone ->
-                                              case os:getenv("KAZOO_NODE") of
-                                                  'false' ->
-                                                      Data = "\"" ++ z_convert:to_list(Domain) ++ "\", "
-                                                          ++ z_convert:to_list(ID)
-                                                          ++ ", \"" ++ z_convert:to_list(Phone) ++ "\""
-                                                          ++ ", \"" ++ z_convert:to_list(Name) ++ "\""
-                                                          ++ ", \"" ++ z_convert:to_list(Last_Name) ++ "\""
-                                                          ++ ", \"" ++ z_convert:to_list(Email) ++ "\""
-                                                          ++ ", \"" ++ z_convert:to_list(Office_Name) ++ "\""
-                                                          ++ ", \"" ++ z_convert:to_list(Req_Phone_Mobile) ++ "\"",
-                                                      sql:sql(add,managers,"domain,
-                                                      manager_id,
-                                                              manager_phone,
-                                                              name,
-                                                              last_name,
-                                                              email,
-                                                              office_name,
-                                                              mobile",Data);
-                                                  _ ->
-                                                      zconductor_util:add_manager_doc(Domain
-                                                                                     ,ID
-                                                                                     ,Phone
-                                                                                     ,Req_Phone_Mobile
-                                                                                     ,Name
-                                                                                     ,Last_Name
-                                                                                     ,Email
-                                                                                     ,Office_Name)
-                                              end
+                                              zconductor_util:add_manager_doc(Domain
+                                                                             ,ID
+                                                                             ,Phone
+                                                                             ,Req_Phone_Mobile
+                                                                             ,Name
+                                                                             ,Last_Name
+                                                                             ,Email
+                                                                             ,Office_Name)
                                       end;
                                   [Token,Expire,M_Phone,Mobile,Username,Passwd,NameM,Last_NameM,EmailM,Office_NameM,Parameters] ->
                                       Name1 = case Name of
@@ -551,82 +523,55 @@ zconductor. ", [Domain,<<Err/binary, ";", Err_Desc/binary>>]);
                                                      orelse (Last_Name =/= <<>> andalso Last_Name =/= Last_NameM)
                                                      orelse (Email =/= <<>> andalso Email =/= EmailM)
                                                      orelse (Office_Name =/= <<>> andalso Office_Name =/= Office_NameM)
-                                                     ->
-                                              case os:getenv("KAZOO_NODE") of
-                                                  'false' ->
-                                                      sql:sql(update,managers,
-                                                              "manager_phone = \"" ++ z_convert:to_list(Phone) 
-                                                              ++ "\", mobile = \""  ++ z_convert:to_list(Req_Phone_Mobile)
-                                                              ++ "\", name = \""  ++ z_convert:to_list(Name)
-                                                              ++ "\", last_name = \""  ++ z_convert:to_list(Last_Name)
-                                                              ++ "\", email = \""  ++ z_convert:to_list(Email)
-                                                              ++ "\", office_name = \""  ++ z_convert:to_list(Office_Name)
-                                                              ++ "\"",
-                                                              "domain = \"" ++  z_convert:to_list(Domain)
-                                                              ++ "\" and manager_id = \""
-                                                              ++ z_convert:to_list(ID) ++ "\"");
-                                                  _ ->
-                                                      case Req_Phone =/= <<>> andalso Req_Phone =/= M_Phone of
-                                                          true -> zconductor_util:update_manager_doc_by_domain(Domain
-                                                                                                              ,ID
-                                                                                                              ,[{<<"manager_phone">> ,Phone}]);
-                                                          false -> ok
-                                                      end,
-                                                      case Req_Phone_Mobile =/= <<>> andalso Req_Phone_Mobile =/= Mobile of
-                                                          true -> zconductor_util:update_manager_doc_by_domain(Domain
-                                                                                                              ,ID
-                                                                                                              ,[{<<"mobile">> ,Req_Phone_Mobile}]);
-                                                          false -> ok
-                                                      end,
-                                                      case Name =/= <<>> andalso Name =/= NameM of
-                                                          true -> zconductor_util:update_manager_doc_by_domain(Domain
-                                                                                                              ,ID
-                                                                                                              ,[{<<"name">> ,Name}]);
-                                                          false -> ok
-                                                      end,
-                                                      case Last_Name =/= <<>> andalso Last_Name =/= Last_NameM of
-                                                          true -> zconductor_util:update_manager_doc_by_domain(Domain
-                                                                                                              ,ID
-                                                                                                              ,[{<<"last_name">> ,Last_Name}]);
-                                                          false -> ok
-                                                      end,
-                                                      case Email =/= <<>> andalso Email =/= EmailM of
-                                                          true -> zconductor_util:update_manager_doc_by_domain(Domain
-                                                                                                              ,ID
-                                                                                                              ,[{<<"email">> ,Email}]);
-                                                          false -> ok
-                                                      end,
-                                                      case Office_Name =/= <<>> andalso Office_Name =/= Office_NameM of
-                                                          true -> zconductor_util:update_manager_doc_by_domain(Domain
-                                                                                                              ,ID
-                                                                                                              ,[{<<"office_name">> ,Office_Name}]);
-                                                          false -> ok
-                                                      end
+                                          ->
+                                              case Req_Phone =/= <<>> andalso Req_Phone =/= M_Phone of
+                                                  true -> zconductor_util:update_manager_doc_by_domain(Domain
+                                                                                                      ,ID
+                                                                                                      ,[{<<"manager_phone">> ,Phone}]);
+                                                  false -> ok
+                                              end,
+                                              case Req_Phone_Mobile =/= <<>> andalso Req_Phone_Mobile =/= Mobile of
+                                                  true -> zconductor_util:update_manager_doc_by_domain(Domain
+                                                                                                      ,ID
+                                                                                                      ,[{<<"mobile">> ,Req_Phone_Mobile}]);
+                                                  false -> ok
+                                              end,
+                                              case Name =/= <<>> andalso Name =/= NameM of
+                                                  true -> zconductor_util:update_manager_doc_by_domain(Domain
+                                                                                                      ,ID
+                                                                                                      ,[{<<"name">> ,Name}]);
+                                                  false -> ok
+                                              end,
+                                              case Last_Name =/= <<>> andalso Last_Name =/= Last_NameM of
+                                                  true -> zconductor_util:update_manager_doc_by_domain(Domain
+                                                                                                      ,ID
+                                                                                                      ,[{<<"last_name">> ,Last_Name}]);
+                                                  false -> ok
+                                              end,
+                                              case Email =/= <<>> andalso Email =/= EmailM of
+                                                  true -> zconductor_util:update_manager_doc_by_domain(Domain
+                                                                                                      ,ID
+                                                                                                      ,[{<<"email">> ,Email}]);
+                                                  false -> ok
+                                              end,
+                                              case Office_Name =/= <<>> andalso Office_Name =/= Office_NameM of
+                                                  true -> zconductor_util:update_manager_doc_by_domain(Domain
+                                                                                                      ,ID
+                                                                                                      ,[{<<"office_name">> ,Office_Name}]);
+                                                  false -> ok
                                               end;
                                           _ -> ok
                                       end
                               end,
                               lists:delete(ID,Acc);
                           _ -> case cnd_utils:get_user_by_id(Domain,ID) of
-                                  {<<"-1">>,<<"no_user">>} -> ok; %,
+                                  {<<"-1">>,<<"no_user">>} ->
+                                      ok;
                                 %  zconductor_util:delete_manager(Domain, ID);
                                   _ ->
                                       ets:delete(z_convert:to_atom(Domain), ID),
-                                      case os:getenv("KAZOO_NODE") of
-                                          'false' ->
-                                            %  sql:sql(update,managers,"active = 0",
-                                            %                   "domain = \"" ++  z_convert:to_list(Domain)
-                                            %                   ++ "\" and manager_id = \""
-                                            %                   ++ z_convert:to_list(ID) ++ "\"");
-                                              sql:sql(delete,managers,
-                                                        "domain = \"" ++  z_convert:to_list(Domain)
-                                                        ++ "\" and manager_id = \""
-                                                        ++ z_convert:to_list(ID) ++ "\"");
-                                          _ ->
-                                            %  zconductor_util:update_manager_doc_by_domain(Domain, ID, [{<<"active">>, 0}])
-                                              zconductor_util:delete_manager(Domain, ID)
-                                              
-                                      end
+                                      %  zconductor_util:update_manager_doc_by_domain(Domain, ID, [{<<"active">>, 0}])
+                                      zconductor_util:delete_manager(Domain, ID)
                               end,
                               Acc
                       end
@@ -2445,15 +2390,9 @@ zconductor. ",[Domain,Link_Deal]);
             Client_Js_New = cnd_utils:set_value([Domain,<<"isrequired">>],JS,Client_Js),
             Props = [{#drivers.file, jiffy:encode(Client_Js_New)}],
             ets:update_element(z_convert:to_atom(Domain), <<"file">>, Props),
-            case os:getenv("KAZOO_NODE") of
-                'false' ->
-                    Req = "isrequired = \'" ++ z_convert:to_list(jiffy:encode(JS)) ++ "\'",
-                    sql:sql(update,<<"clients">>,Req, "domain = \"" ++ z_convert:to_list(Domain) ++ "\"");
-                _ ->
-                    Props = [{<<"isrequired">>, JS}
-                            ],
-                    zconductor_util:update_client_doc_by_domain(Domain, Props)
-            end;
+            Props = [{<<"isrequired">>, JS}
+                    ],
+            zconductor_util:update_client_doc_by_domain(Domain, Props);
         false -> ok
     end.
 
@@ -2719,16 +2658,8 @@ zconductor. ",[Domain,self(),Data]);
                        _ -> [binary:replace(cnd_utils:get_value([<<"data[PHONE_NUMBER]">>],Data),<<"%2B">>,<<>>),
                              cnd_utils:get_value([<<"data[CALL_ID]">>],Data)]
                    end,
-    [[Callfromsite_number,Sip_Type]] =
-        case os:getenv("KAZOO_NODE") of
-            'false' ->
-                sql:sql(get,<<"clients">>,"callfromsite_number,sip_driver",
-                        "domain = \"" ++ z_convert:to_list(Domain) ++ "\"");
-            _ ->
-                CN = zconductor_util:get_clientfield_by_field(<<"domain">>, Domain, <<"callfromsite_number">>),
-                ST = zconductor_util:get_clientfield_by_field(<<"domain">>, Domain, <<"sip_driver">>),
-                [[CN, ST]]
-        end,
+    Callfromsite_number = zconductor_util:get_clientfield_by_field(<<"domain">>, Domain, <<"callfromsite_number">>),
+    Sip_Type = zconductor_util:get_clientfield_by_field(<<"domain">>, Domain, <<"sip_driver">>),
     [From_Id,User_Phone,User_Params] = case Event of
                                            <<"ONEXTERNALCALLBACKSTART">> ->
                                                case get_searchCrmEntities_phone(Domain,To) of
@@ -2839,16 +2770,8 @@ zconductor. ",[Domain,
                 [] -> ok;
                 File when Work == 1 ->
                     Ami_Server = cnd_utils:get_value([Domain,<<"pbx_server">>],File),
-                    [[Prefix,Originate_Context]] =
-                        case os:getenv("KAZOO_NODE") of
-                            'false' ->
-                                sql:sql(get,clients,"prefix,originate_context","enabled =1 and domain = \""
-                                        ++ z_convert:to_list(Domain) ++ "\"");
-                            _ ->
-                                Pref = zconductor_util:get_clientfield_by_field(<<"domain">>, Domain, <<"prefix">>),
-                                OC = zconductor_util:get_clientfield_by_field(<<"domain">>, Domain, <<"originate_context">>),
-                                [[Pref, OC]]
-                        end,
+                    Prefix = zconductor_util:get_clientfield_by_field(<<"domain">>, Domain, <<"prefix">>),
+                    Originate_Context = zconductor_util:get_clientfield_by_field(<<"domain">>, Domain, <<"originate_context">>),
                     case binary:split(Ami_Server,<<".">>) of
                         [_,Kazoo_Domain] when Kazoo_Domain == <<"sip.onnet.su">> ->
                             [{_,Ets_Client}] = ets:lookup(ws_kazoo,Ami_Server),
@@ -3033,16 +2956,10 @@ bitrix24_sync_update(Domain) ->
                          end
                 end;
         false ->
-            case os:getenv("KAZOO_NODE") of
-                'false' ->
-                    sql:sql(update,<<"clients">>,"enabled=0,disabled_cause=\"Stop Bitrix\"","domain = \""
-                            ++ z_convert:to_list(Domain) ++ "\"");
-                _ ->
-                    Props = [{<<"pvt_enabled">>, 'false'}
-                            ,{<<"disabled_cause">>, <<"Stop Bitrix">>}
-                            ],
-                    zconductor_util:update_client_doc_by_domain(Domain, Props)
-            end
+            Props = [{<<"pvt_enabled">>, 'false'}
+                    ,{<<"disabled_cause">>, <<"Stop Bitrix">>}
+                    ],
+            zconductor_util:update_client_doc_by_domain(Domain, Props)
     end,
     ok.
 
@@ -3066,16 +2983,10 @@ bitrix24_enable(Domain) ->
         true -> Match = [{#drivers{file = '$1'
                                   ,_='_'
                                   },[],['$$']}],
-                case os:getenv("KAZOO_NODE") of
-                    'false' ->
-                        sql:sql(update,<<"clients">>,"enabled=1,disabled_cause=\"Start Bitrix\"","domain = \""
-                                ++ z_convert:to_list(Domain) ++ "\"");
-                    _ ->
-                        Props = [{<<"pvt_enabled">>, 'true'}
-                                ,{<<"disabled_cause">>, <<"Start Bitrix">>}
-                                ],
-                        zconductor_util:update_client_doc_by_domain(Domain, Props)
-                end,
+                Props = [{<<"pvt_enabled">>, 'true'}
+                        ,{<<"disabled_cause">>, <<"Start Bitrix">>}
+                        ],
+                zconductor_util:update_client_doc_by_domain(Domain, Props),
                 case ets:select(z_convert:to_atom(Domain),Match) of
                     [] ->
                         crmflow:servers(Pbx_server,Domain,<<"bitrix24">>),
@@ -3118,31 +3029,19 @@ bitrix24_enable(Domain) ->
                         end
                 end;
         false ->
-            case os:getenv("KAZOO_NODE") of
-                'false' ->
-                    sql:sql(update,<<"clients">>,"enabled=0,disabled_cause=\"Stop Bitrix\"","domain = \""
-                            ++ z_convert:to_list(Domain) ++ "\"");
-                _ ->
-                    Props = [{<<"pvt_enabled">>, 'false'}
-                            ,{<<"disabled_cause">>, <<"Stop Bitrix">>}
-                            ],
-                    zconductor_util:update_client_doc_by_domain(Domain, Props)
-            end
-    end,
-    ok.
-
--spec bitrix24_disable(any()) -> any().
-bitrix24_disable(Domain) ->
-    case os:getenv("KAZOO_NODE") of
-        'false' ->
-            sql:sql(update,<<"clients">>,"enabled=0,disabled_cause=\"Stop Bitrix\"","domain = \""
-                    ++ z_convert:to_list(Domain) ++ "\"");
-        _ ->
             Props = [{<<"pvt_enabled">>, 'false'}
                     ,{<<"disabled_cause">>, <<"Stop Bitrix">>}
                     ],
             zconductor_util:update_client_doc_by_domain(Domain, Props)
     end,
+    ok.
+
+-spec bitrix24_disable(any()) -> any().
+bitrix24_disable(Domain) ->
+    Props = [{<<"pvt_enabled">>, 'false'}
+            ,{<<"disabled_cause">>, <<"Stop Bitrix">>}
+            ],
+    zconductor_util:update_client_doc_by_domain(Domain, Props),
     Match = [{#drivers{file = '$1'
                       ,_='_'
                       },[],['$$']}],

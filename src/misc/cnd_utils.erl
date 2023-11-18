@@ -294,12 +294,7 @@ check_answer(Answer) ->
 
 -spec get_client_db(kz_term:ne_binary()) -> any().
 get_client_db(Domain) ->
-    case os:getenv("KAZOO_NODE") of
-        'false' ->
-            get_client_sql(Domain);
-        _ ->
-            get_client_kz(Domain)
-    end.
+    get_client_kz(Domain).
 
 -spec get_client_kz(any()) -> any().
 get_client_kz(Domain) ->
@@ -404,98 +399,6 @@ get_client_groups(Domain) ->
         P -> P
     end.
 
--spec get_client_sql(any()) -> any().
-get_client_sql(Domain) ->
-    Client1 = sql:sql(get,<<"clients">>,"crm_api_url, 
-                                          enabled,
-                      service_expires,
-                      driver,
-                      pbx_server,
-                      pbx_port,
-                      pbx_username,
-                      pbx_secret,
-                      ws_authtoken,
-                      ws_account_id,
-                      ws_account_name,
-                      ws_password,
-                      domain,
-                      access_token,
-                      refresh_token,
-                      token_expires,
-                      resp_search,
-                      sip_driver,
-                      originate_context,
-                      disabled_cause,
-                      rec_proto,
-                      rec_port,
-                      fields,
-                      def_number,
-                      callfromsite_number,
-                      prefix,
-                      request_url,
-                      parameters",
-                                     "domain = \"" ++ z_convert:to_list(Domain) ++ "\""),
-    case Client1 of
-        [] -> [];
-        [Client] ->
-            [Crm_api_url,
-             Enabled,
-             Service_expires,
-             Driver,
-             Ami_server,
-             Ami_port,
-             Ami_username,
-             Ami_secret,
-             Ws_authtoken,
-             Ws_account_id,
-             Ws_account_name,
-             Ws_password,
-             Domain,
-             Access_token,
-             Refresh_token,
-             Token_expires,
-             Resp_search,
-             Sip_driver,
-             Originate_context,
-             Disabled_Cause,
-             Rec_Proto,
-             Rec_Port,
-             Fields,
-             Def_Number,
-             Callfromsite_Number,
-             Prefix,
-             Request_Url,
-             Parameters] = Client,
-            {[{Crm_api_url,
-               {[{<<"enabled">>,Enabled},
-                 {<<"service_expires">>,Service_expires},
-                 {<<"driver">>,Driver},
-                 {<<"pbx_server">>,Ami_server},
-                 {<<"pbx_port">>,Ami_port},
-                 {<<"pbx_username">>,Ami_username},
-                 {<<"pbx_secret">>,Ami_secret},
-                 {<<"ws_authtoken">>,Ws_authtoken},
-                 {<<"ws_account_id">>,Ws_account_id},
-                 {<<"ws_account_name">>,Ws_account_name},
-                 {<<"ws_password">>,Ws_password},
-                 {<<"domain">>,Domain},
-                 {<<"access_token">>,Access_token},
-                 {<<"refresh_token">>,Refresh_token},
-                 {<<"token_expires">>,z_convert:to_integer(Token_expires)},
-                 {<<"resp_search">>,Resp_search},
-                 {<<"sip_driver">>,Sip_driver},
-                 {<<"originate_context">>,Originate_context},
-                 {<<"disabled_cause">>,Disabled_Cause},
-                 {<<"rec_proto">>,Rec_Proto},
-                 {<<"rec_port">>,Rec_Port},
-                 {<<"fields">>,Fields},
-                 {<<"def_number">>,Def_Number},
-                 {<<"callfromsite_number">>,Callfromsite_Number},
-                 {<<"prefix">>,Prefix},
-                 {<<"request_url">>,Request_Url},
-                 {<<"parameters">>,jiffy:decode(Parameters)}]}}]}
-    end.
-
 -spec get_client_js(any()) -> any().
 get_client_js(Domain) ->
     case ets:info(z_convert:to_atom(Domain)) of
@@ -572,68 +475,13 @@ get_manager_js(Domain,Id) ->
 
 -spec get_manager_db(kz_term:ne_binary(),any()) -> any().
 get_manager_db(Domain,Id) ->
-    case os:getenv("KAZOO_NODE") of
-        'false' ->
-            get_manager_sql(Domain,Id);
-        _ ->
-            get_manager_kz(Domain,Id)
-    end.
+    get_manager_kz(Domain,Id).
 
 -spec get_manager_kz(any(), any()) -> any().
 get_manager_kz(Domain,Id) ->
     case zconductor_util:get_manager_doc(Domain,Id) of
         undefined -> [];
         P -> P
-    end.
-
--spec get_manager_sql(any(), any()) -> any().
-get_manager_sql(Domain,Id) ->
-    Managers = sql:sql(get,<<"managers">>,"manager_phone,
-                                mobile,
-                       username,
-                       passwd,
-                       token,
-                       expire,
-                       active,
-                       name,
-                       last_name,
-                       email,
-                       office,
-                       parameters",
-                "manager_id = \"" ++ z_convert:to_list(Id) ++ "\" and domain = \"" ++ z_convert:to_list(Domain) ++ "\""),
-    case Managers of
-        [] -> [];
-        _ -> lists:map(fun(X) ->
-                               [Manager_Phone,
-                                Mobile,
-                                Username,
-                                Passwd,
-                                Token,
-                                Expire,
-                                Active,
-                                Name,
-                                Last_name,
-                                Email,
-                                Office,
-                                Parameters] = X,
-                               {[{Id,
-                                  {[{<<"active">>,Active},
-                                    {<<"manager_phone">>,Manager_Phone},
-                                    {<<"mobile">>,Mobile},
-                                    {<<"username">>,Username},
-                                    {<<"passwd">>,Passwd},
-                                    {<<"token">>,Token},
-                                    {<<"expire">>,Expire},
-                                    {<<"name">>,Name},
-                                    {<<"last_name">>,Last_name},
-                                    {<<"email">>,Email},
-                                    {<<"office">>,Office},
-                                    {<<"parameters">>,jiffy:decode(Parameters)}
-                                   ]}
-                                 }
-                                ]
-                               }
-                       end, Managers)
     end.
 
 -spec get_manager_parameters_js(kz_term:ne_binary(),any()) -> any().
@@ -705,12 +553,7 @@ get_managers_js(Domain) ->
 
 -spec get_managers_db(kz_term:ne_binary()) -> any().
 get_managers_db(Domain) ->
-    case os:getenv("KAZOO_NODE") of
-        'false' ->
-            get_managers_sql(Domain);
-        _ ->
-            get_managers_kz(Domain)
-    end.
+    get_managers_kz(Domain).
 
 -spec get_managers_kz(any()) -> any().
 get_managers_kz(Domain) ->
@@ -722,59 +565,6 @@ get_managers_kz(Domain) ->
                                                 %    E ->
                                                 %        lager:info("get_client_kz/1 ERROR - Multiple Docs: ~p", [E]),
                                                 %        []
-    end.
-
--spec get_managers_sql(any()) -> any().
-get_managers_sql(Domain) ->
-    Managers = sql:sql(get,<<"managers">>,"manager_id,
-                                manager_phone,
-                       mobile,
-                       username,
-                       passwd,
-                       token,
-                       expire,
-                       active,
-                       name,
-                       last_name,
-                       email,
-                       office,
-                       parameters",
-                "domain = \"" ++ z_convert:to_list(Domain) ++ "\""),
-    case Managers of
-        [] -> [];
-        _ -> lists:map(fun(X) ->
-                               [Manager_Id,
-                                Manager_Phone,
-                                Mobile,
-                                Username,
-                                Passwd,
-                                Token,
-                                Expire,
-                                Active,
-                                Name,
-                                Last_name,
-                                Email,
-                                Office,
-                                Parameters] = X,
-                               {[{Manager_Id,
-                                  {[{<<"active">>,Active},
-                                    {<<"manager_phone">>,Manager_Phone},
-                                    {<<"manager_phone">>,Manager_Phone},
-                                    {<<"mobile">>,Mobile},
-                                    {<<"username">>,Username},
-                                    {<<"passwd">>,Passwd},
-                                    {<<"token">>,Token},
-                                    {<<"expire">>,Expire},
-                                    {<<"name">>,Name},
-                                    {<<"last_name">>,Last_name},
-                                    {<<"email">>,Email},
-                                    {<<"office">>,Office},
-                                    {<<"parameters">>,jiffy:decode(Parameters)}
-                                   ]}
-                                 }
-                                ]
-                               }
-                       end, Managers)
     end.
 
 -spec get_user_by_phone(any(), any()) -> any().

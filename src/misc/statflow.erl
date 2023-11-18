@@ -25,7 +25,6 @@
         ,make_same_call/3
         ,send_to_driver/4
         ,get_client_js/1
-        ,get_client_sql/1
         ,get_client_parameters/1
         ,servers/3
         ]).
@@ -841,12 +840,7 @@ make_same_call(Ami_Server,Action,Data) ->
 
 -spec get_client_db(kz_term:ne_binary()) -> any().
 get_client_db(Domain) ->
-    case os:getenv("KAZOO_NODE") of
-        'false' ->
-            get_client_sql(Domain);
-        _ ->
-            get_client_kz(Domain)
-    end.
+    get_client_kz(Domain).
 
 -spec get_client_kz(any()) -> any().
 get_client_kz(Domain) ->
@@ -877,92 +871,6 @@ get_client_parameters(Domain) ->
     case cnd_utils:get_value([Domain,<<"parameters">>],get_client_js(Domain)) of
         undefined -> [];
         P -> P
-    end.
-
--spec get_client_sql(any()) -> any().
-get_client_sql(Domain) ->
-    Client1 = sql:sql(get,<<"clients">>,"crm_api_url, 
-                                          enabled,
-                      service_expires,
-                      driver,
-                      pbx_server,
-                      pbx_port,
-                      pbx_username,
-                      pbx_secret,
-                      ws_authtoken,
-                      ws_account_id,
-                      domain,
-                      access_token,
-                      refresh_token,
-                      token_expires,
-                      resp_search,
-                      sip_driver,
-                      originate_context,
-                      disabled_cause,
-                      rec_proto,
-                      rec_port,
-                      fields,
-                      def_number,
-                      callfromsite_number,
-                      prefix,
-                      request_url,
-                      parameters",
-                                     "domain = \"" ++ z_convert:to_list(Domain) ++ "\""),
-    case Client1 of
-        [] -> [];
-        [Client] ->
-            [Crm_api_url,
-             Enabled,
-             Service_expires,
-             Driver,
-             Ami_server,
-             Ami_port,
-             Ami_username,
-             Ami_secret,
-             Ws_authtoken,
-             Ws_account_id,
-             Domain,
-             Access_token,
-             Refresh_token,
-             Token_expires,
-             Resp_search,
-             Sip_driver,
-             Originate_context,
-             Disabled_Cause,
-             Rec_Proto,
-             Rec_Port,
-             Fields,
-             Def_Number,
-             Callfromsite_Number,
-             Prefix,
-             Request_Url,
-             Parameters] = Client,
-            {[{Crm_api_url,
-               {[{<<"enabled">>,Enabled},
-                 {<<"service_expires">>,Service_expires},
-                 {<<"driver">>,Driver},
-                 {<<"pbx_server">>,Ami_server},
-                 {<<"pbx_port">>,Ami_port},
-                 {<<"pbx_username">>,Ami_username},
-                 {<<"pbx_secret">>,Ami_secret},
-                 {<<"ws_authtoken">>,Ws_authtoken},
-                 {<<"ws_account_id">>,Ws_account_id},
-                 {<<"domain">>,Domain},
-                 {<<"access_token">>,Access_token},
-                 {<<"refresh_token">>,Refresh_token},
-                 {<<"token_expires">>,z_convert:to_integer(Token_expires)},
-                 {<<"resp_search">>,Resp_search},
-                 {<<"sip_driver">>,Sip_driver},
-                 {<<"originate_context">>,Originate_context},
-                 {<<"disabled_cause">>,Disabled_Cause},
-                 {<<"rec_proto">>,Rec_Proto},
-                 {<<"rec_port">>,Rec_Port},
-                 {<<"fields">>,Fields},
-                 {<<"def_number">>,Def_Number},
-                 {<<"callfromsite_number">>,Callfromsite_Number},
-                 {<<"prefix">>,Prefix},
-                 {<<"request_url">>,Request_Url},
-                 {<<"parameters">>,jiffy:decode(Parameters)}]}}]}
     end.
 
 -spec get_client_js(any()) -> any().

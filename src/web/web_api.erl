@@ -124,18 +124,10 @@ init(Req, _Opts) ->
     end.
 
 token_server_driver(Domain) ->
-    case os:getenv("KAZOO_NODE") of
-        'false' ->
-            sql:sql(get
-                   ,<<"clients">>
-                   ,"ws_authtoken,pbx_server,driver","enabled=1 and domain = \"" ++ binary:bin_to_list(Domain) ++ "\""
-                   );
-        _ ->
-            [zconductor_util:get_clientfield_by_field(<<"domain">>, Domain, <<"ws_authtoken">>)
-            ,zconductor_util:get_clientfield_by_field(<<"domain">>, Domain, <<"pbx_server">>)
-            ,zconductor_util:get_clientfield_by_field(<<"domain">>, Domain, <<"driver">>)
-            ]
-    end.
+    [zconductor_util:get_clientfield_by_field(<<"domain">>, Domain, <<"ws_authtoken">>)
+    ,zconductor_util:get_clientfield_by_field(<<"domain">>, Domain, <<"pbx_server">>)
+    ,zconductor_util:get_clientfield_by_field(<<"domain">>, Domain, <<"driver">>)
+    ].
 
 wait_answer(Domain,ActionId,Count) ->
     Match = [{#erlami{id = ActionId

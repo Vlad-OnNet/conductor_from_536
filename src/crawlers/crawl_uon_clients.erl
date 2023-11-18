@@ -44,19 +44,9 @@ handle_cast(_Msg, State) ->
 
 -spec handle_info(any(), any()) -> any().
 handle_info('crawl_clients', State) ->
-    case os:getenv("KAZOO_NODE") of
-        'false' ->
-            Clients = sql:sql(get,<<"clients">>,"domain","enabled=1 and driver = \"uon\""),
-            lists:map(fun([Domain]) ->
-                              uon:uon_sync_update(Domain)
-                      end
-                     ,Clients
-                     );
-        _ ->
-            [uon:uon_sync_update(Domain)
-             || Domain <- zconductor_util:get_enabled_client_fields_by_kv(<<"driver">>, <<"uon">>, <<"domain">>)
-            ]
-    end,
+    [uon:uon_sync_update(Domain)
+     || Domain <- zconductor_util:get_enabled_client_fields_by_kv(<<"driver">>, <<"uon">>, <<"domain">>)
+    ],
     erlang:send_after(600 * ?MILLISECONDS_IN_SECOND, self(), 'crawl_clients'),
     {'noreply', State};
 handle_info(_Info, State) ->

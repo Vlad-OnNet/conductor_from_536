@@ -44,19 +44,9 @@ handle_cast(_Msg, State) ->
 
 -spec handle_info(any(), any()) -> any().
 handle_info('crawl_tokens', State) ->
-    case os:getenv("KAZOO_NODE") of
-        'false' ->
-            Clients = sql:sql(get,<<"clients">>,"domain","enabled=1 and driver = \"bitrix24\""),
-            lists:map(fun([Domain]) ->
-                              check_token(Domain, cnd_utils:get_client_js(Domain))
-                      end
-                     ,Clients
-                     );
-        _ ->
-            [check_token(Domain, cnd_utils:get_client_js(Domain))
-             || Domain <- zconductor_util:get_enabled_client_fields_by_kv(<<"driver">>, <<"bitrix24">>, <<"domain">>)
-            ]
-    end,
+    [check_token(Domain, cnd_utils:get_client_js(Domain))
+     || Domain <- zconductor_util:get_enabled_client_fields_by_kv(<<"driver">>, <<"bitrix24">>, <<"domain">>)
+    ],
     erlang:send_after(1800 * ?MILLISECONDS_IN_SECOND, self(), 'crawl_tokens'),
     {'noreply', State};
 handle_info(_Info, State) ->

@@ -7,11 +7,7 @@
 
 -spec setup() -> any().
 setup() ->
-    AtomAppName =
-        case os:getenv("KAZOO_NODE") of
-            'false' -> 'crm_conductor';
-            _ -> 'zconductor'
-        end,
+    AtomAppName = 'zconductor',
     PrivDir = code:priv_dir(AtomAppName),
     lager:info("zcomductor AtomAppName: ~p", [AtomAppName]),
     lager:info("zcomductor PrivDir: ~p", [PrivDir]),

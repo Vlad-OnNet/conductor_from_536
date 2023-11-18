@@ -21,42 +21,19 @@ init(Req, _Opts) ->
             [S1,A1,N1] -> [S1,A1,N1,<<"type=crm">>];
             [S1,A1,N1,T1] -> [S1,A1,N1,T1]
         end,
-    Header = maps:get(headers, Req),
-    Origin = case maps:get(<<"origin">>, Header) of
-                 <<>> -> <<"null">>;
-                 <<"null">> -> <<"null">>;
-                 undefined -> <<"null">>;
-                 Origin1 -> Data = binary:split(Origin1,<<"//">>),
-                            case length(Data) of
-                                0 -> <<"null">>;
-                                1 -> [Orig] = Data,
-                                     Orig;
-                                2 -> [_,Orig] = Data,
-                                     Orig;
-                                _ -> <<"null">>
-                            end
-             end,
     [<<"server">>,Domain] = binary:split(S,<<"=">>),
     [<<"authtoken">>,AuthToken] = binary:split(A,<<"=">>),
     [<<"number">>,Number] = binary:split(N,<<"=">>),
     [<<"type">>,Type] = binary:split(T,<<"=">>),
     Client =
-        case os:getenv("KAZOO_NODE") of
-            'false' ->
-                sql:sql(get,<<"clients">>,"ws_authtoken,pbx_server","enabled=1 and (domain = \""
-                        ++ binary:bin_to_list(Domain)
-                        ++ "\" or domain = \""
-                        ++ binary:bin_to_list(Origin) ++ "\")");
-            _ ->
-                case [[zconductor_util:get_clientfield_by_field(<<"domain">>, Domain, <<"ws_authtoken">>)
-                      ,zconductor_util:get_clientfield_by_field(<<"domain">>, Domain, <<"pbx_server">>)
-                      ]] of
-                    [[not_found,not_found]] ->
-                        [[zconductor_util:get_clientfield_by_field(<<"pbx_server">>, Domain, <<"ws_authtoken">>)
-                         ,Domain
-                         ]];
-                    Other -> Other
-                end
+        case [[zconductor_util:get_clientfield_by_field(<<"domain">>, Domain, <<"ws_authtoken">>)
+              ,zconductor_util:get_clientfield_by_field(<<"domain">>, Domain, <<"pbx_server">>)
+              ]] of
+            [[not_found,not_found]] ->
+                [[zconductor_util:get_clientfield_by_field(<<"pbx_server">>, Domain, <<"ws_authtoken">>)
+                 ,Domain
+                 ]];
+            Other -> Other
         end,
     lager:info("WS Auth: ~p ~p",[Req,Client]),
     case Client of
@@ -161,125 +138,95 @@ websocket_info(_Info, State) ->
 
 -spec send_to_ws_ringing(any(), any(), any(), any(), any(), any(), any()) -> any().
 send_to_ws_ringing(Domain,Number,Direction,To,From,With,Html1) ->
-                                                %   Client = sql:sql(get,<<"clients">>,"pbx_server","enabled=1 and domain = \""
-                                                %                    ++ binary:bin_to_list(Domain) ++ "\""),
-    Client =
-        case os:getenv("KAZOO_NODE") of
-            'false' ->
-                sql:sql(get,<<"clients">>,"pbx_server","enabled=1 and domain = \""
-                        ++ binary:bin_to_list(Domain) ++ "\"");
-            _ ->
-                [[zconductor_util:get_clientfield_by_field(<<"domain">>, Domain, <<"pbx_server">>)
-                 ]]
-        end,
-    case Client of
-        [[Server]] ->
-            Html2 = binary:replace(Html1, <<"<a href='/">>,<<"<a target='_blank' href='https://",
-                                                             Domain/binary, "/">>,[global]),
-            Html = binary:replace(Html2, <<"\n">>,<<>>,[global]),
-            
-        %    Handler = binary_to_atom(<<Server/binary, "_", Number/binary, "_handler">>, latin1),
-            Handlers = 
-                gproc:select([{{'$99', '_', 
-                    {[{<<"domain">>,Domain},
-                      {<<"server">>,Server},
-                      {<<"type">>,<<"crm">>},
-                      {<<"number">>,Number},
-                      {<<"token">>,'_'},
-                      {<<"expire">>,'$1'}]}},
-                    [{'>', '$1',os:system_time() div 1000000000}], ['$99']}]),
+    Server = zconductor_util:get_clientfield_by_field(<<"domain">>, Domain, <<"pbx_server">>),
+    Html2 = binary:replace(Html1, <<"<a href='/">>,<<"<a target='_blank' href='https://", Domain/binary, "/">>,[global]),
+    Html = binary:replace(Html2, <<"\n">>,<<>>,[global]),
+     %    Handler = binary_to_atom(<<Server/binary, "_", Number/binary, "_handler">>, latin1),
+    Handlers = 
+        gproc:select([{{'$99', '_', 
+            {[{<<"domain">>,Domain},
+              {<<"server">>,Server},
+              {<<"type">>,<<"crm">>},
+              {<<"number">>,Number},
+              {<<"token">>,'_'},
+              {<<"expire">>,'$1'}]}},
+            [{'>', '$1',os:system_time() div 1000000000}], ['$99']}]),
         %    case gproc:lookup_pids({'p', 'l', Handler}) of
-            case Handlers of
-                [] -> ok;
-                _ -> lists:map(fun(Handler) ->
-                        case Direction of
-                            <<"Outbound">> ->
-                                Create_Outbound_Frame = {[{<<"action">>,<<"create_outbound">>},
-                                                        {<<"to">>, To},
-                                                        {<<"from">>, From},
-                                                        {<<"html">>,Html}]},
-                                gproc:send(Handler, {text, jiffy:encode(Create_Outbound_Frame)});
-                            <<"Inbound">> ->
-                                Create_Inbound_Frame = {[{<<"action">>,<<"create_inbound">>},
-                                                        {<<"to">>, To},
-                                                        {<<"from">>, From},
-                                                        {<<"with_number">>, With},
-                                                        {<<"html">>,Html}]},
-                                gproc:send(Handler, {text, jiffy:encode(Create_Inbound_Frame)});
-                            <<"Inbound_Redirect">> ->
-                                Create_Inbound_Redirect = {[{<<"action">>,<<"create_inbound_redirect">>},
-                                                            {<<"to">>, To},
-                                                            {<<"from">>, From}, % Показывать при FollowMe
-                                                            {<<"with_number">>, With},
-                                                            {<<"html">>,Html}]},
-                                gproc:send(Handler, {text, jiffy:encode(Create_Inbound_Redirect)});
-                            <<"C2Call">> -> 
-                                Create_C2Call_Frame = {[{<<"action">>,<<"create_c2call">>},
-                                                        {<<"to">>, To},
-                                                        {<<"from">>, From},
-                                                        {<<"html">>,Html}]},
-                                gproc:send(Handler, {text, jiffy:encode(Create_C2Call_Frame)});
-                            _ -> ok
-                        end
-                    end, Handlers)
-            end;
-        _ -> ok
+    case Handlers of
+        [] -> ok;
+        _ -> lists:map(fun(Handler) ->
+                case Direction of
+                    <<"Outbound">> ->
+                        Create_Outbound_Frame = {[{<<"action">>,<<"create_outbound">>},
+                                                {<<"to">>, To},
+                                                {<<"from">>, From},
+                                                {<<"html">>,Html}]},
+                        gproc:send(Handler, {text, jiffy:encode(Create_Outbound_Frame)});
+                    <<"Inbound">> ->
+                        Create_Inbound_Frame = {[{<<"action">>,<<"create_inbound">>},
+                                                {<<"to">>, To},
+                                                {<<"from">>, From},
+                                                {<<"with_number">>, With},
+                                                {<<"html">>,Html}]},
+                        gproc:send(Handler, {text, jiffy:encode(Create_Inbound_Frame)});
+                    <<"Inbound_Redirect">> ->
+                        Create_Inbound_Redirect = {[{<<"action">>,<<"create_inbound_redirect">>},
+                                                    {<<"to">>, To},
+                                                    {<<"from">>, From}, % Показывать при FollowMe
+                                                    {<<"with_number">>, With},
+                                                    {<<"html">>,Html}]},
+                        gproc:send(Handler, {text, jiffy:encode(Create_Inbound_Redirect)});
+                    <<"C2Call">> -> 
+                        Create_C2Call_Frame = {[{<<"action">>,<<"create_c2call">>},
+                                                {<<"to">>, To},
+                                                {<<"from">>, From},
+                                                {<<"html">>,Html}]},
+                        gproc:send(Handler, {text, jiffy:encode(Create_C2Call_Frame)});
+                    _ -> ok
+                end
+            end, Handlers)
     end.
 
 -spec send_to_ws_destroy(any(), any(), any(), any()) -> any().
 send_to_ws_destroy(Domain,Number,Direction,Who_Call) ->
-                                                %   Client = sql:sql(get,<<"clients">>,"pbx_server","enabled=1 and domain = \""
-                                                %                    ++ binary:bin_to_list(Domain) ++ "\""),
-    Client =
-        case os:getenv("KAZOO_NODE") of
-            'false' ->
-                sql:sql(get,<<"clients">>,"pbx_server","enabled=1 and domain = \""
-                        ++ binary:bin_to_list(Domain) ++ "\"");
-            _ ->
-                [[zconductor_util:get_clientfield_by_field(<<"domain">>, Domain, <<"pbx_server">>)
-                 ]]
-        end,
-    case Client of
-        [[Server]] ->
-          %  Handler = binary_to_atom(<<Server/binary, "_", Number/binary, "_handler">>, latin1),
-            Handlers = 
-                gproc:select([{{'$99', '_', 
-                    {[{<<"domain">>,Domain},
-                      {<<"server">>,Server},
-                      {<<"type">>,<<"crm">>},
-                      {<<"number">>,Number},
-                      {<<"token">>,'_'},
-                      {<<"expire">>,'$1'}]}},
-                    [{'>', '$1',os:system_time() div 1000000000}], ['$99']}]),
-            case Handlers of
-                [] -> ok;
-                _ -> lists:map(fun(Handler) ->
-                        case Direction of
-                            <<"Outbound">> ->
-                                Dest_Outbound_Frame = {[{<<"action">>,<<"destroy_outbound">>},
-                                                        {<<"phone">>,Who_Call}]},
-                                gproc:send({p, l, Handler},  {text, jiffy:encode(Dest_Outbound_Frame)});
-                            <<"Inbound_Call">> ->
-                                Dest_Inbound_Frame = {[{<<"action">>,<<"destroy_call_inbound">>},
-                                                        {<<"phone">>,Who_Call}]},
-                                gproc:send({p, l, Handler},  {text, jiffy:encode(Dest_Inbound_Frame)});
-                            <<"Inbound">> ->
-                                Dest_Inbound_Frame = {[{<<"action">>,<<"destroy_inbound">>},
-                                                        {<<"phone">>,Who_Call}]},
-                                gproc:send({p, l, Handler},  {text, jiffy:encode(Dest_Inbound_Frame)});
-                            <<"Inbound_Redirect">> ->
-                            Dest_Red_Inbound_Frame = {[{<<"action">>,<<"destroy_redirect_inbound">>},
-                                                       {<<"phone">>,Who_Call}]},
-                                gproc:send({p, l, Handler},  {text, jiffy:encode(Dest_Red_Inbound_Frame)});
-                            <<"C2Call">> ->
-                                Dest_C2Call_Frame = {[{<<"action">>,<<"destroy_c2call">>},
-                                                  {<<"phone">>,Who_Call}]},
-                                gproc:send({p, l, Handler},  {text, jiffy:encode(Dest_C2Call_Frame)});
-                            _ -> ok
-                        end
-                    end, Handlers)
-            end;
-        _ -> lager:info("No Server: ~p", [Domain])
+    Server = zconductor_util:get_clientfield_by_field(<<"domain">>, Domain, <<"pbx_server">>),
+  %  Handler = binary_to_atom(<<Server/binary, "_", Number/binary, "_handler">>, latin1),
+    Handlers = 
+        gproc:select([{{'$99', '_', 
+            {[{<<"domain">>,Domain},
+              {<<"server">>,Server},
+              {<<"type">>,<<"crm">>},
+              {<<"number">>,Number},
+              {<<"token">>,'_'},
+              {<<"expire">>,'$1'}]}},
+            [{'>', '$1',os:system_time() div 1000000000}], ['$99']}]),
+    case Handlers of
+        [] -> ok;
+        _ -> lists:map(fun(Handler) ->
+                case Direction of
+                    <<"Outbound">> ->
+                        Dest_Outbound_Frame = {[{<<"action">>,<<"destroy_outbound">>},
+                                                {<<"phone">>,Who_Call}]},
+                        gproc:send({p, l, Handler},  {text, jiffy:encode(Dest_Outbound_Frame)});
+                    <<"Inbound_Call">> ->
+                        Dest_Inbound_Frame = {[{<<"action">>,<<"destroy_call_inbound">>},
+                                                {<<"phone">>,Who_Call}]},
+                        gproc:send({p, l, Handler},  {text, jiffy:encode(Dest_Inbound_Frame)});
+                    <<"Inbound">> ->
+                        Dest_Inbound_Frame = {[{<<"action">>,<<"destroy_inbound">>},
+                                                {<<"phone">>,Who_Call}]},
+                        gproc:send({p, l, Handler},  {text, jiffy:encode(Dest_Inbound_Frame)});
+                    <<"Inbound_Redirect">> ->
+                    Dest_Red_Inbound_Frame = {[{<<"action">>,<<"destroy_redirect_inbound">>},
+                                               {<<"phone">>,Who_Call}]},
+                        gproc:send({p, l, Handler},  {text, jiffy:encode(Dest_Red_Inbound_Frame)});
+                    <<"C2Call">> ->
+                        Dest_C2Call_Frame = {[{<<"action">>,<<"destroy_c2call">>},
+                                          {<<"phone">>,Who_Call}]},
+                        gproc:send({p, l, Handler},  {text, jiffy:encode(Dest_C2Call_Frame)});
+                    _ -> ok
+                end
+            end, Handlers)
     end.
 
 -spec send_to_ws(any(), any(), any()) -> any().
