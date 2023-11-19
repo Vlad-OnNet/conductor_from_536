@@ -342,23 +342,16 @@ install(Domain,Access_Token,Refresh_Token,Token_Expires) ->
 
 -spec install_json(any(), any(), any(), any()) -> any().
 install_json(Domain,Driver,Acc_Id,Access_Token) ->
+    lager:info("Install_Json Search ~p ~p",[Domain,zconductor_util:get_clientfield_by_field(<<"domain">>, Domain, <<"crm_api_url">>)]),
     Client =
-        case os:getenv("KAZOO_NODE") of
-            'false' ->
-                sql:sql(get,<<"clients">>,"domain,ws_account_id",
-                        "ws_account_id = \"" ++ z_convert:to_list(Acc_Id) ++ "\" or domain = \""
-                        ++ z_convert:to_list(Domain) ++ "\"");
-            _ ->
-                lager:info("Install_Json Search ~p ~p",[Domain,zconductor_util:get_clientfield_by_field(<<"domain">>, Domain, <<"crm_api_url">>)]),
-                case zconductor_util:get_clientfield_by_field(<<"domain">>, Domain, <<"ws_account_id">>) of
-                    'not_found' ->
-                        case zconductor_util:get_clientfield_by_field(<<"ws_account_id">>, Acc_Id, <<"domain">>) of
-                            'not_found' -> [];
-                            Dom -> [[Dom, Acc_Id]]
-                        end;
-                    WsAccId ->
-                        [[Domain, WsAccId]]
-                end
+        case zconductor_util:get_clientfield_by_field(<<"domain">>, Domain, <<"ws_account_id">>) of
+            'not_found' ->
+                case zconductor_util:get_clientfield_by_field(<<"ws_account_id">>, Acc_Id, <<"domain">>) of
+                    'not_found' -> [];
+                    Dom -> [[Dom, Acc_Id]]
+                end;
+            WsAccId ->
+                [[Domain, WsAccId]]
         end,
     case Client of
         [] -> 
@@ -371,48 +364,7 @@ install_json(Domain,Driver,Acc_Id,Access_Token) ->
                              (z_convert:to_binary(H))/binary, ":",
                              (z_convert:to_binary(Min))/binary, ":",
                              (z_convert:to_binary(S))/binary>>,
-            case os:getenv("KAZOO_NODE") of
-                'false' ->
-                    Add = <<"'", Domain/binary, "',
-                            0, '", Date_Install/binary, "', '",
-                            Driver/binary, "', '', '5038',
-                            'OnNet', '",
-                            (cnd_utils:rand_hex_binary(16))/binary, "', '",
-                            (cnd_utils:rand_hex_binary(16))/binary, "', '",
-                            Acc_Id/binary, "',
-                            '", Domain/binary, "',
-                            '", Access_Token/binary, "',
-                            '2099-12-59 23:59:59',
-                            0, 'sip', 'from-internal', 'No', 443, 'https', '',
-                            '{\"create_lead\":1,\"create_repeat_lead\":1,\"create_client\":1,\"create_did_in_source\":1,
-                              \"update_did_in_source\":1,\"reminder\":60,\"debug\":0,\"debug_erlami_unknown\":0,
-                              \"request_answer_debug\":0,\"c2call_reverse\":0,\"no_inbound\":0,\"no_outbound\":0,
-                              \"cid_is_trunk\":0,\"assign_change\":0}'">>,
-                    What = <<"crm_api_url,
-                              enabled,
-                             service_expires,
-                             driver,
-                             pbx_server,
-                             pbx_port,
-                             pbx_username,
-                             pbx_secret,
-                             ws_authtoken,
-                             ws_account_id,
-                             domain,
-                             access_token,
-                             token_expires,
-                             resp_search,
-                             sip_driver,
-                             originate_context,
-                             disabled_cause,
-                             rec_port,
-                             rec_proto,
-                             callfromsite_number,
-                             parameters">>,
-                    sql:sql(add,<<"clients">>,What,z_convert:to_list(Add));
-                _ ->
-                    zconductor_util:add_client_doc(Domain, Date_Install, Driver, Acc_Id, Access_Token, <<>>, <<"2099-12-59 23:59:59">>,<<>>,<<>>)
-            end,
+            zconductor_util:add_client_doc(Domain, Date_Install, Driver, Acc_Id, Access_Token, <<>>, <<"2099-12-59 23:59:59">>,<<>>,<<>>),
             (z_convert:to_atom(Driver)):(z_convert:to_atom(<<Driver/binary, "_install">>))(Domain);
         Sql_Data ->
             lager:info("Install: ~p ~p ~p ~p ~p",[Domain,Driver,Acc_Id,Access_Token,Sql_Data]),
@@ -620,15 +572,9 @@ get_json(Acc_Id) ->
         undefined -> <<>>;
         _ -> 
             Domain1 =
-                case os:getenv("KAZOO_NODE") of
-                    'false' ->
-                        sql:sql(get,<<"clients">>,"domain",
-                                "ws_account_id = \"" ++ z_convert:to_list(Acc_Id) ++ "\"");
-                    _ ->
-                        case zconductor_util:get_clientfield_by_field(<<"ws_account_id">>, Acc_Id, <<"domain">>) of
-                            'not_found' -> [];
-                            Dm -> [[Dm]]
-                        end
+                case zconductor_util:get_clientfield_by_field(<<"ws_account_id">>, Acc_Id, <<"domain">>) of
+                    'not_found' -> [];
+                    Dm -> [[Dm]]
                 end,
             case Domain1 of
                 [] -> [];
@@ -867,34 +813,13 @@ change_data_json(Acc_Id,Data_QS,Access_Token) ->
                 <<>> ->
                     get_json(Acc_Id);
                 _ ->
-                    [[Enabled_Sql,
-                      _Domain_Sql,
-                      Driver,
-                      Ws_authtoken,
-                      Access_token,
-                      Refresh_token,
-                      Token_expires
-                     ]] =
-                        case os:getenv("KAZOO_NODE") of
-                            'false' ->
-                                sql:sql(get,<<"clients">>,"enabled,
-                                                        domain,
-                                        driver,
-                                        ws_authtoken,
-                                        access_token,
-                                        refresh_token,
-                                        token_expires",
-                                                        "ws_account_id = \"" ++ z_convert:to_list(Acc_Id) ++ "\"");
-                            _ ->
-                                [[zconductor_util:get_clientfield_by_field(<<"ws_account_id">>, Acc_Id, <<"pvt_enabled">>)
-                                 ,zconductor_util:get_clientfield_by_field(<<"ws_account_id">>, Acc_Id, <<"domain">>)
-                                 ,zconductor_util:get_clientfield_by_field(<<"ws_account_id">>, Acc_Id, <<"driver">>)
-                                 ,zconductor_util:get_clientfield_by_field(<<"ws_account_id">>, Acc_Id, <<"ws_authtoken">>)
-                                 ,zconductor_util:get_clientfield_by_field(<<"ws_account_id">>, Acc_Id, <<"access_token">>)
-                                 ,zconductor_util:get_clientfield_by_field(<<"ws_account_id">>, Acc_Id, <<"refresh_token">>)
-                                 ,zconductor_util:get_clientfield_by_field(<<"ws_account_id">>, Acc_Id, <<"token_expires">>)
-                                 ]]
-                        end,
+                    Enabled_Sql = zconductor_util:get_clientfield_by_field(<<"ws_account_id">>, Acc_Id, <<"pvt_enabled">>),
+                    _Domain_Sql = zconductor_util:get_clientfield_by_field(<<"ws_account_id">>, Acc_Id, <<"domain">>),
+                    Driver = zconductor_util:get_clientfield_by_field(<<"ws_account_id">>, Acc_Id, <<"driver">>),
+                    Ws_authtoken = zconductor_util:get_clientfield_by_field(<<"ws_account_id">>, Acc_Id, <<"ws_authtoken">>),
+                    Access_token = zconductor_util:get_clientfield_by_field(<<"ws_account_id">>, Acc_Id, <<"access_token">>),
+                    Refresh_token = zconductor_util:get_clientfield_by_field(<<"ws_account_id">>, Acc_Id, <<"refresh_token">>),
+                    Token_expires = zconductor_util:get_clientfield_by_field(<<"ws_account_id">>, Acc_Id, <<"token_expires">>),
                     Enabled = case Enabled_Sql of
                                   1 -> 1;
                                   true -> 1;
@@ -1032,50 +957,26 @@ change_data_json(Acc_Id,Data_QS,Access_Token) ->
                         end, [{[]},{[]}], Groups_QS),
                     case Access_Token == Access_token of
                         true ->
-                            case os:getenv("KAZOO_NODE") of
-                                'false' ->
-                                    Req = "pbx_server = \"" ++ z_convert:to_list(Pbx_server)
-                                        ++ "\", pbx_port = \""  ++ z_convert:to_list(Pbx_port)
-                                        ++ "\", pbx_username = \""  ++ z_convert:to_list(Pbx_username)
-                                        ++ "\", pbx_secret = \""  ++ z_convert:to_list(Pbx_secret)
-                                        ++ "\", ws_account_id = \""  ++ z_convert:to_list(Acc_Id)
-                                        ++ "\", ws_authtoken = \""  ++ z_convert:to_list(Ws_authtoken)
-                                        ++ "\", domain = \""  ++ z_convert:to_list(Domain)
-                                        ++ "\", sip_driver = \""  ++ z_convert:to_list(Sip_driver)
-                                        ++ "\", originate_context = \"" ++ z_convert:to_list(Originate_context)
-                                        ++ "\", rec_proto = \"" ++ z_convert:to_list(Rec_proto)
-                                        ++ "\", rec_port = \"" ++ z_convert:to_list(Rec_port)
-                                        ++ "\", callfromsite_number = \"" ++ z_convert:to_list(Callfromsite_number)
-                                        ++ "\", def_number = \"" ++ z_convert:to_list(Def_number)
-                                        ++ "\", request_url = \"" ++ z_convert:to_list(Request_url)
-                                        ++ "\", prefix = \"" ++ z_convert:to_list(Prefix)
-                                        ++ "\", parameters = \'" ++ z_convert:to_list(jiffy:encode(Parameters))
-                                        ++ "\", groups = \'" ++ z_convert:to_list(jiffy:encode(Groups_Js))
-                                        ++ "\", numbers = \'" ++ z_convert:to_list(jiffy:encode(Numbers_Js))
-                                        ++ "\'",
-                                    sql:sql(update,<<"clients">>,Req, "domain = \"" ++ z_convert:to_list(Domain) ++ "\"");
-                                _ ->
-                                    UpdProps = [{<<"pbx_server">>, Pbx_server}
-                                               ,{<<"pbx_port">>, Pbx_port}
-                                               ,{<<"pbx_username">>, Pbx_username}
-                                               ,{<<"pbx_secret">>, Pbx_secret}
-                                               ,{<<"ws_account_id">>, Acc_Id}
-                                               ,{<<"pvt_account_id">>, Acc_Id}
-                                               ,{<<"ws_authtoken">>, Ws_authtoken}
-                                               ,{<<"sip_driver">>, Sip_driver}
-                                               ,{<<"originate_context">>, Originate_context}
-                                               ,{<<"rec_proto">>, Rec_proto}
-                                               ,{<<"rec_port">>, Rec_port}
-                                               ,{<<"callfromsite_number">>, Callfromsite_number}
-                                               ,{<<"def_number">>, Def_number}
-                                               ,{<<"request_url">>, Request_url}
-                                               ,{<<"prefix">>, Prefix}
-                                               ,{<<"parameters">>, Parameters}
-                                               ,{<<"groups">>, Groups_Js}
-                                               ,{<<"numbers">>, Numbers_Js}
-                                               ],
-                                    zconductor_util:update_client_doc_by_domain(Domain, UpdProps)
-                            end,
+                            UpdProps = [{<<"pbx_server">>, Pbx_server}
+                                       ,{<<"pbx_port">>, Pbx_port}
+                                       ,{<<"pbx_username">>, Pbx_username}
+                                       ,{<<"pbx_secret">>, Pbx_secret}
+                                       ,{<<"ws_account_id">>, Acc_Id}
+                                       ,{<<"pvt_account_id">>, Acc_Id}
+                                       ,{<<"ws_authtoken">>, Ws_authtoken}
+                                       ,{<<"sip_driver">>, Sip_driver}
+                                       ,{<<"originate_context">>, Originate_context}
+                                       ,{<<"rec_proto">>, Rec_proto}
+                                       ,{<<"rec_port">>, Rec_port}
+                                       ,{<<"callfromsite_number">>, Callfromsite_number}
+                                       ,{<<"def_number">>, Def_number}
+                                       ,{<<"request_url">>, Request_url}
+                                       ,{<<"prefix">>, Prefix}
+                                       ,{<<"parameters">>, Parameters}
+                                       ,{<<"groups">>, Groups_Js}
+                                       ,{<<"numbers">>, Numbers_Js}
+                                       ],
+                            zconductor_util:update_client_doc_by_domain(Domain, UpdProps),
                             Client_Js_Old = cnd_utils:get_client_js(Domain),
                             Client_Js = {[{Domain,
                                            {[{<<"enabled">>,Enabled},
