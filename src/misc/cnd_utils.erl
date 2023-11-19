@@ -14,7 +14,6 @@
         ,round/2
         ,mod/1
         ,ets/1
-        ,rand_hex_binary/1
         ,c_tpl/0, c_tpl/1, c_tpl/2
         ,now_s/0
         ,check_binary_utf/1
@@ -195,17 +194,6 @@ mod(X) ->
             false -> X*-1
         end,
     Y.
-
-to_hex_binary(S) ->
-    Bin = z_convert:to_binary(S),
-    << <<(binary_to_hex_char(B div 16)), (binary_to_hex_char(B rem 16))>> || <<B>> <= Bin>>.
-
--spec rand_hex_binary(any()) -> any().
-rand_hex_binary(Size) when is_integer(Size) andalso Size > 0 ->
-    to_hex_binary(crypto:strong_rand_bytes(Size)).
-
-binary_to_hex_char(N) when N < 10 -> $0 + N;
-binary_to_hex_char(N) when N < 16 -> $a - 10 + N.
 
 -spec ets(any()) -> any().
 ets(Table) ->

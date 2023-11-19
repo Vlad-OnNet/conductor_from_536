@@ -215,8 +215,8 @@ add_client_doc(Domain, Date_Install, Driver, KazooAccountId, Access_Token, Refre
               ,{<<"pbx_server">>, 0}
               ,{<<"pbx_port">>, 5038}
               ,{<<"pbx_username">>, <<"OnNet">>}
-              ,{<<"pbx_secret">>, cnd_utils:rand_hex_binary(16)}
-              ,{<<"ws_authtoken">>, cnd_utils:rand_hex_binary(16)}
+              ,{<<"pbx_secret">>, kz_binary:rand_hex(16)}
+              ,{<<"ws_authtoken">>, kz_binary:rand_hex(16)}
               ,{<<"ws_account_id">>, KazooAccountId}
               ,{<<"access_token">>, Access_Token}
               ,{<<"refresh_token">>, Refresh_Token}
