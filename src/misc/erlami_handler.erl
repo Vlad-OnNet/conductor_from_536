@@ -43,7 +43,7 @@ listen_to(Server) ->
 
 -spec send_custom_command(any(), any(), any()) -> any().
 send_custom_command(Server,Action,Data1) ->
-    Passthrough = cnd_utils:rand_hex_binary(8),
+    Passthrough = kz_binary:rand_hex(8),
     Channel0 = <<>>,
     Data = case Data1 of
                [0] -> ets:insert(processes,{Passthrough,{Server,Action}}),
@@ -123,7 +123,7 @@ event_callback(Server, Event, {ok, Event_Type}) ->
     Check_ChannelState = lists:member(ChannelState,["0","4","5","6"]),
     case erlami_message:get(Event, "linkedid") of
         notfound when Event_Type_Check andalso Check_ChannelState ->
-            Passthrough = cnd_utils:rand_hex_binary(8),
+            Passthrough = kz_binary:rand_hex(8),
             ets:insert(processes,{Passthrough,{Server,Event}}),
             case erlami_message:get(Event, "channel") of
                 {ok,Channel0} ->

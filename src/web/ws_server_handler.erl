@@ -61,7 +61,7 @@ init(Req, _Opts) ->
 -spec websocket_init(any()) -> any().
 websocket_init(State) ->
     [Domain,Server,Number,Type] = binary:split(State, <<"_">>, [global]),
-    Token = cnd_utils:rand_hex_binary(32),
+    Token = kz_binary:rand_hex(32),
     Expire = os:system_time() div 1000000000 + 86400,
     case Type of
         <<"crm">> -> 

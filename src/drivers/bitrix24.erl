@@ -2817,7 +2817,7 @@ zconductor. ", [Domain,C2call_reverse == 1 orelse C2Call_Reverse_User == 1,
                              <<(z_convert:to_binary(Prefix))/binary, To/binary>>,Originate_Context,JObj_L]);
                                 _ -> ok
                             end,
-                            Passthrough = cnd_utils:rand_hex_binary(8),
+                            Passthrough = kz_binary:rand_hex(8),
                             case C2call_reverse == 1 orelse C2Call_Reverse_User == 1 of
                                 true -> erlami_client:send_action(z_convert:to_atom(Ami_Server),
                                             erlami_message:new_action("originate",

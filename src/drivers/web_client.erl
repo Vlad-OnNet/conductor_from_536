@@ -317,7 +317,7 @@ install(Domain,Access_Token,Refresh_Token,Token_Expires) ->
                              (z_convert:to_binary(Min))/binary, ":",
                              (z_convert:to_binary(S))/binary>>,
             Username = Domain,
-            Password = cnd_utils:rand_hex_binary(16),
+            Password = kz_binary:rand_hex(16),
             Account_Name = <<Domain/binary, "_conductor"/utf8>>,
             Context = cnd_utils:make_context(Username, Password, Account_Name),
 

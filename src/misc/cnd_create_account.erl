@@ -12,7 +12,7 @@
 -spec create_account(any(),any()) -> any().
 create_account(Account_Name,Acc_Email) ->
   %  Acc_Email = <<"inform@megarts.ru">>,
-    Realm = cnd_utils:rand_hex_binary(8),
+    Realm = kz_binary:rand_hex(8),
   %  Account_Name = <<"Test2">>,
     Data = {[{<<"name">>,Account_Name},
                 {<<"username">>,
@@ -89,7 +89,7 @@ create_account(Account_Name,Acc_Email) ->
     Account_Name_Req = cnd_utils:get_value(<<"name">>,Acc_Jobj),
     Email = cnd_utils:get_value([<<"username">>,<<"billing">>,<<"email">>],Acc_Jobj),
     User_Name = Email,
-    User_Password = cnd_utils:rand_hex_binary(16),
+    User_Password = kz_binary:rand_hex(16),
     lager:info("User_Password: ~p",[User_Password]),
     First_Name = <<"Account">>,
     Last_Name = <<"Admin">>,
@@ -155,7 +155,7 @@ create_user([Account_Id,Account_Db,Account_Name_Req,Email,User_Name,User_Passwor
                   #{<<"content-type">> => <<"application/json">>},
                   {[]},
                   Time,
-                  cnd_utils:rand_hex_binary(16),
+                  kz_binary:rand_hex(16),
                   [{<<"req_password">>,User_Password},
                    {req,{[]}},
                    {metrics,{2195,13752}}],
