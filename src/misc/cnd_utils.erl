@@ -4,13 +4,13 @@
 -export([new/0
         ,bin_utf8_length/1
         ,bin_utf8_do_length/2
-        ,get_value/2
-        ,get_value/3
-        ,get_value1/3
-        ,get_values/1
-        ,get_values/2
-        ,set_value/3
-        ,set_values/2
+     %%   ,get_value/2
+     %%   ,get_value/3
+     %%   ,get_value1/3
+     %%   ,get_values/1
+     %%   ,get_values/2
+     %%   ,set_value/3
+     %%   ,set_values/2
         ,round/2
         ,mod/1
         ,ets/1
@@ -74,113 +74,113 @@ bin_utf8_do_length(Bin,Max) ->
                         end, [0,Max], binary:bin_to_list(Bin)),
     binary:part(Bin,0,C).
 
--spec get_value(any(), any()) -> any().
-get_value(Key, JObj) ->
-    case get_value0(Key, JObj) of
-        Result when is_binary(Result) ->
-                                                %        lager:info("get_value Key: ~p Result: ~p JObj: ~p",[Key, Result, JObj]),
-                                                %        lager:info("get_value Key: ~p Result: ~ts",[Key, Result]),
-            Result;
-        Result ->
-            Result
-    end.
+%%  -spec get_value(any(), any()) -> any().
+%%  get_value(Key, JObj) ->
+%%      case get_value0(Key, JObj) of
+%%          Result when is_binary(Result) ->
+%%                                                  %        lager:info("get_value Key: ~p Result: ~p JObj: ~p",[Key, Result, JObj]),
+%%                                                  %        lager:info("get_value Key: ~p Result: ~ts",[Key, Result]),
+%%              Result;
+%%          Result ->
+%%              Result
+%%      end.
 
--spec get_value(any(), any(), any()) -> any().
-get_value(Key, JObj, Default) ->
-    get_value0(Key, JObj, Default).
-
-get_value0(Key, JObj) ->
-    get_value0(Key, JObj, 'undefined').
-
-get_value0([Key|Ks], L, Default) when is_list(L) ->
-    try
-        get_value1(Ks, lists:nth(z_convert:to_integer(Key), L), Default)
-    catch
-        'error':'badarg' -> Default;
-        'error':'badarith' -> Default;
-        'error':'function_clause' -> Default;
-        _:_ -> Default
-    end;
-get_value0(K, Doc, Default) -> get_value1(K, Doc, Default).
-
--spec get_value1(any(), any(), any()) -> any().
-get_value1([], JObj, _Default) ->
-    JObj;
-get_value1(Key, JObj, Default) when not is_list(Key)->
-    get_value1([Key], JObj, Default);
-get_value1([K|Ks], JObjs, Default) when is_list(JObjs) ->
-    try lists:nth(z_convert:to_integer(K), JObjs) of
-        'undefined' -> Default;
-        JObj1 -> get_value1(Ks, JObj1, Default)
-    catch
-        _:_ -> Default
-    end;
-get_value1([K|Ks], ?JSON_WRAPPER(Props)=_JObj, Default) ->
-    get_value1(Ks, proplists:get_value(K, Props, Default), Default);
-get_value1(_, _, Default) -> Default.
+%%  -spec get_value(any(), any(), any()) -> any().
+%%  get_value(Key, JObj, Default) ->
+%%      get_value0(Key, JObj, Default).
+%%  
+%%  get_value0(Key, JObj) ->
+%%      get_value0(Key, JObj, 'undefined').
+%%  
+%%  get_value0([Key|Ks], L, Default) when is_list(L) ->
+%%      try
+%%          get_value1(Ks, lists:nth(z_convert:to_integer(Key), L), Default)
+%%      catch
+%%          'error':'badarg' -> Default;
+%%          'error':'badarith' -> Default;
+%%          'error':'function_clause' -> Default;
+%%          _:_ -> Default
+%%      end;
+%%  get_value0(K, Doc, Default) -> get_value1(K, Doc, Default).
+%%  
+%%  -spec get_value1(any(), any(), any()) -> any().
+%%  get_value1([], JObj, _Default) ->
+%%      JObj;
+%%  get_value1(Key, JObj, Default) when not is_list(Key)->
+%%      get_value1([Key], JObj, Default);
+%%  get_value1([K|Ks], JObjs, Default) when is_list(JObjs) ->
+%%      try lists:nth(z_convert:to_integer(K), JObjs) of
+%%          'undefined' -> Default;
+%%          JObj1 -> get_value1(Ks, JObj1, Default)
+%%      catch
+%%          _:_ -> Default
+%%      end;
+%%  get_value1([K|Ks], ?JSON_WRAPPER(Props)=_JObj, Default) ->
+%%      get_value1(Ks, proplists:get_value(K, Props, Default), Default);
+%%  get_value1(_, _, Default) -> Default.
 
 %% split the json object into values and the corresponding keys
--spec get_values(any()) -> any().
-get_values(JObj) ->
-    lists:foldr(fun(Key, {Vs, Ks}) ->
-                        {[get_value(Key, JObj)|Vs], [Key|Ks]}
-                end, {[], []}, ?MODULE:get_keys(JObj)).
+%%  -spec get_values(any()) -> any().
+%%  get_values(JObj) ->
+%%      lists:foldr(fun(Key, {Vs, Ks}) ->
+%%                          {[get_value(Key, JObj)|Vs], [Key|Ks]}
+%%                  end, {[], []}, ?MODULE:get_keys(JObj)).
 
--spec get_values(any(), any()) -> any().
-get_values(Key, JObj) ->
-    get_values(get_value(Key, JObj, new())).
--spec set_values(any(), any()) -> any().
-set_values(KVs, JObj) when is_list(KVs) ->
-    lists:foldr(fun({K,V}, JObj0) -> set_value(K, V, JObj0) end, JObj, KVs).
+%%  -spec get_values(any(), any()) -> any().
+%%  get_values(Key, JObj) ->
+%%      get_values(get_value(Key, JObj, new())).
+%%  -spec set_values(any(), any()) -> any().
+%%  set_values(KVs, JObj) when is_list(KVs) ->
+%%      lists:foldr(fun({K,V}, JObj0) -> set_value(K, V, JObj0) end, JObj, KVs).
 
--spec set_value(any(), any(), any()) -> any().
-set_value(Keys, Value, JObj) when is_list(Keys) ->
-    KeysL = case is_list(hd(Keys)) orelse is_binary(hd(Keys)) of
-                'false' -> [z_convert:to_binary(Keys)];
-                'true' -> lists:map(fun(Field) -> z_convert:to_binary(Field) end, Keys)
-            end,
-    set_value1(KeysL, Value, JObj);
-set_value(Key, Value, JObj) -> set_value1([Key], Value, JObj).
+%%  -spec set_value(any(), any(), any()) -> any().
+%%  set_value(Keys, Value, JObj) when is_list(Keys) ->
+%%      KeysL = case is_list(hd(Keys)) orelse is_binary(hd(Keys)) of
+%%                  'false' -> [z_convert:to_binary(Keys)];
+%%                  'true' -> lists:map(fun(Field) -> z_convert:to_binary(Field) end, Keys)
+%%              end,
+%%      set_value1(KeysL, Value, JObj);
+%%  set_value(Key, Value, JObj) -> set_value1([Key], Value, JObj).
 
-set_value1([Key|_]=Keys, Value, []) when not is_integer(Key) -> set_value1(Keys, Value, new());
-set_value1([Key|T], Value, JObjs) when is_list(JObjs) ->
-    Key1 = z_convert:to_integer(Key),
-    case Key1 > length(JObjs) of
-        'true' ->
-            try
-                JObjs ++ [ set_value1(T, Value, set_value1([hd(T)], [], new())) ]
-            catch
-                _:_ ->
-                    try
-                        JObjs ++ [Value]
-                    catch _:_ -> erlang:error('badarg')
-                    end
-            end;
-        'false' ->
-            element(1, lists:mapfoldl(fun(E, {Pos, Pos}) ->
-                                              {set_value1(T, Value, E), {Pos + 1, Pos}};
-                                         (E, {Pos, Idx}) ->
-                                              {E, {Pos + 1, Idx}}
-                                      end, {1, Key1}, JObjs))
-    end;
+%%  set_value1([Key|_]=Keys, Value, []) when not is_integer(Key) -> set_value1(Keys, Value, new());
+%%  set_value1([Key|T], Value, JObjs) when is_list(JObjs) ->
+%%      Key1 = z_convert:to_integer(Key),
+%%      case Key1 > length(JObjs) of
+%%          'true' ->
+%%              try
+%%                  JObjs ++ [ set_value1(T, Value, set_value1([hd(T)], [], new())) ]
+%%              catch
+%%                  _:_ ->
+%%                      try
+%%                          JObjs ++ [Value]
+%%                      catch _:_ -> erlang:error('badarg')
+%%                      end
+%%              end;
+%%          'false' ->
+%%              element(1, lists:mapfoldl(fun(E, {Pos, Pos}) ->
+%%                                                {set_value1(T, Value, E), {Pos + 1, Pos}};
+%%                                           (E, {Pos, Idx}) ->
+%%                                                {E, {Pos + 1, Idx}}
+%%                                        end, {1, Key1}, JObjs))
+%%      end;
 
-set_value1([Key1|T], Value, ?JSON_WRAPPER(Props)) ->
-    case lists:keyfind(Key1, 1, Props) of
-        {Key1, ?JSON_WRAPPER(_)=V1} ->
-            ?JSON_WRAPPER(lists:keyreplace(Key1, 1, Props, {Key1, set_value1(T, Value, V1)}));
-        {Key1, V1} when is_list(V1) ->
-            ?JSON_WRAPPER(lists:keyreplace(Key1, 1, Props, {Key1, set_value1(T, Value, V1)}));
-        {Key1, _} when T == [] ->
-            ?JSON_WRAPPER(lists:keyreplace(Key1, 1, Props, {Key1, Value}));
-        {Key1, _} ->
-            ?JSON_WRAPPER(lists:keyreplace(Key1, 1, Props, {Key1, set_value1(T, Value, new())}));
-        'false' when T == [] ->
-            ?JSON_WRAPPER(Props ++ [{Key1, Value}]);
-        'false' ->
-            ?JSON_WRAPPER(Props ++ [{Key1, set_value1(T, Value, new())}])
-    end;
+%%  set_value1([Key1|T], Value, ?JSON_WRAPPER(Props)) ->
+%%      case lists:keyfind(Key1, 1, Props) of
+%%          {Key1, ?JSON_WRAPPER(_)=V1} ->
+%%              ?JSON_WRAPPER(lists:keyreplace(Key1, 1, Props, {Key1, set_value1(T, Value, V1)}));
+%%          {Key1, V1} when is_list(V1) ->
+%%              ?JSON_WRAPPER(lists:keyreplace(Key1, 1, Props, {Key1, set_value1(T, Value, V1)}));
+%%          {Key1, _} when T == [] ->
+%%              ?JSON_WRAPPER(lists:keyreplace(Key1, 1, Props, {Key1, Value}));
+%%          {Key1, _} ->
+%%              ?JSON_WRAPPER(lists:keyreplace(Key1, 1, Props, {Key1, set_value1(T, Value, new())}));
+%%          'false' when T == [] ->
+%%              ?JSON_WRAPPER(Props ++ [{Key1, Value}]);
+%%          'false' ->
+%%              ?JSON_WRAPPER(Props ++ [{Key1, set_value1(T, Value, new())}])
+%%      end;
 
-set_value1([], Value, _JObj) -> Value.
+%%  set_value1([], Value, _JObj) -> Value.
 
 -spec round(any(), any()) -> any().
 round(Num, Precision) ->
