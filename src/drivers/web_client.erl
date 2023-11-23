@@ -91,31 +91,31 @@ init(Req, _Opts) ->
                                                               <<"]">>,[global]),
                                                <<"&">>,[global]))}
               end,
-    Access_Token = case A = cnd_utils:get_value([<<"AUTH_ID">>],Data_Body2) of
-                       undefined -> cnd_utils:get_value([<<"AUTH_ID">>],Data_QS, <<"">>);
+    Access_Token = case A = kz_json:get_value([<<"AUTH_ID">>],Data_Body2) of
+                       undefined -> kz_json:get_value([<<"AUTH_ID">>],Data_QS, <<"">>);
                        _ -> A
                    end,
-    Acc_Id = case cnd_utils:get_value([<<"ACC_ID">>],Data_Body2) of
-                 undefined -> cnd_utils:get_value([<<"ACC_ID">>],Data_QS);
-                 <<>> -> cnd_utils:get_value([<<"ACC_ID">>],Data_QS);
+    Acc_Id = case kz_json:get_value([<<"ACC_ID">>],Data_Body2) of
+                 undefined -> kz_json:get_value([<<"ACC_ID">>],Data_QS);
+                 <<>> -> kz_json:get_value([<<"ACC_ID">>],Data_QS);
                  AId when AId =/= <<>> -> AId
              end,
-    Refresh_Token = case R = cnd_utils:get_value([<<"REFRESH_ID">>],Data_Body2) of
-                        undefined -> cnd_utils:get_value([<<"REFRESH_ID">>],Data_QS, <<"">>);
+    Refresh_Token = case R = kz_json:get_value([<<"REFRESH_ID">>],Data_Body2) of
+                        undefined -> kz_json:get_value([<<"REFRESH_ID">>],Data_QS, <<"">>);
                         _ -> R
                     end,
-    Token_Expires = case TE = cnd_utils:get_value([<<"AUTH_EXPIRES">>],Data_Body2) of
-                        undefined -> cnd_utils:get_value([<<"AUTH_EXPIRES">>],Data_QS, <<"">>);
+    Token_Expires = case TE = kz_json:get_value([<<"AUTH_EXPIRES">>],Data_Body2) of
+                        undefined -> kz_json:get_value([<<"AUTH_EXPIRES">>],Data_QS, <<"">>);
                         _ -> TE
                     end,
-    Domain = case cnd_utils:get_value([<<"DOMAIN">>],Data_Body2) of
-                 undefined -> case cnd_utils:get_value([<<"DOMAIN">>],Data_QS) of
-                                  undefined -> case cnd_utils:get_value([<<"uon_subdomain">>],Data_Body2) of
-                                                   undefined -> case cnd_utils:get_value([<<"auth[domain]">>],Data_Body2) of
+    Domain = case kz_json:get_value([<<"DOMAIN">>],Data_Body2) of
+                 undefined -> case kz_json:get_value([<<"DOMAIN">>],Data_QS) of
+                                  undefined -> case kz_json:get_value([<<"uon_subdomain">>],Data_Body2) of
+                                                   undefined -> case kz_json:get_value([<<"auth[domain]">>],Data_Body2) of
                                                                     undefined -> Referer;
                                                                     D -> D
                                                                 end;
-                                                   _ -> Domain_Part = cnd_utils:get_value([<<"uon_subdomain">>],Data_Body2),
+                                                   _ -> Domain_Part = kz_json:get_value([<<"uon_subdomain">>],Data_Body2),
                                                         <<Domain_Part/binary, ".u-on.ru">>
                                                end;
                                   D1 -> D1
@@ -123,33 +123,33 @@ init(Req, _Opts) ->
                  D -> D
              end,
     Param = cnd_utils:get_client_parameters(Domain),
-    case cnd_utils:get_value(<<"debug">>,Param) of
+    case kz_json:get_value(<<"debug">>,Param) of
         1 -> lager:info("Post: ~p",[Cow_Req]);
         _ -> ok
     end,
-    Data_Body3 = case cnd_utils:get_value([<<"DOMAIN">>],Data_Body2) of
-                     undefined when Data_Body2 =/= <<>> -> cnd_utils:set_value(<<"DOMAIN">>,Domain,Data_Body2);
+    Data_Body3 = case kz_json:get_value([<<"DOMAIN">>],Data_Body2) of
+                     undefined when Data_Body2 =/= <<>> -> kz_json:set_value(<<"DOMAIN">>,Domain,Data_Body2);
                      _ -> Data_Body2
                  end,
-    Data_Body = case cnd_utils:get_value([<<"AUTH_ID">>],Data_Body3) of
+    Data_Body = case kz_json:get_value([<<"AUTH_ID">>],Data_Body3) of
                     undefined when Data_Body3 =/= <<>>
                                    andalso Access_Token =/= undefined ->
-                        cnd_utils:set_value(<<"AUTH_ID">>,Access_Token,Data_Body3);
+                        kz_json:set_value(<<"AUTH_ID">>,Access_Token,Data_Body3);
                     _ -> Data_Body3
                 end,
     lager:info("Data_Body: ~p",[Data_Body]),
     lager:info("Data_QS: ~p",[Data_QS]),
-    Event = case E = cnd_utils:get_value([<<"EVENT">>],Data_Body) of
-                undefined -> case E1 = cnd_utils:get_value([<<"event">>],Data_Body) of
-                                 undefined -> case E2 = cnd_utils:get_value([<<"EVENT">>],Data_QS) of
-                                                  undefined -> cnd_utils:get_value([<<"event">>],Data_QS);
+    Event = case E = kz_json:get_value([<<"EVENT">>],Data_Body) of
+                undefined -> case E1 = kz_json:get_value([<<"event">>],Data_Body) of
+                                 undefined -> case E2 = kz_json:get_value([<<"EVENT">>],Data_QS) of
+                                                  undefined -> kz_json:get_value([<<"event">>],Data_QS);
                                                   _ -> E2
                                               end;
                                  _ -> E1
                              end;
                 _ -> E
             end,
-    [Rec_Domain,Rec_File,Rec_Date] = case cnd_utils:get_value([<<"RECORD">>],Data_QS) of
+    [Rec_Domain,Rec_File,Rec_Date] = case kz_json:get_value([<<"RECORD">>],Data_QS) of
                                          undefined -> [<<>>,<<>>,<<>>];
                                          File1 -> case binary:split(binary:replace(binary:replace(binary:part(File1, 0, byte_size(File1) - 4),
                                                                                                   <<"*">>,<<"+">>,[global]),<<"%5E">>,<<"^">>,[global]),<<"^">>,[global]) of
@@ -159,8 +159,8 @@ init(Req, _Opts) ->
                                      end,
     Type1 = case Rec_File =/= <<>> of
                 true -> <<"record">>; 
-                false -> case cnd_utils:get_value([<<"TYPE">>],Data_Body) of
-                             undefined -> cnd_utils:get_value([<<"TYPE">>],Data_QS);
+                false -> case kz_json:get_value([<<"TYPE">>],Data_Body) of
+                             undefined -> kz_json:get_value([<<"TYPE">>],Data_QS);
                              T -> T
                          end
             end,
@@ -385,9 +385,9 @@ get(Domain,Access_Token,Refresh_Token,Token_Expires) ->
         undefined -> <<>>;
         _ -> 
             Client_Js = cnd_utils:get_client_js(Domain),
-            Data1 = cnd_utils:set_value([Domain,<<"access_token">>],Access_Token,Client_Js),
-            Data2 = cnd_utils:set_value([Domain,<<"refresh_token">>],Refresh_Token,Data1),
-            Data3 = cnd_utils:set_value([Domain,<<"token_expires">>],Token_Expires,Data2),
+            Data1 = kz_json:set_value([Domain,<<"access_token">>],Access_Token,Client_Js),
+            Data2 = kz_json:set_value([Domain,<<"refresh_token">>],Refresh_Token,Data1),
+            Data3 = kz_json:set_value([Domain,<<"token_expires">>],Token_Expires,Data2),
             UpdProps = [{<<"access_token">>, Access_Token}
                        ,{<<"refresh_token">>, Refresh_Token}
                        ,{<<"token_expires">>, Token_Expires}
@@ -398,7 +398,7 @@ get(Domain,Access_Token,Refresh_Token,Token_Expires) ->
                 undefined -> ok;
                 _ -> ets:update_element(z_convert:to_atom(Domain), <<"file">>, Props)
             end,
-            Enabled = case cnd_utils:get_value([Domain,<<"enabled">>],Client_Js) == 1 of
+            Enabled = case kz_json:get_value([Domain,<<"enabled">>],Client_Js) == 1 of
                           true -> <<"checked">>;
                           false -> <<"">>
                       end,
@@ -410,14 +410,14 @@ get(Domain,Access_Token,Refresh_Token,Token_Expires) ->
             % {[{<<"_id">>,<<"01c49722cd69f7fde5bfc7673df04dd8">>},{<<"_rev">>,<<"2659-6b2064c30457297f842370dda2a367a5">>},{<<"pvt_type">>,<<"manager">>},{<<"pvt_created">>,63857151059},{<<"parameters">>,{[{<<"show_notice">>,1},{<<"c2call_reverse">>,0},{<<"transport">>,<<"sip">>}]}},{<<"office_name">>,<<208,162,209,128,208,176,208,189,209,129,208,191,208,190,209,128,209,130,208,189,209,139,208,185,32,208,190,209,130,208,180,208,181,208,187>>},{<<"email">>,<<"daniel.vorobiov02@mail.ru">>},{<<"last_name">>,...},...]}
                                   {Manager_id,Manager_Data} = case X of
                                       {Manager_id1,Manager_Data1} -> {Manager_id1,Manager_Data1};
-                                      _ -> {cnd_utils:get_value(<<"manager_id">>,X),X}
+                                      _ -> {kz_json:get_value(<<"manager_id">>,X),X}
                                   end,
-                                  Manager_phone1 = cnd_utils:get_value(<<"manager_phone">>,Manager_Data),
-                                  Manager_mobile1 = cnd_utils:get_value(<<"mobile">>,Manager_Data),
-                            %      Manager_username = cnd_utils:get_value(<<"username">>,Manager_Data),
-                                  Manager_token = cnd_utils:get_value(<<"token">>,Manager_Data),
-                                  Manager_expire = cnd_utils:get_value(<<"expire">>,Manager_Data),
-                                  Manager_parameters = cnd_utils:get_value(<<"parameters">>,Manager_Data),
+                                  Manager_phone1 = kz_json:get_value(<<"manager_phone">>,Manager_Data),
+                                  Manager_mobile1 = kz_json:get_value(<<"mobile">>,Manager_Data),
+                            %      Manager_username = kz_json:get_value(<<"username">>,Manager_Data),
+                                  Manager_token = kz_json:get_value(<<"token">>,Manager_Data),
+                                  Manager_expire = kz_json:get_value(<<"expire">>,Manager_Data),
+                                  Manager_parameters = kz_json:get_value(<<"parameters">>,Manager_Data),
                                   Driver = crmflow:get_driver(Domain),
                                   [Name,SurName] =
                                       case Driver of
@@ -435,17 +435,17 @@ get(Domain,Access_Token,Refresh_Token,Token_Expires) ->
                                                    {<<"-1">>,<<"no_user">>} -> [<<>>,<<>>]
                                                end
                                       end,
-                                  Show = case cnd_utils:get_value(<<"show_notice">>,Manager_parameters) == 1 of
+                                  Show = case kz_json:get_value(<<"show_notice">>,Manager_parameters) == 1 of
                                              true -> <<"checked">>;
                                              false -> <<"">>
                                          end,
-                                  C2Call_Reverse = case cnd_utils:get_value(<<"c2call_reverse">>,Manager_parameters) == 1 of
+                                  C2Call_Reverse = case kz_json:get_value(<<"c2call_reverse">>,Manager_parameters) == 1 of
                                                        true -> <<"checked">>;
                                                        false -> <<"">>
                                                    end,
-                                  Transport = cnd_utils:get_value(<<"transport">>,Manager_parameters),
-                            %      Numbers = cnd_utils:get_value(<<"numbers">>,Manager_parameters),
-                            %      Queues = cnd_utils:get_value(<<"queues">>,Manager_parameters),
+                                  Transport = kz_json:get_value(<<"transport">>,Manager_parameters),
+                            %      Numbers = kz_json:get_value(<<"numbers">>,Manager_parameters),
+                            %      Queues = kz_json:get_value(<<"queues">>,Manager_parameters),
                                   Manager_Name = <<Name/binary, " "/utf8, SurName/binary,
                                                    " ("/utf8, (z_convert:to_binary(Manager_id))/binary, ")"/utf8>>,
                                   Manager_phone = case Manager_phone1 of
@@ -469,60 +469,60 @@ get(Domain,Access_Token,Refresh_Token,Token_Expires) ->
                                 %   {show,Show},{c2callreverse,C2Call_Reverse},{numbers,Numbers},{queues,Queues}]
                                    {show,Show},{c2callreverse,C2Call_Reverse}]
                           end, Managers),
-            Parameters = cnd_utils:get_value([Domain,<<"parameters">>],Client_Js),
-            Prefix = case cnd_utils:get_value([Domain,<<"prefix">>],Client_Js) of
+            Parameters = kz_json:get_value([Domain,<<"parameters">>],Client_Js),
+            Prefix = case kz_json:get_value([Domain,<<"prefix">>],Client_Js) of
                          <<"NULL">> -> <<>>;
                          Pref -> Pref
                      end,
-            Create_lead = case cnd_utils:get_value(<<"create_lead">>,Parameters) == 1 of
+            Create_lead = case kz_json:get_value(<<"create_lead">>,Parameters) == 1 of
                               true -> <<"checked">>;
                               false -> <<"">>
                           end,
-            Create_repeat_lead = case cnd_utils:get_value(<<"create_repeat_lead">>,Parameters) == 1 of
+            Create_repeat_lead = case kz_json:get_value(<<"create_repeat_lead">>,Parameters) == 1 of
                                      true -> <<"checked">>;
                                      false -> <<"">>
                                  end,
-            Create_client = case cnd_utils:get_value(<<"create_client">>,Parameters) == 1 of
+            Create_client = case kz_json:get_value(<<"create_client">>,Parameters) == 1 of
                                 true -> <<"checked">>;
                                 false -> <<"">>
                             end,
-            Create_did_in_source = case cnd_utils:get_value(<<"create_did_in_source">>,Parameters) == 1 of
+            Create_did_in_source = case kz_json:get_value(<<"create_did_in_source">>,Parameters) == 1 of
                                        true -> <<"checked">>;
                                        false -> <<"">>
                                    end,
-            Update_did_in_source = case cnd_utils:get_value(<<"update_did_in_source">>,Parameters) == 1 of
+            Update_did_in_source = case kz_json:get_value(<<"update_did_in_source">>,Parameters) == 1 of
                                        true -> <<"checked">>;
                                        false -> <<"">>
                                    end,
-            Debug = case cnd_utils:get_value(<<"debug">>,Parameters) == 1 of
+            Debug = case kz_json:get_value(<<"debug">>,Parameters) == 1 of
                         true -> <<"checked">>;
                         false -> <<"">>
                     end,
-            Debug_erlami_unknown = case cnd_utils:get_value(<<"debug_erlami_unknown">>,Parameters) == 1 of
+            Debug_erlami_unknown = case kz_json:get_value(<<"debug_erlami_unknown">>,Parameters) == 1 of
                                        true -> <<"checked">>;
                                        false -> <<"">>
                                    end,
-            Request_answer_debug = case cnd_utils:get_value(<<"request_answer_debug">>,Parameters) == 1 of
+            Request_answer_debug = case kz_json:get_value(<<"request_answer_debug">>,Parameters) == 1 of
                                        true -> <<"checked">>;
                                        false -> <<"">>
                                    end,
-            C2call_reverse = case cnd_utils:get_value(<<"c2call_reverse">>,Parameters) == 1 of
+            C2call_reverse = case kz_json:get_value(<<"c2call_reverse">>,Parameters) == 1 of
                                  true -> <<"checked">>;
                                  false -> <<"">>
                              end,
-            No_inbound = case cnd_utils:get_value(<<"no_inbound">>,Parameters) == 1 of
+            No_inbound = case kz_json:get_value(<<"no_inbound">>,Parameters) == 1 of
                              true -> <<"checked">>;
                              false -> <<"">>
                          end,
-            No_outbound = case cnd_utils:get_value(<<"no_outbound">>,Parameters) == 1 of
+            No_outbound = case kz_json:get_value(<<"no_outbound">>,Parameters) == 1 of
                               true -> <<"checked">>;
                               false -> <<"">>
                           end,
-            Cid_is_trunk = case cnd_utils:get_value(<<"cid_is_trunk">>,Parameters) == 1 of
+            Cid_is_trunk = case kz_json:get_value(<<"cid_is_trunk">>,Parameters) == 1 of
                                true -> <<"checked">>;
                                false -> <<"">>
                            end,
-            Assign_change = case cnd_utils:get_value(<<"assign_change">>,Parameters) == 1 of
+            Assign_change = case kz_json:get_value(<<"assign_change">>,Parameters) == 1 of
                                 true -> <<"checked">>;
                                 false -> <<"">>
                             end,
@@ -530,21 +530,21 @@ get(Domain,Access_Token,Refresh_Token,Token_Expires) ->
             Ans = [{auth_id,Access_Token},
                    {domain, Domain},
                    {enabled, Enabled},
-                   {service_expires,cnd_utils:get_value([Domain,<<"service_expires">>],Client_Js)},
-                   {pbx_server, cnd_utils:get_value([Domain,<<"pbx_server">>],Client_Js)},
-                   {pbx_port,cnd_utils:get_value([Domain,<<"pbx_port">>],Client_Js)},
-                   {pbx_username, cnd_utils:get_value([Domain,<<"pbx_username">>],Client_Js)},
-                   {pbx_secret, cnd_utils:get_value([Domain,<<"pbx_secret">>],Client_Js)},
-                   {rec_proto, cnd_utils:get_value([Domain,<<"rec_proto">>],Client_Js)},
-                   {rec_port, cnd_utils:get_value([Domain,<<"rec_port">>],Client_Js)},
-                   {def_number,cnd_utils:get_value([Domain,<<"def_number">>],Client_Js)},
-                   {callfromsite_number, cnd_utils:get_value([Domain,<<"callfromsite_number">>],Client_Js)},
-                   {sip_driver,cnd_utils:get_value([Domain,<<"sip_driver">>],Client_Js)},
-                   {originate_context,cnd_utils:get_value([Domain,<<"originate_context">>],Client_Js)},
-                   {request_url,cnd_utils:get_value([Domain,<<"request_url">>],Client_Js)},
+                   {service_expires,kz_json:get_value([Domain,<<"service_expires">>],Client_Js)},
+                   {pbx_server, kz_json:get_value([Domain,<<"pbx_server">>],Client_Js)},
+                   {pbx_port,kz_json:get_value([Domain,<<"pbx_port">>],Client_Js)},
+                   {pbx_username, kz_json:get_value([Domain,<<"pbx_username">>],Client_Js)},
+                   {pbx_secret, kz_json:get_value([Domain,<<"pbx_secret">>],Client_Js)},
+                   {rec_proto, kz_json:get_value([Domain,<<"rec_proto">>],Client_Js)},
+                   {rec_port, kz_json:get_value([Domain,<<"rec_port">>],Client_Js)},
+                   {def_number,kz_json:get_value([Domain,<<"def_number">>],Client_Js)},
+                   {callfromsite_number, kz_json:get_value([Domain,<<"callfromsite_number">>],Client_Js)},
+                   {sip_driver,kz_json:get_value([Domain,<<"sip_driver">>],Client_Js)},
+                   {originate_context,kz_json:get_value([Domain,<<"originate_context">>],Client_Js)},
+                   {request_url,kz_json:get_value([Domain,<<"request_url">>],Client_Js)},
                    {ws_username,Ws_Username},
-                   {ws_password,cnd_utils:get_value([Domain,<<"ws_password">>],Client_Js)},
-                   {ws_account_name,cnd_utils:get_value([Domain,<<"ws_account_name">>],Client_Js)},
+                   {ws_password,kz_json:get_value([Domain,<<"ws_password">>],Client_Js)},
+                   {ws_account_name,kz_json:get_value([Domain,<<"ws_account_name">>],Client_Js)},
                    {prefix,Prefix},
                    {create_lead,Create_lead},
                    {create_repeat_lead,Create_repeat_lead},
@@ -559,7 +559,7 @@ get(Domain,Access_Token,Refresh_Token,Token_Expires) ->
                    {no_outbound,No_outbound},
                    {cid_is_trunk,Cid_is_trunk},
                    {assign_change,Assign_change},
-                   {reminder,cnd_utils:get_value(<<"reminder">>,Parameters)},
+                   {reminder,kz_json:get_value(<<"reminder">>,Parameters)},
                    {managers,New_Managers}
                   ],
             lager:info("Ans: ~p",[Ans]),
@@ -580,9 +580,9 @@ get_json(Acc_Id) ->
                 [] -> [];
                 [[Domain]] ->
                     Client_Js = cnd_utils:get_client_js(Domain),
-                    lager:info("Client_Js: ~p ~p",[Client_Js, cnd_utils:get_value([Domain,<<"enabled">>],Client_Js)]),
-                    Enabled = case cnd_utils:get_value([Domain,<<"enabled">>],Client_Js) == <<"1">> 
-                                  orelse cnd_utils:get_value([Domain,<<"enabled">>],Client_Js) == 1 of
+                    lager:info("Client_Js: ~p ~p",[Client_Js, kz_json:get_value([Domain,<<"enabled">>],Client_Js)]),
+                    Enabled = case kz_json:get_value([Domain,<<"enabled">>],Client_Js) == <<"1">> 
+                                  orelse kz_json:get_value([Domain,<<"enabled">>],Client_Js) == 1 of
                                   true -> <<"checked">>;
                                   false -> <<"">>
                               end,
@@ -593,15 +593,15 @@ get_json(Acc_Id) ->
                                           {Manager_id,Manager_Data} =
                                                 case X of
                                                     {Manager_id1,Manager_Data1} -> {Manager_id1,Manager_Data1};
-                                                    _ -> {cnd_utils:get_value(<<"manager_id">>,X),X}
+                                                    _ -> {kz_json:get_value(<<"manager_id">>,X),X}
                                                 end,
-                                          Manager_phone1 = cnd_utils:get_value(<<"manager_phone">>,Manager_Data),
-                                          Manager_mobile1 = cnd_utils:get_value(<<"mobile">>,Manager_Data),
-                            %              Manager_username = cnd_utils:get_value(<<"username">>,Manager_Data),
-                            %              Manager_passwd = cnd_utils:get_value(<<"passwd">>,Manager_Data),
-                                          Manager_token = cnd_utils:get_value(<<"token">>,Manager_Data),
-                                          Manager_expire = cnd_utils:get_value(<<"expire">>,Manager_Data),
-                                          Manager_parameters = cnd_utils:get_value(<<"parameters">>,Manager_Data),
+                                          Manager_phone1 = kz_json:get_value(<<"manager_phone">>,Manager_Data),
+                                          Manager_mobile1 = kz_json:get_value(<<"mobile">>,Manager_Data),
+                            %              Manager_username = kz_json:get_value(<<"username">>,Manager_Data),
+                            %              Manager_passwd = kz_json:get_value(<<"passwd">>,Manager_Data),
+                                          Manager_token = kz_json:get_value(<<"token">>,Manager_Data),
+                                          Manager_expire = kz_json:get_value(<<"expire">>,Manager_Data),
+                                          Manager_parameters = kz_json:get_value(<<"parameters">>,Manager_Data),
                                           Driver = crmflow:get_driver(Domain),
                                           [Name,SurName] =
                                               case Driver of
@@ -619,21 +619,21 @@ get_json(Acc_Id) ->
                                                            {<<"-1">>,<<"no_user">>} -> [<<>>,<<>>]
                                                        end
                                               end,
-                                          Show = case cnd_utils:get_value(<<"show_notice">>,Manager_parameters) == 1 of
+                                          Show = case kz_json:get_value(<<"show_notice">>,Manager_parameters) == 1 of
                                                      true -> <<"checked">>;
                                                      false -> <<"">>
                                                  end,
-                                          C2Call_Reverse = case cnd_utils:get_value(<<"c2call_reverse">>,Manager_parameters) == 1 of
+                                          C2Call_Reverse = case kz_json:get_value(<<"c2call_reverse">>,Manager_parameters) == 1 of
                                                                true -> <<"checked">>;
                                                                false -> <<"">>
                                                            end,
                                           Transport =
-                                            case cnd_utils:get_value(<<"transport">>,Manager_parameters) of
+                                            case kz_json:get_value(<<"transport">>,Manager_parameters) of
                                                 undefined -> <<"sip">>;
                                                 T -> T
                                             end,
-                            %              Numbers = cnd_utils:get_value(<<"numbers">>,Manager_parameters),
-                            %              Queues = cnd_utils:get_value(<<"queues">>,Manager_parameters),
+                            %              Numbers = kz_json:get_value(<<"numbers">>,Manager_parameters),
+                            %              Queues = kz_json:get_value(<<"queues">>,Manager_parameters),
                                           Manager_Name = <<Name/binary, " "/utf8, SurName/binary,
                                                            " ("/utf8, (z_convert:to_binary(Manager_id))/binary, ")"/utf8>>,
                                           Manager_phone = case Manager_phone1 of
@@ -663,20 +663,20 @@ get_json(Acc_Id) ->
                                     %       {show,Show},{c2callreverse,C2Call_Reverse},{numbers,Numbers},{queues,Queues}]}
                                            {show,Show},{c2callreverse,C2Call_Reverse}]}
                                   end, Managers),
-                    Parameters = cnd_utils:get_value([Domain,<<"parameters">>],Client_Js),
-                %    {Numbers} = cnd_utils:get_value([Domain,<<"numbers">>],Client_Js),
-                %    {Groups} = cnd_utils:get_value([Domain,<<"groups">>],Client_Js),
+                    Parameters = kz_json:get_value([Domain,<<"parameters">>],Client_Js),
+                %    {Numbers} = kz_json:get_value([Domain,<<"numbers">>],Client_Js),
+                %    {Groups} = kz_json:get_value([Domain,<<"groups">>],Client_Js),
                     New_Groups =
-                        case cnd_utils:get_value([Domain,<<"numbers">>],Client_Js) of
+                        case kz_json:get_value([Domain,<<"numbers">>],Client_Js) of
                             {Numbers} ->
-                                {Groups} = cnd_utils:get_value([Domain,<<"groups">>],Client_Js),
+                                {Groups} = kz_json:get_value([Domain,<<"groups">>],Client_Js),
                                 lists:map(fun(X) ->
                                     {Gr, Val} = X,
                                     G_Num = lists:filtermap(fun(Y) ->
                                         {N, Num} = Y,
-                                        N_Gr = cnd_utils:get_value(<<"group">>,Num),
+                                        N_Gr = kz_json:get_value(<<"group">>,Num),
                                         N_Desc =
-                                            case cnd_utils:get_value(<<"descr">>,Num) of
+                                            case kz_json:get_value(<<"descr">>,Num) of
                                                 undefined -> <<>>;
                                                 ND -> ND
                                             end,
@@ -686,92 +686,92 @@ get_json(Acc_Id) ->
                                         end
                                     end, Numbers),
                                 %    {N_Num, N_Val} = G_Num,
-                                %    New_Num = [{number, N_Num},{descr, cnd_utils:get_value(<<"descr">>,N_Val)}]
+                                %    New_Num = [{number, N_Num},{descr, kz_json:get_value(<<"descr">>,N_Val)}]
                                     {[{group,Gr},{values, Val},{numbers,G_Num}]}
                                 end, Groups);
                             _ -> []
                         end,
                     lager:info("New_Groups: ~p",[New_Groups]),
-                    Prefix = case cnd_utils:get_value([Domain,<<"prefix">>],Client_Js) of
+                    Prefix = case kz_json:get_value([Domain,<<"prefix">>],Client_Js) of
                                  null -> <<>>;
                                  Pref -> Pref
                              end,
-                    Create_lead = case cnd_utils:get_value(<<"create_lead">>,Parameters) == 1 of
+                    Create_lead = case kz_json:get_value(<<"create_lead">>,Parameters) == 1 of
                                       true -> <<"checked">>;
                                       false -> <<"">>
                                   end,
-                    Create_repeat_lead = case cnd_utils:get_value(<<"create_repeat_lead">>,Parameters) == 1 of
+                    Create_repeat_lead = case kz_json:get_value(<<"create_repeat_lead">>,Parameters) == 1 of
                                              true -> <<"checked">>;
                                              false -> <<"">>
                                          end,
-                    Create_client = case cnd_utils:get_value(<<"create_client">>,Parameters) == 1 of
+                    Create_client = case kz_json:get_value(<<"create_client">>,Parameters) == 1 of
                                         true -> <<"checked">>;
                                         false -> <<"">>
                                     end,
-                    Create_did_in_source = case cnd_utils:get_value(<<"create_did_in_source">>,Parameters) == 1 of
+                    Create_did_in_source = case kz_json:get_value(<<"create_did_in_source">>,Parameters) == 1 of
                                                true -> <<"checked">>;
                                                false -> <<"">>
                                            end,
-                    Update_did_in_source = case cnd_utils:get_value(<<"update_did_in_source">>,Parameters) == 1 of
+                    Update_did_in_source = case kz_json:get_value(<<"update_did_in_source">>,Parameters) == 1 of
                                                true -> <<"checked">>;
                                                false -> <<"">>
                                            end,
-                    Debug = case cnd_utils:get_value(<<"debug">>,Parameters) == 1 of
+                    Debug = case kz_json:get_value(<<"debug">>,Parameters) == 1 of
                                 true -> <<"checked">>;
                                 false -> <<"">>
                             end,
-                    Debug_erlami_unknown = case cnd_utils:get_value(<<"debug_erlami_unknown">>,Parameters) == 1 of
+                    Debug_erlami_unknown = case kz_json:get_value(<<"debug_erlami_unknown">>,Parameters) == 1 of
                                                true -> <<"checked">>;
                                                false -> <<"">>
                                            end,
-                    Request_answer_debug = case cnd_utils:get_value(<<"request_answer_debug">>,Parameters) == 1 of
+                    Request_answer_debug = case kz_json:get_value(<<"request_answer_debug">>,Parameters) == 1 of
                                                true -> <<"checked">>;
                                                false -> <<"">>
                                            end,
-                    C2call_reverse = case cnd_utils:get_value(<<"c2call_reverse">>,Parameters) == 1 of
+                    C2call_reverse = case kz_json:get_value(<<"c2call_reverse">>,Parameters) == 1 of
                                          true -> <<"checked">>;
                                          false -> <<"">>
                                      end,
-                    No_inbound = case cnd_utils:get_value(<<"no_inbound">>,Parameters) == 1 of
+                    No_inbound = case kz_json:get_value(<<"no_inbound">>,Parameters) == 1 of
                                      true -> <<"checked">>;
                                      false -> <<"">>
                                  end,
-                    No_outbound = case cnd_utils:get_value(<<"no_outbound">>,Parameters) == 1 of
+                    No_outbound = case kz_json:get_value(<<"no_outbound">>,Parameters) == 1 of
                                       true -> <<"checked">>;
                                       false -> <<"">>
                                   end,
-                    Cid_is_trunk = case cnd_utils:get_value(<<"cid_is_trunk">>,Parameters) == 1 of
+                    Cid_is_trunk = case kz_json:get_value(<<"cid_is_trunk">>,Parameters) == 1 of
                                        true -> <<"checked">>;
                                        false -> <<"">>
                                    end,
-                    Assign_change = case cnd_utils:get_value(<<"assign_change">>,Parameters) == 1 of
+                    Assign_change = case kz_json:get_value(<<"assign_change">>,Parameters) == 1 of
                                         true -> <<"checked">>;
                                         false -> <<"">>
                                     end,
-                    Auth_Token = case cnd_utils:get_value([Domain,<<"access_token">>],Client_Js) of
+                    Auth_Token = case kz_json:get_value([Domain,<<"access_token">>],Client_Js) of
                                      undefined -> <<>>;
                                      AT -> AT
                                  end,
                     Ans = [{acc_id,Acc_Id},
                            {domain, Domain},
                            {enabled, Enabled},
-                           {driver, cnd_utils:get_value([Domain,<<"driver">>],Client_Js)},
+                           {driver, kz_json:get_value([Domain,<<"driver">>],Client_Js)},
                            {auth_token, Auth_Token},
-                           {ws_authtoken, cnd_utils:get_value([Domain,<<"ws_authtoken">>],Client_Js)},
-                           {service_expires,cnd_utils:get_value([Domain,<<"service_expires">>],Client_Js)},
-                           {pbx_server, cnd_utils:get_value([Domain,<<"pbx_server">>],Client_Js)},
-                           {pbx_port,cnd_utils:get_value([Domain,<<"pbx_port">>],Client_Js)},
-                           {pbx_username, cnd_utils:get_value([Domain,<<"pbx_username">>],Client_Js)},
-                           {pbx_secret, cnd_utils:get_value([Domain,<<"pbx_secret">>],Client_Js)},
-                           {rec_proto, cnd_utils:get_value([Domain,<<"rec_proto">>],Client_Js)},
-                           {rec_port, cnd_utils:get_value([Domain,<<"rec_port">>],Client_Js)},
-                           {def_number,cnd_utils:get_value([Domain,<<"def_number">>],Client_Js)},
-                           {callfromsite_number, cnd_utils:get_value([Domain,<<"callfromsite_number">>],Client_Js)},
-                           {sip_driver,cnd_utils:get_value([Domain,<<"sip_driver">>],Client_Js)},
-                           {originate_context,cnd_utils:get_value([Domain,<<"originate_context">>],Client_Js)},
-                           {request_url,cnd_utils:get_value([Domain,<<"request_url">>],Client_Js)},
+                           {ws_authtoken, kz_json:get_value([Domain,<<"ws_authtoken">>],Client_Js)},
+                           {service_expires,kz_json:get_value([Domain,<<"service_expires">>],Client_Js)},
+                           {pbx_server, kz_json:get_value([Domain,<<"pbx_server">>],Client_Js)},
+                           {pbx_port,kz_json:get_value([Domain,<<"pbx_port">>],Client_Js)},
+                           {pbx_username, kz_json:get_value([Domain,<<"pbx_username">>],Client_Js)},
+                           {pbx_secret, kz_json:get_value([Domain,<<"pbx_secret">>],Client_Js)},
+                           {rec_proto, kz_json:get_value([Domain,<<"rec_proto">>],Client_Js)},
+                           {rec_port, kz_json:get_value([Domain,<<"rec_port">>],Client_Js)},
+                           {def_number,kz_json:get_value([Domain,<<"def_number">>],Client_Js)},
+                           {callfromsite_number, kz_json:get_value([Domain,<<"callfromsite_number">>],Client_Js)},
+                           {sip_driver,kz_json:get_value([Domain,<<"sip_driver">>],Client_Js)},
+                           {originate_context,kz_json:get_value([Domain,<<"originate_context">>],Client_Js)},
+                           {request_url,kz_json:get_value([Domain,<<"request_url">>],Client_Js)},
                            {prefix,Prefix},
-                           {creds,cnd_utils:get_value([Domain,<<"ws_authtoken">>],Client_Js)},
+                           {creds,kz_json:get_value([Domain,<<"ws_authtoken">>],Client_Js)},
                            {create_lead,Create_lead},
                            {create_repeat_lead,Create_repeat_lead},
                            {create_client,Create_client},
@@ -785,7 +785,7 @@ get_json(Acc_Id) ->
                            {no_outbound,No_outbound},
                            {cid_is_trunk,Cid_is_trunk},
                            {assign_change,Assign_change},
-                           {reminder,cnd_utils:get_value(<<"reminder">>,Parameters)},
+                           {reminder,kz_json:get_value(<<"reminder">>,Parameters)},
                            {groups,New_Groups},
                            {managers,New_Managers}
                           ],
@@ -797,10 +797,10 @@ get_json(Acc_Id) ->
 
 -spec change_data_json(any(), any(), any()) -> any().
 change_data_json(Acc_Id,Data_QS,Access_Token) ->
-    Domain = cnd_utils:get_value([<<"domain">>],Data_QS),
-    Driver = cnd_utils:get_value([<<"driver">>],Data_QS),
-    Auth_Token = cnd_utils:get_value([<<"auth_token">>],Data_QS),
-    Acc_Id_Data = cnd_utils:get_value([<<"ACC_ID">>],Data_QS), % Непонятно зачем это нужно, т.к. Acc_Id_Data == Acc_Id
+    Domain = kz_json:get_value([<<"domain">>],Data_QS),
+    Driver = kz_json:get_value([<<"driver">>],Data_QS),
+    Auth_Token = kz_json:get_value([<<"auth_token">>],Data_QS),
+    Acc_Id_Data = kz_json:get_value([<<"ACC_ID">>],Data_QS), % Непонятно зачем это нужно, т.к. Acc_Id_Data == Acc_Id
     lager:info("Change data Json: ~p ~p ~p ~p ~p ~p",[Acc_Id,Acc_Id_Data,Data_QS,Access_Token,Driver,Auth_Token]),
     case Domain =/= <<>> 
         andalso Driver =/= <<"other">> 
@@ -825,77 +825,77 @@ change_data_json(Acc_Id,Data_QS,Access_Token) ->
                                   true -> 1;
                                   _ -> 0
                               end,
-                    Pbx_server = cnd_utils:get_value([<<"pbx_server">>],Data_QS),
-                    Pbx_port = cnd_utils:get_value([<<"pbx_port">>],Data_QS),
-                    Pbx_username = cnd_utils:get_value([<<"pbx_username">>],Data_QS),
-                    Pbx_secret = cnd_utils:get_value([<<"pbx_secret">>],Data_QS),
-                    Rec_proto = cnd_utils:get_value([<<"rec_proto">>],Data_QS),
-                    Rec_port = cnd_utils:get_value([<<"rec_port">>],Data_QS),
-                    Sip_driver = cnd_utils:get_value([<<"sip_driver">>],Data_QS),
-                    Originate_context = cnd_utils:get_value([<<"originate_context">>],Data_QS),
-                    Def_number = cnd_utils:get_value([<<"def_number">>],Data_QS),
-                    Callfromsite_number = cnd_utils:get_value([<<"callfromsite_number">>],Data_QS),
-                    Prefix = case cnd_utils:get_value([<<"prefix">>],Data_QS) of
+                    Pbx_server = kz_json:get_value([<<"pbx_server">>],Data_QS),
+                    Pbx_port = kz_json:get_value([<<"pbx_port">>],Data_QS),
+                    Pbx_username = kz_json:get_value([<<"pbx_username">>],Data_QS),
+                    Pbx_secret = kz_json:get_value([<<"pbx_secret">>],Data_QS),
+                    Rec_proto = kz_json:get_value([<<"rec_proto">>],Data_QS),
+                    Rec_port = kz_json:get_value([<<"rec_port">>],Data_QS),
+                    Sip_driver = kz_json:get_value([<<"sip_driver">>],Data_QS),
+                    Originate_context = kz_json:get_value([<<"originate_context">>],Data_QS),
+                    Def_number = kz_json:get_value([<<"def_number">>],Data_QS),
+                    Callfromsite_number = kz_json:get_value([<<"callfromsite_number">>],Data_QS),
+                    Prefix = case kz_json:get_value([<<"prefix">>],Data_QS) of
                                  <<>> -> <<>>;
                                  Pref -> Pref
                              end,
-                    Request_url = case cnd_utils:get_value([<<"request_url">>],Data_QS) of
+                    Request_url = case kz_json:get_value([<<"request_url">>],Data_QS) of
                                       undefined -> <<>>;
                                       Req_url -> Req_url
                                   end,
-                    Create_lead = case cnd_utils:get_value([<<"create_lead">>],Data_QS) of
+                    Create_lead = case kz_json:get_value([<<"create_lead">>],Data_QS) of
                                       CL when CL == undefined orelse CL == <<>> -> 0;
                                       <<"on">> -> 1
                                   end,
-                    Create_repeat_lead = case cnd_utils:get_value([<<"create_repeat_lead">>],Data_QS) of
+                    Create_repeat_lead = case kz_json:get_value([<<"create_repeat_lead">>],Data_QS) of
                                              CRL when CRL == undefined orelse CRL == <<>> -> 0;
                                              <<"on">> -> 1
                                          end,
-                    Create_client = case cnd_utils:get_value([<<"create_client">>],Data_QS) of
+                    Create_client = case kz_json:get_value([<<"create_client">>],Data_QS) of
                                         CC when CC == undefined orelse CC == <<>> -> 0;
                                         <<"on">> -> 1
                                     end,
-                    Create_did_in_source = case cnd_utils:get_value([<<"create_did_in_source">>],Data_QS) of
+                    Create_did_in_source = case kz_json:get_value([<<"create_did_in_source">>],Data_QS) of
                                                CD when CD == undefined orelse CD == <<>> -> 0;
                                                <<"on">> -> 1
                                            end,
-                    Update_did_in_source = case cnd_utils:get_value([<<"update_did_in_source">>],Data_QS) of
+                    Update_did_in_source = case kz_json:get_value([<<"update_did_in_source">>],Data_QS) of
                                                UD when UD == undefined orelse UD == <<>> -> 0;
                                                <<"on">> -> 1
                                            end,
-                    Debug = case cnd_utils:get_value([<<"debug">>],Data_QS) of
+                    Debug = case kz_json:get_value([<<"debug">>],Data_QS) of
                                 Db when Db == undefined orelse Db == <<>> -> 0;
                                 <<"on">> -> 1
                             end,
-                    Debug_erlami_unknown = case cnd_utils:get_value([<<"debug_erlami_unknown">>],Data_QS) of
+                    Debug_erlami_unknown = case kz_json:get_value([<<"debug_erlami_unknown">>],Data_QS) of
                                                Deb when Deb == undefined orelse Deb == <<>> -> 0;
                                                <<"on">> -> 1
                                            end,
-                    Request_answer_debug = case cnd_utils:get_value([<<"request_answer_debug">>],Data_QS) of
+                    Request_answer_debug = case kz_json:get_value([<<"request_answer_debug">>],Data_QS) of
                                                RAD when RAD == undefined orelse RAD == <<>> -> 0;
                                                <<"on">> -> 1
                                            end,
-                    C2call_reverse = case cnd_utils:get_value([<<"c2call_reverse">>],Data_QS) of
+                    C2call_reverse = case kz_json:get_value([<<"c2call_reverse">>],Data_QS) of
                                          C2R when C2R == undefined orelse C2R == <<>> -> 0;
                                          <<"on">> -> 1
                                      end,
-                    No_inbound = case cnd_utils:get_value([<<"no_inbound">>],Data_QS) of
+                    No_inbound = case kz_json:get_value([<<"no_inbound">>],Data_QS) of
                                      NI when NI == undefined orelse NI == <<>> -> 0;
                                      <<"on">> -> 1
                                  end,
-                    No_outbound = case cnd_utils:get_value([<<"no_outbound">>],Data_QS) of
+                    No_outbound = case kz_json:get_value([<<"no_outbound">>],Data_QS) of
                                       NO when NO == undefined orelse NO == <<>> -> 0;
                                       <<"on">> -> 1
                                   end,
-                    Cid_is_trunk = case cnd_utils:get_value([<<"cid_is_trunk">>],Data_QS) of
+                    Cid_is_trunk = case kz_json:get_value([<<"cid_is_trunk">>],Data_QS) of
                                        CiT when CiT == undefined orelse CiT == <<>> -> 0;
                                        <<"on">> -> 1
                                    end,
-                    Assign_change = case cnd_utils:get_value([<<"assign_change">>],Data_QS) of
+                    Assign_change = case kz_json:get_value([<<"assign_change">>],Data_QS) of
                                         AC when AC == undefined orelse AC == <<>> -> 0;
                                         <<"on">> -> 1
                                     end,
-                    Reminder = cnd_utils:get_value([<<"reminder">>],Data_QS),
+                    Reminder = kz_json:get_value([<<"reminder">>],Data_QS),
                     Parameters = {[{<<"create_lead">>,Create_lead},
                                    {<<"create_repeat_lead">>,Create_repeat_lead},
                                    {<<"create_client">>,Create_client},
@@ -923,7 +923,7 @@ change_data_json(Acc_Id,Data_QS,Access_Token) ->
                     {Managers} = lists:foldl(fun(X,Acc) ->
                                                      {C,Val} = X,
                                                      [_,M,Id] = binary:split(C,<<"_">>,[global]),
-                                                     cnd_utils:set_value([Id,M],Val,Acc)
+                                                     kz_json:set_value([Id,M],Val,Acc)
                                              end, {[]}, Managers_QS),
                     Groups_QS = lists:filtermap(fun(X) ->
                                                     {C,V} = X,
@@ -942,8 +942,8 @@ change_data_json(Acc_Id,Data_QS,Access_Token) ->
                             case binary:split(KeyX,<<"_">>,[global]) of
                                 [Group_NumberX,<<"numbers">>,NumX_Phone_Number,NumX_Param_Name] ->
                                     case NumX_Param_Name of
-                                        <<"descr">> -> [Groups_New,cnd_utils:set_value([NumX_Phone_Number,NumX_Param_Name],ValueX,Numbers_New)];
-                                        <<"number">> -> [Groups_New,cnd_utils:set_value([NumX_Phone_Number,<<"group">>],Group_NumberX,Numbers_New)]
+                                        <<"descr">> -> [Groups_New,kz_json:set_value([NumX_Phone_Number,NumX_Param_Name],ValueX,Numbers_New)];
+                                        <<"number">> -> [Groups_New,kz_json:set_value([NumX_Phone_Number,<<"group">>],Group_NumberX,Numbers_New)]
                                     end;
                                 _ -> [Group_NumberX,Param_NameX] = binary:split(KeyX,<<"_">>),
                                     ValueX1 =
@@ -952,7 +952,7 @@ change_data_json(Acc_Id,Data_QS,Access_Token) ->
                                             <<>> -> 0;
                                             _ -> ValueX
                                         end,
-                                    [cnd_utils:set_value([Group_NumberX,Param_NameX],ValueX1,Groups_New),Numbers_New]
+                                    [kz_json:set_value([Group_NumberX,Param_NameX],ValueX1,Groups_New),Numbers_New]
                             end
                         end, [{[]},{[]}], Groups_QS),
                     case Access_Token == Access_token of
@@ -980,7 +980,7 @@ change_data_json(Acc_Id,Data_QS,Access_Token) ->
                             Client_Js_Old = cnd_utils:get_client_js(Domain),
                             Client_Js = {[{Domain,
                                            {[{<<"enabled">>,Enabled},
-                                             {<<"service_expires">>,cnd_utils:get_value([Domain,<<"service_expires">>],Client_Js_Old)},
+                                             {<<"service_expires">>,kz_json:get_value([Domain,<<"service_expires">>],Client_Js_Old)},
                                              {<<"driver">>,Driver},
                                              {<<"pbx_server">>,Pbx_server},
                                              {<<"pbx_port">>,Pbx_port},
@@ -995,7 +995,7 @@ change_data_json(Acc_Id,Data_QS,Access_Token) ->
                                              {<<"token_expires">>,Token_expires},
                                              {<<"sip_driver">>,Sip_driver},
                                              {<<"originate_context">>,Originate_context},
-                                             {<<"disabled_cause">>,cnd_utils:get_value([Domain,<<"disabled_cause">>],Client_Js_Old)},
+                                             {<<"disabled_cause">>,kz_json:get_value([Domain,<<"disabled_cause">>],Client_Js_Old)},
                                              {<<"rec_proto">>,Rec_proto},
                                              {<<"rec_port">>,Rec_port},
                                                 %     {<<"fields">>,Fields},
@@ -1021,15 +1021,15 @@ change_data_json(Acc_Id,Data_QS,Access_Token) ->
                             lists:map(fun(X) ->
                                               {X_Id,Param} = X,
                                               lager:info("Change Data Managers: ~p",[Param]),
-                                              X_Phone = cnd_utils:get_value(<<"phone">>,Param),
-                                              X_Mobile = cnd_utils:get_value(<<"mobile">>,Param),
-                                              X_Transport = cnd_utils:get_value(<<"transport">>,Param),
-                                        %      X_Numbers = cnd_utils:get_value(<<"numbers">>,Param),
-                                        %      X_Queues = cnd_utils:get_value(<<"queues">>,Param),
-                                        %      X_Username = cnd_utils:get_value(<<"username">>,Param),
-                                        %      X_Passwd = cnd_utils:get_value(<<"passwd">>,Param),
-                                              X_Show1 = cnd_utils:get_value(<<"show">>,Param),
-                                              X_C2call_reverse1 = cnd_utils:get_value(<<"c2callreverse">>,Param),
+                                              X_Phone = kz_json:get_value(<<"phone">>,Param),
+                                              X_Mobile = kz_json:get_value(<<"mobile">>,Param),
+                                              X_Transport = kz_json:get_value(<<"transport">>,Param),
+                                        %      X_Numbers = kz_json:get_value(<<"numbers">>,Param),
+                                        %      X_Queues = kz_json:get_value(<<"queues">>,Param),
+                                        %      X_Username = kz_json:get_value(<<"username">>,Param),
+                                        %      X_Passwd = kz_json:get_value(<<"passwd">>,Param),
+                                              X_Show1 = kz_json:get_value(<<"show">>,Param),
+                                              X_C2call_reverse1 = kz_json:get_value(<<"c2callreverse">>,Param),
                                               X_Show = case X_Show1 of
                                                            <<"on">> -> 1;
                                                            _ -> 0
@@ -1049,9 +1049,9 @@ change_data_json(Acc_Id,Data_QS,Access_Token) ->
                                    %             <<"Телефония"/utf8>>,<<"78123634546">>]}
                                                   {Phone_Old,[Param_Old,_,_,_,_,Mobile_Old]} ->
                                                         case Phone_Old =/= X_Phone
-                                                          orelse cnd_utils:get_value(<<"transport">>,Param_Old) =/= X_Transport
-                                                          orelse cnd_utils:get_value(<<"show_notice">>,Param_Old) =/= X_Show
-                                                          orelse cnd_utils:get_value(<<"c2call_reverse">>,Param_Old) =/= X_C2call_reverse
+                                                          orelse kz_json:get_value(<<"transport">>,Param_Old) =/= X_Transport
+                                                          orelse kz_json:get_value(<<"show_notice">>,Param_Old) =/= X_Show
+                                                          orelse kz_json:get_value(<<"c2call_reverse">>,Param_Old) =/= X_C2call_reverse
                                                           orelse Mobile_Old =/= X_Mobile
                                                           of
                                                             true ->
@@ -1076,9 +1076,9 @@ change_data_json(Acc_Id,Data_QS,Access_Token) ->
                                                                                 ],
                                                                 ets:update_element(z_convert:to_atom(Domain), X_Id, Props_Manager);
                                                             _ -> lager:info("Phone: ~p ~p, Transport: ~p ~p, Show_notice: ~p ~p, C2call_reverse: ~p ~p, Mobile: ~p ~p",[Phone_Old, X_Phone,
-                                                          cnd_utils:get_value(<<"transport">>,Param_Old), X_Transport,
-                                                          cnd_utils:get_value(<<"show_notice">>,Param_Old), X_Show,
-                                                          cnd_utils:get_value(<<"c2call_reverse">>,Param_Old), X_C2call_reverse,
+                                                          kz_json:get_value(<<"transport">>,Param_Old), X_Transport,
+                                                          kz_json:get_value(<<"show_notice">>,Param_Old), X_Show,
+                                                          kz_json:get_value(<<"c2call_reverse">>,Param_Old), X_C2call_reverse,
                                                           Mobile_Old, X_Mobile]),
                                                                 ok
                                                         end;
@@ -1111,8 +1111,8 @@ record(Rec_Domain,Rec_File,Rec_Date) ->
             Answer_Mp3 = case Server_Check of
                              <<"sip.onnet.su">> -> 
                                  [{_,File}] = ets:lookup(ws_kazoo,Ami_Server),
-                                 Account_Id  = cnd_utils:get_value([account_id],File),
-                                 Auth_Token  = cnd_utils:get_value([access_token],File),
+                                 Account_Id  = kz_json:get_value([account_id],File),
+                                 Auth_Token  = kz_json:get_value([access_token],File),
                                  Link = "https://kz533.onnet.su:8443/v2/accounts/"
                                      ++ z_convert:to_list(Account_Id) ++ "/recordings/"
                                      ++ z_convert:to_list(Rec_File_List) ++ "?accept=audio/mpeg&auth_token="

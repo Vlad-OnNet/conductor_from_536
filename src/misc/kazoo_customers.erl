@@ -27,8 +27,8 @@ add_kazoo_subscription(Realm) ->
     timer:sleep(300),
     check_ets_kz_token(Realm),
     [{_,Ws_Data}]=ets:lookup(ws_kazoo, Realm),
-    Access_Token = cnd_utils:get_value(access_token, Ws_Data),
-    Account_Id = cnd_utils:get_value(account_id, Ws_Data),
+    Access_Token = kz_json:get_value(access_token, Ws_Data),
+    Account_Id = kz_json:get_value(account_id, Ws_Data),
     [{_,WPID}] = ets:lookup(ws_kazoo,ws),
     [{_,Ref}] = ets:lookup(ws_kazoo,ws_ref),
     lager:info("WPID: ~p",[WPID]),
@@ -85,7 +85,7 @@ check_kazoo_kz_token(PbxServer, AccountName, Cred, Token) ->
         {_,{_,_,RespBody}} ->
             RespJObj = jiffy:decode(RespBody),
             lager:debug("check_kazoo_kz_token RespJObj: ~p", [RespJObj]),
-            Exp = cnd_utils:get_value([<<"data">>, <<"exp">>], RespJObj, 0),
+            Exp = kz_json:get_value([<<"data">>, <<"exp">>], RespJObj, 0),
             case Exp > (cnd_utils:now_s() + ?SECONDS_IN_HOUR) of
                 'true' ->
                     lager:info("check_kazoo_kz_token ~p - Token still valid", [PbxServer]);
@@ -101,7 +101,7 @@ check_kazoo_kz_token(PbxServer, AccountName, Cred, Token) ->
 get_ets_kz_token(PbxServer) ->
     try ets:lookup(ws_kazoo, PbxServer) of
         [{_,Ws_Data}] ->
-            Token = cnd_utils:get_value(access_token, Ws_Data, <<"no_token_but_server_exists">>),
+            Token = kz_json:get_value(access_token, Ws_Data, <<"no_token_but_server_exists">>),
             {'ok', Token};
         [] ->
             {'error', 'pbx_server_not_found'}
@@ -119,8 +119,8 @@ get_kazoo_kz_token(_PbxServer,AccountName,Cred) ->
     {_,{_,_,RespBody}} =
         httpc:request(put, {UserAuthUrl, [], "application/json", jiffy:encode(DataBag)}, [{ssl,[{verify,0}]}], []),
     RespJObj = jiffy:decode(RespBody),
-    AccessToken = cnd_utils:get_value([<<"auth_token">>],RespJObj),
-    AccountId = cnd_utils:get_value([<<"data">>,<<"account_id">>],RespJObj),
+    AccessToken = kz_json:get_value([<<"auth_token">>],RespJObj),
+    AccountId = kz_json:get_value([<<"data">>,<<"account_id">>],RespJObj),
     {AccountId, AccessToken}.
 
 get_devices_list(AccountId, AccessToken) ->
@@ -130,12 +130,12 @@ get_devices_list(AccountId, AccessToken) ->
     {_,{_,_,RespBody}} =
         httpc:request(get, {DevicesUrl, [{"X-Auth-Token", z_convert:to_list(AccessToken)}]}, [{ssl,[{verify,0}]}], []),
     RespJObj = jiffy:decode(RespBody),
-    devices_to_list(AccountId, AccessToken, cnd_utils:get_value([<<"data">>],RespJObj,[]), []).
+    devices_to_list(AccountId, AccessToken, kz_json:get_value([<<"data">>],RespJObj,[]), []).
 
 devices_to_list(_, _, [], Acc) -> Acc;
 devices_to_list(AccountId, AccessToken, [X|T], Acc) ->
-    DeviceType = cnd_utils:get_value([<<"device_type">>],X),
-    case cnd_utils:get_value([<<"enabled">>],X) of
+    DeviceType = kz_json:get_value([<<"device_type">>],X),
+    case kz_json:get_value([<<"enabled">>],X) of
         'false' ->
             devices_to_list(AccountId, AccessToken, T, Acc);
         'true' ->
@@ -147,20 +147,20 @@ check_device(X, AccountId, AccessToken, <<"cellphone">>, Acc) ->
     Link_Dev = "https://kz533.onnet.su:8443/v2/accounts/"
         ++ z_convert:to_list(AccountId)
         ++ "/devices/"
-        ++ z_convert:to_list(cnd_utils:get_value([<<"id">>],X)),
+        ++ z_convert:to_list(kz_json:get_value([<<"id">>],X)),
     {_,{_,_,RespBody}} =
         httpc:request(get, {Link_Dev, [{"X-Auth-Token", z_convert:to_list(AccessToken)}]}, [{ssl,[{verify,0}]}], []),
     DeviceJObj = jiffy:decode(RespBody),
-    Num = z_convert:to_binary(cnd_utils:get_value([<<"data">>,<<"call_forward">>,<<"number">>],DeviceJObj)),
+    Num = z_convert:to_binary(kz_json:get_value([<<"data">>,<<"call_forward">>,<<"number">>],DeviceJObj)),
     case size(Num) >=7 of
         true ->
             Number = cnd_utils:number_change(binary:replace(Num,<<"+">>,<<"">>)),
-            DeviceType = cnd_utils:get_value([<<"device_type">>],X),
+            DeviceType = kz_json:get_value([<<"device_type">>],X),
             lists:append(Acc,[{Number, DeviceType}]);
         false -> Acc
     end;
 check_device(X, _, _, Type, Acc) when Type == <<"softphone">> orelse Type == <<"sip_device">> orelse Type == <<"sip">> ->
-    lists:append(Acc,[{cnd_utils:get_value([<<"username">>],X),cnd_utils:get_value([<<"device_type">>],X)}]);
+    lists:append(Acc,[{kz_json:get_value([<<"username">>],X),kz_json:get_value([<<"device_type">>],X)}]);
 check_device(_, _, _, _, Acc) ->
     Acc.
 

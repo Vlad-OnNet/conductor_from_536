@@ -70,7 +70,7 @@ check_token(Domain, Data) when is_tuple(Data)->
                                                 %Data = jiffy:decode(File),
     Token_Expires =
         case 
-            cnd_utils:get_value([z_convert:to_binary(Domain),<<"token_expires">>],Data) %,
+            kz_json:get_value([z_convert:to_binary(Domain),<<"token_expires">>],Data) %,
                                                 %   Now = os:system_time(second),
                                                 %   case Now >= Token_Expires + 86400
         of

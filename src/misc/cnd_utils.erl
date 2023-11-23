@@ -311,29 +311,29 @@ normalize_client(JObj) ->
 
 -spec get_client_parameters(any()) -> any().
 get_client_parameters(Domain) ->
-    case cnd_utils:get_value([Domain,<<"parameters">>],get_client_js(Domain)) of
+    case kz_json:get_value([Domain,<<"parameters">>],get_client_js(Domain)) of
         undefined -> [];
         P -> P
     end.
 
 -spec get_client_parameters_for_number(any(),any()) -> any().
 get_client_parameters_for_number(Domain,Numbers) ->
-    case cnd_utils:get_value([Domain,<<"parameters">>],get_client_js(Domain)) of
+    case kz_json:get_value([Domain,<<"parameters">>],get_client_js(Domain)) of
         undefined -> [];
         P -> case Numbers of
                 [N_A,N_B] ->
-                    case cnd_utils:get_value([N_A,<<"group">>],get_client_numbers(Domain)) of
+                    case kz_json:get_value([N_A,<<"group">>],get_client_numbers(Domain)) of
                         undefined ->
-                            case cnd_utils:get_value([N_B,<<"group">>],get_client_numbers(Domain)) of
+                            case kz_json:get_value([N_B,<<"group">>],get_client_numbers(Domain)) of
                                 undefined -> P;
                                 G_B -> 
-                                    case cnd_utils:get_value(G_B,get_client_groups(Domain)) of
+                                    case kz_json:get_value(G_B,get_client_groups(Domain)) of
                                         undefined -> P;
                                         Gr ->
                                             {Param} = P,
                                             New_P = lists:foldl(fun(X, Acc) ->
                                                         {Key, Val} = X,
-                                                        case cnd_utils:get_value(Key,Gr) of
+                                                        case kz_json:get_value(Key,Gr) of
                                                             undefined -> lists:append(Acc, [{Key, Val}]);
                                                             Value -> lists:append(Acc,[{Key, Value}])
                                                         end
@@ -342,13 +342,13 @@ get_client_parameters_for_number(Domain,Numbers) ->
                                     end
                             end;
                         G_A -> 
-                            case cnd_utils:get_value(G_A,get_client_groups(Domain)) of
+                            case kz_json:get_value(G_A,get_client_groups(Domain)) of
                                 undefined -> P;
                                 Gr ->
                                     {Param} = P,
                                     New_P = lists:foldl(fun(X, Acc) ->
                                                 {Key, Val} = X,
-                                                case cnd_utils:get_value(Key,Gr) of
+                                                case kz_json:get_value(Key,Gr) of
                                                     undefined -> lists:append(Acc, [{Key, Val}]);
                                                     Value -> lists:append(Acc,[{Key, Value}])
                                                 end
@@ -356,14 +356,14 @@ get_client_parameters_for_number(Domain,Numbers) ->
                                     {New_P}
                             end
                     end;
-                Number -> case cnd_utils:get_value([Number,<<"group">>],get_client_numbers(Domain)) of
+                Number -> case kz_json:get_value([Number,<<"group">>],get_client_numbers(Domain)) of
                     undefined -> P;
-                    G -> case cnd_utils:get_value(G,get_client_groups(Domain)) of
+                    G -> case kz_json:get_value(G,get_client_groups(Domain)) of
                             undefined -> P;
                             Gr -> {Param} = P,
                                 New_P = lists:foldl(fun(X, Acc) ->
                                             {Key, Val} = X,
-                                            case cnd_utils:get_value(Key,Gr) of
+                                            case kz_json:get_value(Key,Gr) of
                                                 undefined -> lists:append(Acc, [{Key, Val}]);
                                                 Value -> lists:append(Acc,[{Key, Value}])
                                             end
@@ -376,14 +376,14 @@ get_client_parameters_for_number(Domain,Numbers) ->
     
 -spec get_client_numbers(any()) -> any().
 get_client_numbers(Domain) ->
-    case cnd_utils:get_value([Domain,<<"numbers">>],get_client_js(Domain)) of
+    case kz_json:get_value([Domain,<<"numbers">>],get_client_js(Domain)) of
         undefined -> [];
         P -> P
     end.
     
 -spec get_client_groups(any()) -> any().
 get_client_groups(Domain) ->
-    case cnd_utils:get_value([Domain,<<"groups">>],get_client_js(Domain)) of
+    case kz_json:get_value([Domain,<<"groups">>],get_client_js(Domain)) of
         undefined -> [];
         P -> P
     end.
@@ -477,7 +477,7 @@ get_manager_kz(Domain,Id) ->
 get_manager_parameters_js(Domain,Id) ->
     case get_manager_js(Domain,Id) of
         [] -> [];
-        M -> cnd_utils:get_value(<<"parameters">>,M)
+        M -> kz_json:get_value(<<"parameters">>,M)
     end.
 
 -spec get_managers_js(any()) -> any().
@@ -576,7 +576,7 @@ get_user_by_phone(Domain,Phone1) ->
                                     }
                         ,[{'or',{'==','$99',Phone},{'==','$98',Phone},{'==','$97',Phone}}]
                         ,['$$']}],
-            case cnd_utils:get_value(<<"debug">>,Param) of
+            case kz_json:get_value(<<"debug">>,Param) of
                 1 -> lager:info("~p~n\t~p~n\t~p~n\t~p",[<<"get_user_by_phone">>,Phone1,Match_User,ets:select(z_convert:to_atom(Domain),Match_User)]);
                 _ -> ok
             end,
@@ -601,7 +601,7 @@ get_user_by_phone(Domain,Phone1) ->
 -spec get_user_by_id(any(), any()) -> any().
 get_user_by_id(Domain,Id) ->
     Param = get_client_parameters(Domain),
-    case cnd_utils:get_value(<<"debug">>,Param) of
+    case kz_json:get_value(<<"debug">>,Param) of
         1 -> lager:info("~p  ~p ",[<<"get_user_by_id">>,Id]);
         _ -> ok
     end,
@@ -650,7 +650,7 @@ get_user_by_username(Domain,Username) ->
                 %  ,[{'or',{'==','$99',Phone},{'==','$98',Phone},{'==','$97',Phone}}]
                   ,[]
                   ,['$$']}],
-    case cnd_utils:get_value(<<"debug">>,Param) of
+    case kz_json:get_value(<<"debug">>,Param) of
         1 -> lager:info("~p~n\t~p~n\t~p~n\t~p",[<<"get_user_by_username">>,Username,Match_User,ets:select(z_convert:to_atom(Domain),Match_User)]);
         _ -> ok
     end,
@@ -726,7 +726,7 @@ create_user(JObj, AccountId) ->
     ),
     Phonenumber =
        kz_json:get_first_defined([[<<"contact">>,<<"signup">>,<<"number">>],<<"number">>], JObj),
-    UserPassword = cnd_utils:get_value([<<"contact">>,<<"signup">>,<<"password">>],JObj),
+    UserPassword = kz_json:get_value([<<"contact">>,<<"signup">>,<<"password">>],JObj),
     Props = props:filter_empty([
         {[<<"username">>], Email}
         ,{[<<"first_name">>], Firstname}

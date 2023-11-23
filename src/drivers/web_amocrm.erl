@@ -35,16 +35,16 @@ init(Req0, _Opts) ->
                                                               <<"]">>,[global]),
                                                <<"&">>,[global]))}
               end,
-    Code = case C = cnd_utils:get_value([<<"code">>],Data_Body) of
-               undefined -> cnd_utils:get_value([<<"code">>],Data_QS);
+    Code = case C = kz_json:get_value([<<"code">>],Data_Body) of
+               undefined -> kz_json:get_value([<<"code">>],Data_QS);
                _ -> C
            end,
-    Server_Domain = case S = cnd_utils:get_value([<<"referer">>],Data_Body) of
-                        undefined -> cnd_utils:get_value([<<"referer">>],Data_QS);
+    Server_Domain = case S = kz_json:get_value([<<"referer">>],Data_Body) of
+                        undefined -> kz_json:get_value([<<"referer">>],Data_QS);
                         _ -> S
                     end,
-    Access_Token1 = case A = cnd_utils:get_value([<<"access_token">>],Data_Body) of
-                        undefined -> cnd_utils:get_value([<<"access_token">>],Data_QS);
+    Access_Token1 = case A = kz_json:get_value([<<"access_token">>],Data_Body) of
+                        undefined -> kz_json:get_value([<<"access_token">>],Data_QS);
                         _ -> A
                     end,
     [Access_Token,
@@ -64,29 +64,29 @@ init(Req0, _Opts) ->
                                                                        jiffy:encode(DataBag)},
                                                                 [{ssl,[{verify,0}]}], []),
                               Ans = jiffy:decode(Answer1),
-                              [cnd_utils:get_value([<<"access_token">>],Ans),
-                               cnd_utils:get_value([<<"refresh_token">>],Ans),
+                              [kz_json:get_value([<<"access_token">>],Ans),
+                               kz_json:get_value([<<"refresh_token">>],Ans),
                                os:system_time(second) +
-                                   z_convert:to_integer(cnd_utils:get_value([<<"expires_in">>],Ans))];
+                                   z_convert:to_integer(kz_json:get_value([<<"expires_in">>],Ans))];
                           false -> 
-                              Refresh_Token1 = case cnd_utils:get_value([<<"refresh_token">>],Data_Body) of
-                                                   undefined -> cnd_utils:get_value([<<"refresh_token">>],Data_QS);
+                              Refresh_Token1 = case kz_json:get_value([<<"refresh_token">>],Data_Body) of
+                                                   undefined -> kz_json:get_value([<<"refresh_token">>],Data_QS);
                                                    R -> R
                                                end,
                               [Access_Token1,Refresh_Token1,os:system_time(second) + 3600]
                       end,
     [Rec_Domain,
      Rec_File,
-     Rec_Date] = case cnd_utils:get_value([<<"record">>],Data_QS) of
+     Rec_Date] = case kz_json:get_value([<<"record">>],Data_QS) of
                      undefined -> [<<>>,<<>>,<<>>];
-                     _ -> binary:split(binary:replace(cnd_utils:get_value([<<"record">>],Data_QS),
+                     _ -> binary:split(binary:replace(kz_json:get_value([<<"record">>],Data_QS),
                                                       <<"*">>,<<"+">>,[global]),
                                        <<"^">>,[global])
                  end,
     Type = case Rec_File =/= <<>> of
                true -> <<"record">>; 
-               false -> case cnd_utils:get_value([<<"type">>],Data_Body) of undefined ->
-                                cnd_utils:get_value([<<"type">>],Data_QS);
+               false -> case kz_json:get_value([<<"type">>],Data_Body) of undefined ->
+                                kz_json:get_value([<<"type">>],Data_QS);
                             T -> T
                         end
            end,
@@ -185,9 +185,9 @@ init(Req0, _Opts) ->
                                                      {<<"originate_context">>,Originate_context},
                                                      {<<"disabled_cause">>,Disabled_Cause},
                                                      {<<"rec_proto">>,Rec_Proto}]}}]},
-                                    Data1 = cnd_utils:set_value([Server_Domain,<<"access_token">>],Access_Token,Client_Js),
-                                    Data2 = cnd_utils:set_value([Server_Domain,<<"refresh_token">>],Refresh_Token,Data1),
-                                    Data3 = cnd_utils:set_value([Server_Domain,<<"token_expires">>],Token_Expires,Data2),
+                                    Data1 = kz_json:set_value([Server_Domain,<<"access_token">>],Access_Token,Client_Js),
+                                    Data2 = kz_json:set_value([Server_Domain,<<"refresh_token">>],Refresh_Token,Data1),
+                                    Data3 = kz_json:set_value([Server_Domain,<<"token_expires">>],Token_Expires,Data2),
                                     sql:sql(update,<<"clients">>,"access_token = \"" ++ z_convert:to_list(Access_Token)
                                             ++ "\", refresh_token = \""  ++ z_convert:to_list(Refresh_Token)
                                             ++ "\", token_expires = \"" ++ z_convert:to_list(Token_Expires)
@@ -262,37 +262,37 @@ init(Req0, _Opts) ->
                                        Originate_context1,
                                        Disabled_Cause,
                                        Rec_proto1]] = Client,
-                                     Ami_server = case cnd_utils:get_value([<<"pbx_server">>],Data_QS) of
+                                     Ami_server = case kz_json:get_value([<<"pbx_server">>],Data_QS) of
                                                       undefined -> Ami_server1;
                                                       AS -> AS
                                                   end,
-                                     Ami_port = case cnd_utils:get_value([<<"pbx_port">>],Data_QS) of
+                                     Ami_port = case kz_json:get_value([<<"pbx_port">>],Data_QS) of
                                                     undefined -> Ami_port1;
                                                     AP -> AP
                                                 end,
-                                     Ami_username = case cnd_utils:get_value([<<"pbx_username">>],Data_QS) of
+                                     Ami_username = case kz_json:get_value([<<"pbx_username">>],Data_QS) of
                                                         undefined -> Ami_username1;
                                                         AU -> AU
                                                     end,
-                                     Rec_proto = case cnd_utils:get_value([<<"rec_proto">>],Data_QS) of
+                                     Rec_proto = case kz_json:get_value([<<"rec_proto">>],Data_QS) of
                                                      undefined -> Rec_proto1;
                                                      RP -> RP
                                                  end,
-                                     Ami_secret = case cnd_utils:get_value([<<"pbx_secret">>],Data_QS) of
+                                     Ami_secret = case kz_json:get_value([<<"pbx_secret">>],Data_QS) of
                                                       undefined -> Ami_secret1;
                                                       ASec -> binary:replace(binary:replace(ASec,<<"%26">>,<<"&">>,[global]),
                                                                              <<"%25">>,<<"%">>,[global])
                                                   end,
-                                     Sip_driver = case cnd_utils:get_value([<<"sip_driver">>],Data_QS) of
+                                     Sip_driver = case kz_json:get_value([<<"sip_driver">>],Data_QS) of
                                                       undefined -> Sip_driver1;
                                                       SD -> SD
                                                   end,
-                                     Resp_search = case cnd_utils:get_value([<<"resp_search">>],Data_QS) of
+                                     Resp_search = case kz_json:get_value([<<"resp_search">>],Data_QS) of
                                                        undefined when Resp_search1 == 0 -> <<"0">>;
                                                        undefined when Resp_search1 == 1 -> <<"0">>;
                                                        _ -> <<"1">>
                                                    end,
-                                     Originate_context = case cnd_utils:get_value([<<"originate_context">>],Data_QS) of
+                                     Originate_context = case kz_json:get_value([<<"originate_context">>],Data_QS) of
                                                              undefined -> Originate_context1;
                                                              OC -> OC
                                                          end,
@@ -478,10 +478,10 @@ init(Req0, _Opts) ->
                                <<"c2call">> ->
                                      Header = maps:get(headers, Req),
                                      [_,Origin] = binary:split(maps:get(<<"origin">>, Header),<<"//">>),
-                                     A_leg = cnd_utils:get_value([<<"a_leg_number">>],Data_Body),
-                                     B_leg = cnd_utils:get_value([<<"b_leg_number">>],Data_Body),
-                                     Cred = cnd_utils:get_value([<<"cred">>],Data_Body),
-                                     User_Phone = cnd_utils:get_value([<<"user_phone">>],Data_Body),
+                                     A_leg = kz_json:get_value([<<"a_leg_number">>],Data_Body),
+                                     B_leg = kz_json:get_value([<<"b_leg_number">>],Data_Body),
+                                     Cred = kz_json:get_value([<<"cred">>],Data_Body),
+                                     User_Phone = kz_json:get_value([<<"user_phone">>],Data_Body),
                                      C2Call_Client = sql:sql(get,<<"clients">>,"ws_authtoken,
                                                        pbx_server",
                                                       "enabled=1 and domain = \""
@@ -491,8 +491,8 @@ init(Req0, _Opts) ->
                                                       case AuthTokenFile == Cred of
                                                           true ->
                                                               [{_,Ets_Client}] = ets:lookup(ws_kazoo,Server),
-                                                              Auth_Token = cnd_utils:get_value([access_token],Ets_Client),
-                                                              Account_Id = cnd_utils:get_value([account_id],Ets_Client),
+                                                              Auth_Token = kz_json:get_value([access_token],Ets_Client),
+                                                              Account_Id = kz_json:get_value([account_id],Ets_Client),
                                                               C2Call_DataBag = {[{<<"data">>,
                                                                                   {[{<<"a_leg_number">>,A_leg},
                                                                                     {<<"b_leg_number">>,B_leg},
@@ -546,7 +546,7 @@ init(Req0, _Opts) ->
                                      [[File1]] = ets:select(z_convert:to_atom(Origin),Match), 
                                      File = jiffy:decode(File1),
                                      lager:info("Fields File: ~p",[File]),
-                                     New_File = cnd_utils:set_value(<<"fields">>,jiffy:encode(Fields),File),
+                                     New_File = kz_json:set_value(<<"fields">>,jiffy:encode(Fields),File),
                                      Props = [{#drivers.file, jiffy:encode(New_File)}],
                                      ets:update_element(z_convert:to_atom(Origin), <<"file">>, Props),
 

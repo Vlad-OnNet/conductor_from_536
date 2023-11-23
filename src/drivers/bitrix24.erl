@@ -60,15 +60,15 @@ init(Req, _Opts) ->
 -spec refresh_token(any()) -> any().
 refresh_token(Domain) ->
     Param = cnd_utils:get_client_parameters(Domain),
-    case cnd_utils:get_value(<<"debug">>,Param) of
+    case kz_json:get_value(<<"debug">>,Param) of
         1 -> lager:info("
 zconductor_~p: refresh_token: ~p ",[Domain, Domain]);
         _ -> ok
     end,
     Data = cnd_utils:get_client_js(Domain),
-    Refresh_Token = cnd_utils:get_value([Domain,<<"refresh_token">>],Data),
+    Refresh_Token = kz_json:get_value([Domain,<<"refresh_token">>],Data),
     DomainL =
-        case ?BITRIX_LOCAL == true andalso cnd_utils:get_value(<<"proxy">>,Param) =/= undefined of
+        case ?BITRIX_LOCAL == true andalso kz_json:get_value(<<"proxy">>,Param) =/= undefined of
             true -> <<"http://127.0.0.1:7082">>;
             false -> <<"https://oauth.bitrix.info">>
         end,
@@ -78,12 +78,12 @@ zconductor_~p: refresh_token: ~p ",[Domain, Domain]);
     Answer2 = httpc:request(post, {Link1, [], "application/json", []}, [{ssl,[{verify,0}]}], []),
     Answer1 = cnd_utils:check_answer(Answer2),
     Answer = jiffy:decode(Answer1),
-    Access_Token = cnd_utils:get_value([<<"access_token">>],Answer, <<"">>),
-    Refresh_Token_New = cnd_utils:get_value([<<"refresh_token">>],Answer, <<"">>),
-    Token_Expires = cnd_utils:get_value([<<"expires">>],Answer, <<"">>),
-    Data1 = cnd_utils:set_value([Domain,<<"access_token">>],Access_Token,Data),
-    Data2 = cnd_utils:set_value([Domain,<<"refresh_token">>],Refresh_Token_New,Data1),
-    Data3 = cnd_utils:set_value([Domain,<<"token_expires">>],Token_Expires,Data2),
+    Access_Token = kz_json:get_value([<<"access_token">>],Answer, <<"">>),
+    Refresh_Token_New = kz_json:get_value([<<"refresh_token">>],Answer, <<"">>),
+    Token_Expires = kz_json:get_value([<<"expires">>],Answer, <<"">>),
+    Data1 = kz_json:set_value([Domain,<<"access_token">>],Access_Token,Data),
+    Data2 = kz_json:set_value([Domain,<<"refresh_token">>],Refresh_Token_New,Data1),
+    Data3 = kz_json:set_value([Domain,<<"token_expires">>],Token_Expires,Data2),
     
     case Access_Token =/= "" andalso Access_Token =/= undefined  of
         true ->
@@ -108,7 +108,7 @@ check_token(undefined) ->
     ok;
 check_token(Domain) ->
     Data = cnd_utils:get_client_js(Domain),
-    Token_Expires = cnd_utils:get_value([Domain,<<"token_expires">>],Data),
+    Token_Expires = kz_json:get_value([Domain,<<"token_expires">>],Data),
     Now = os:system_time(second),
     case Now >= Token_Expires of
         true -> refresh_token(z_convert:to_binary(Domain));
@@ -119,7 +119,7 @@ check_token(Domain) ->
 get_offices(Domain) ->
     Access_Token = get_access_token(Domain),
     Param = cnd_utils:get_client_parameters(Domain),
-    case cnd_utils:get_value(<<"debug">>,Param) of
+    case kz_json:get_value(<<"debug">>,Param) of
         1 -> lager:info("
 zconductor_~p: get_offices
 zconductor. ",[Domain]);
@@ -133,17 +133,17 @@ zconductor. ",[Domain]);
              ,['$1']
              }],
     DomainL =
-        case ?BITRIX_LOCAL == true andalso cnd_utils:get_value(<<"proxy">>,Param) =/= undefined of
-            true -> cnd_utils:get_value(<<"proxy">>,Param);
+        case ?BITRIX_LOCAL == true andalso kz_json:get_value(<<"proxy">>,Param) =/= undefined of
+            true -> kz_json:get_value(<<"proxy">>,Param);
             false -> <<"https://", Domain/binary>>
         end,
     Link1 = z_convert:to_list(DomainL)
         ++ "/rest/department.get.json?access_token=" ++ z_convert:to_list(Access_Token),
-    lager:info("Check Offices Param: ~p ~p ~p ~p",[?BITRIX_LOCAL, cnd_utils:get_value(<<"proxy">>,Param), ?BITRIX_LOCAL == true andalso cnd_utils:get_value(<<"proxy">>,Param) =/= undefined, Link1]),
+    lager:info("Check Offices Param: ~p ~p ~p ~p",[?BITRIX_LOCAL, kz_json:get_value(<<"proxy">>,Param), ?BITRIX_LOCAL == true andalso kz_json:get_value(<<"proxy">>,Param) =/= undefined, Link1]),
     Answer2 = httpc:request(post, {Link1, [], "application/json", []},
                             [{ssl,[{verify,0}]}], []),
     Answer1 = cnd_utils:check_answer(Answer2),
-    case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
+    case kz_json:get_value(<<"request_answer_debug">>,Param) of
         1 -> lager:info("
 zconductor_~p: Answer Department Get:
 zconductor:\tLink1: ~p,
@@ -151,16 +151,16 @@ zconductor:\tAnswer1: ~p
 zconductor. ",[Domain,Link1,Answer1]);
         _ -> ok
     end,
-    Answer = cnd_utils:get_value([<<"result">>],jiffy:decode(Answer1)),
+    Answer = kz_json:get_value([<<"result">>],jiffy:decode(Answer1)),
     case Answer of
-        undefined -> case cnd_utils:get_value(<<"debug">>,Param) of
+        undefined -> case kz_json:get_value(<<"debug">>,Param) of
                          1 -> lager:info("
 zconductor_~p: get_offices: No_Offices
 zconductor. ",[Domain]);
                          _ -> ok
                      end,
                      [];
-        [] -> case cnd_utils:get_value(<<"debug">>,Param) of
+        [] -> case kz_json:get_value(<<"debug">>,Param) of
                   1 -> lager:info("
 zconductor_~p: get_offices: No_Offices
 zconductor. ",[Domain]);
@@ -169,8 +169,8 @@ zconductor. ",[Domain]);
               [];
         Ans ->
             New_Ans = lists:map(fun(X) ->
-                                        {[{<<"id">>,cnd_utils:get_value([<<"ID">>],X)},
-                                          {<<"name">>,cnd_utils:get_value([<<"NAME">>],X)}]}
+                                        {[{<<"id">>,kz_json:get_value([<<"ID">>],X)},
+                                          {<<"name">>,kz_json:get_value([<<"NAME">>],X)}]}
                                 end, Ans),
             case ets:select(z_convert:to_atom(Domain),Match) of
                 [] -> JObj = #drivers{id = <<"offices">>
@@ -188,7 +188,7 @@ zconductor. ",[Domain]);
 -spec user_update_phone(any(), any()) -> any().
 user_update_phone(Domain,[Id,Phone,Mobile]) ->
     Param = cnd_utils:get_client_parameters(Domain),
-    case cnd_utils:get_value(<<"debug">>,Param) of
+    case kz_json:get_value(<<"debug">>,Param) of
         1 -> lager:info("
 zconductor_~p: user_update_phone:
 zconductor:\tId: ~p,
@@ -216,7 +216,7 @@ zconductor. ",[Domain,Id,Phone,Mobile]);
                               false -> <<>>
                           end,
             Full_Link = <<Phone_Link/binary, Mobile_Link/binary>>,
-            case cnd_utils:get_value(<<"debug">>,Param) of
+            case kz_json:get_value(<<"debug">>,Param) of
                 1 -> lager:info("
 zconductor_~p: Full_Link User Change:
 zconductor:\tFull_Link: ~p,
@@ -228,8 +228,8 @@ zconductor. ",[Domain,Full_Link, Old_Phone]);
                 <<>> -> number_no_change;
                 _ -> Access_Token = get_access_token(Domain),
                      DomainL =
-                         case ?BITRIX_LOCAL == true andalso cnd_utils:get_value(<<"proxy">>,Param) =/= undefined of
-                             true -> cnd_utils:get_value(<<"proxy">>,Param);
+                         case ?BITRIX_LOCAL == true andalso kz_json:get_value(<<"proxy">>,Param) =/= undefined of
+                             true -> kz_json:get_value(<<"proxy">>,Param);
                              false -> <<"https://", Domain/binary>>
                          end,
                      Link = z_convert:to_list(DomainL)
@@ -240,7 +240,7 @@ zconductor. ",[Domain,Full_Link, Old_Phone]);
                      Answer2 = httpc:request(post, {Link, [], "application/json", []},
                                              [{ssl,[{verify,0}]}], []),
                      Answer = cnd_utils:check_answer(Answer2),
-                     case cnd_utils:get_value(<<"debug">>,Param) of
+                     case kz_json:get_value(<<"debug">>,Param) of
                          1 -> lager:info("
 zconductor_~p: Answer User Change:
 zconductor:\tLink: ~p,
@@ -263,7 +263,7 @@ get_users(Domain) ->
              ,['$1']
              }],
     Get = get_users(Domain,0,ets:select(z_convert:to_atom(Domain),Match)),
-    case cnd_utils:get_value(<<"debug">>,Param) of
+    case kz_json:get_value(<<"debug">>,Param) of
         1 -> lager:info("
 zconductor_~p: get_users:
 zconductor:\tGet: ~p
@@ -277,8 +277,8 @@ get_users(Domain,Start,Ids) ->
     Access_Token = get_access_token(Domain),
     Param = cnd_utils:get_client_parameters(Domain),
     DomainL =
-        case ?BITRIX_LOCAL == true andalso cnd_utils:get_value(<<"proxy">>,Param) =/= undefined of
-            true -> cnd_utils:get_value(<<"proxy">>,Param);
+        case ?BITRIX_LOCAL == true andalso kz_json:get_value(<<"proxy">>,Param) =/= undefined of
+            true -> kz_json:get_value(<<"proxy">>,Param);
             false -> <<"https://", Domain/binary>>
         end,
     Link = z_convert:to_list(DomainL)
@@ -288,7 +288,7 @@ get_users(Domain,Start,Ids) ->
                                                 %  ++ "&filter[ACTIVE]=true",
     Answer2 = httpc:request(get, {Link, []}, [{ssl,[{verify,0}]}], []),
     Answer1 = cnd_utils:check_answer(Answer2),
-    case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
+    case kz_json:get_value(<<"request_answer_debug">>,Param) of
         1 -> lager:info("
 zconductor_~p: Answer Users Get:
 zconductor:\tStart: ~p,
@@ -297,12 +297,12 @@ zconductor:\tAnswer1: ~p
 zconductor. ",[Domain,Start,Link,Answer1]);
         _ -> ok
     end,
-    Answer = cnd_utils:get_value([<<"result">>],jiffy:decode(Answer1)),
+    Answer = kz_json:get_value([<<"result">>],jiffy:decode(Answer1)),
     case Answer of
         [] -> Ids; %ets:select(z_convert:to_atom(Domain),Match);
-        undefined -> Err = cnd_utils:get_value([<<"error">>],jiffy:decode(Answer1)),
-                     Err_Desc = cnd_utils:get_value([<<"error_description">>],jiffy:decode(Answer1)),
-                     case cnd_utils:get_value(<<"debug">>,Param) of
+        undefined -> Err = kz_json:get_value([<<"error">>],jiffy:decode(Answer1)),
+                     Err_Desc = kz_json:get_value([<<"error_description">>],jiffy:decode(Answer1)),
+                     case kz_json:get_value(<<"debug">>,Param) of
                          1 -> lager:info("
 zconductor_~p: Error: bitrix24:get_users / Get_Users Anwer: ~p
 zconductor. ", [Domain,<<Err/binary, ";", Err_Desc/binary>>]);
@@ -312,31 +312,31 @@ zconductor. ", [Domain,<<Err/binary, ";", Err_Desc/binary>>]);
                      [];
         _ ->
             Get = lists:foldl(fun(X,Acc) ->
-                      Active = cnd_utils:get_value([<<"ACTIVE">>],X),
-                      ID = cnd_utils:get_value([<<"ID">>],X),
-                      Req_Phone = case cnd_utils:get_value([<<"UF_PHONE_INNER">>],X) of
+                      Active = kz_json:get_value([<<"ACTIVE">>],X),
+                      ID = kz_json:get_value([<<"ID">>],X),
+                      Req_Phone = case kz_json:get_value([<<"UF_PHONE_INNER">>],X) of
                                       null -> <<>>;
                                       RPh -> RPh
                                   end,
                       case Active of
                           true when Req_Phone =/= <<>> andalso Req_Phone =/= undefined ->
-                              Email = case cnd_utils:get_value([<<"EMAIL">>],X) of
+                              Email = case kz_json:get_value([<<"EMAIL">>],X) of
                                           null -> <<>>;
                                           Em -> Em
                                       end,
-                              Req_Dep = case cnd_utils:get_value([<<"UF_DEPARTMENT">>],X) of
+                              Req_Dep = case kz_json:get_value([<<"UF_DEPARTMENT">>],X) of
                                             [Req_Dep1|_] -> z_convert:to_binary(Req_Dep1);
                                             _ -> <<>>
                                         end,
-                              Work_Company = case cnd_utils:get_value([<<"WORK_COMPANY">>],X) of
+                              Work_Company = case kz_json:get_value([<<"WORK_COMPANY">>],X) of
                                                 null -> <<>>;
                                                 WC -> WC
                                             end,
-                              Work_Position = case cnd_utils:get_value([<<"WORK_POSITION">>],X) of
+                              Work_Position = case kz_json:get_value([<<"WORK_POSITION">>],X) of
                                                 null -> <<>>;
                                                 WPos -> WPos
                                             end,
-                              Work_Phone = case cnd_utils:get_value([<<"WORK_PHONE">>],X) of
+                              Work_Phone = case kz_json:get_value([<<"WORK_PHONE">>],X) of
                                                 null -> <<>>;
                                                 WPh -> WPh
                                             end,
@@ -344,22 +344,22 @@ zconductor. ", [Domain,<<Err/binary, ";", Err_Desc/binary>>]);
                                                 <<>> -> <<>>;
                                                 _ -> crmflow:get_office(Domain,Req_Dep)
                                             end,
-                              Name = case cnd_utils:get_value([<<"NAME">>],X) of
+                              Name = case kz_json:get_value([<<"NAME">>],X) of
                                           null -> <<>>;
                                           Na -> Na
                                       end,
-                              Last_Name = case cnd_utils:get_value([<<"LAST_NAME">>],X) of
+                              Last_Name = case kz_json:get_value([<<"LAST_NAME">>],X) of
                                               null -> <<>>;
                                               LNa -> LNa
                                       end,
                               Req_Phone_Mobile =
-                                  case is_binary(cnd_utils:get_value([<<"PERSONAL_MOBILE">>],X)) of
+                                  case is_binary(kz_json:get_value([<<"PERSONAL_MOBILE">>],X)) of
                                       true -> 
                                           binary:replace(
                                             binary:replace(
                                                 binary:replace(
                                                     binary:replace(
-                                                        binary:replace(cnd_utils:get_value([<<"PERSONAL_MOBILE">>],X),
+                                                        binary:replace(kz_json:get_value([<<"PERSONAL_MOBILE">>],X),
                                                                         <<"+">>,<<>>),
                                                                     <<"-">>,<<>>,[global]),
                                                                 <<"(">>,<<>>,[global]),
@@ -367,37 +367,37 @@ zconductor. ", [Domain,<<Err/binary, ";", Err_Desc/binary>>]);
                                                         <<" ">>,<<>>,[global]);
                                       false -> <<>>
                                   end,
-                              Req_Phone_Local = case cnd_utils:get_value([<<"PERSONAL_PHONE">>],X) of
+                              Req_Phone_Local = case kz_json:get_value([<<"PERSONAL_PHONE">>],X) of
                                                     null -> <<>>;
                                                     PPh -> PPh
                                                 end,
                               Manager = case JS = cnd_utils:get_manager_js(Domain,ID) of
                                             [] -> [];
                                             [{_,Js}] ->
-                                                [cnd_utils:get_value([<<"token">>],Js)
-                                                   ,cnd_utils:get_value([<<"expire">>],Js)
-                                                   ,cnd_utils:get_value([<<"manager_phone">>],Js)
-                                                   ,cnd_utils:get_value([<<"mobile">>],Js)
-                                                   ,cnd_utils:get_value([<<"username">>],Js)
-                                                   ,cnd_utils:get_value([<<"passwd">>],Js)
-                                                   ,cnd_utils:get_value([<<"name">>],Js)
-                                                   ,cnd_utils:get_value([<<"last_name">>],Js)
-                                                   ,cnd_utils:get_value([<<"email">>],Js)
-                                                   ,cnd_utils:get_value([<<"office_name">>],Js)
-                                                   ,cnd_utils:get_value([<<"parameters">>],Js)
+                                                [kz_json:get_value([<<"token">>],Js)
+                                                   ,kz_json:get_value([<<"expire">>],Js)
+                                                   ,kz_json:get_value([<<"manager_phone">>],Js)
+                                                   ,kz_json:get_value([<<"mobile">>],Js)
+                                                   ,kz_json:get_value([<<"username">>],Js)
+                                                   ,kz_json:get_value([<<"passwd">>],Js)
+                                                   ,kz_json:get_value([<<"name">>],Js)
+                                                   ,kz_json:get_value([<<"last_name">>],Js)
+                                                   ,kz_json:get_value([<<"email">>],Js)
+                                                   ,kz_json:get_value([<<"office_name">>],Js)
+                                                   ,kz_json:get_value([<<"parameters">>],Js)
                                                    ];
                                             {[_|_]} -> 
-                                                [cnd_utils:get_value([<<"token">>],JS)
-                                                   ,cnd_utils:get_value([<<"expire">>],JS)
-                                                   ,cnd_utils:get_value([<<"manager_phone">>],JS)
-                                                   ,cnd_utils:get_value([<<"mobile">>],JS)
-                                                   ,cnd_utils:get_value([<<"username">>],JS)
-                                                   ,cnd_utils:get_value([<<"passwd">>],JS)
-                                                   ,cnd_utils:get_value([<<"name">>],JS)
-                                                   ,cnd_utils:get_value([<<"last_name">>],JS)
-                                                   ,cnd_utils:get_value([<<"email">>],JS)
-                                                   ,cnd_utils:get_value([<<"office_name">>],JS)
-                                                   ,cnd_utils:get_value([<<"parameters">>],JS)
+                                                [kz_json:get_value([<<"token">>],JS)
+                                                   ,kz_json:get_value([<<"expire">>],JS)
+                                                   ,kz_json:get_value([<<"manager_phone">>],JS)
+                                                   ,kz_json:get_value([<<"mobile">>],JS)
+                                                   ,kz_json:get_value([<<"username">>],JS)
+                                                   ,kz_json:get_value([<<"passwd">>],JS)
+                                                   ,kz_json:get_value([<<"name">>],JS)
+                                                   ,kz_json:get_value([<<"last_name">>],JS)
+                                                   ,kz_json:get_value([<<"email">>],JS)
+                                                   ,kz_json:get_value([<<"office_name">>],JS)
+                                                   ,kz_json:get_value([<<"parameters">>],JS)
                                                    ];
                                             _ -> []
                                         end,
@@ -606,15 +606,15 @@ zconductor. ", [Domain,<<Err/binary, ";", Err_Desc/binary>>]);
 get_crm_mode(Domain) ->
     Access_Token = get_access_token(Domain),
     Param = cnd_utils:get_client_parameters(Domain),
-    case cnd_utils:get_value(<<"debug">>,Param) of
+    case kz_json:get_value(<<"debug">>,Param) of
         1 -> lager:info("
 zconductor_~p: get_crm_mode
 zconductor. ",[Domain]);
         _ -> ok
     end,
     DomainL =
-        case ?BITRIX_LOCAL == true andalso cnd_utils:get_value(<<"proxy">>,Param) =/= undefined of
-            true -> cnd_utils:get_value(<<"proxy">>,Param);
+        case ?BITRIX_LOCAL == true andalso kz_json:get_value(<<"proxy">>,Param) =/= undefined of
+            true -> kz_json:get_value(<<"proxy">>,Param);
             false -> <<"https://", Domain/binary>>
         end,
     Link = z_convert:to_list(DomainL)
@@ -623,7 +623,7 @@ zconductor. ",[Domain]);
         ++ z_convert:to_list(Access_Token),
     Answer2 = httpc:request(get, {Link, []}, [{ssl,[{verify,0}]}], []),
     Answer1 = cnd_utils:check_answer(Answer2),
-    case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
+    case kz_json:get_value(<<"request_answer_debug">>,Param) of
         1 -> lager:info("
 zconductor_~p: Answer CRM Mode Get:
 zconductor:\tLink: ~p,
@@ -631,7 +631,7 @@ zconductor:\tAnswer1: ~p
 zconductor. ",[Domain,Link,Answer1]);
         _ -> ok
     end,
-    Answer = cnd_utils:get_value([<<"result">>],jiffy:decode(Answer1)),
+    Answer = kz_json:get_value([<<"result">>],jiffy:decode(Answer1)),
     case Answer of
         undefined -> 0;
         _ -> Answer
@@ -651,7 +651,7 @@ add_source(Domain,Line,Name1) ->
            end,
     Access_Token = get_access_token(Domain),
     Param = cnd_utils:get_client_parameters(Domain),
-    case cnd_utils:get_value(<<"debug">>,Param) of
+    case kz_json:get_value(<<"debug">>,Param) of
         1 -> lager:info("
 zconductor_~p: add_source:
 zconductor:\tLine: ~p,
@@ -666,7 +666,7 @@ zconductor. ",[Domain,Line,Name]);
                 _ when is_binary(NAME1) -> NAME1;
                 _ -> <<>>
            end,
-    case cnd_utils:get_value(<<"debug">>,Param) of
+    case kz_json:get_value(<<"debug">>,Param) of
         1 -> lager:info("
 zconductor_~p: Get Source Id By Domain:
 zconductor:\tId: ~p,
@@ -681,8 +681,8 @@ zconductor. ",[Domain,Id,Status_Id,Name,NAME]);
                 false -> false
             end,
     DomainL =
-        case ?BITRIX_LOCAL == true andalso cnd_utils:get_value(<<"proxy">>,Param) =/= undefined of
-            true -> cnd_utils:get_value(<<"proxy">>,Param);
+        case ?BITRIX_LOCAL == true andalso kz_json:get_value(<<"proxy">>,Param) =/= undefined of
+            true -> kz_json:get_value(<<"proxy">>,Param);
             false -> <<"https://", Domain/binary>>
         end,
     case (Status_Id == <<"CALL">> orelse NAME == <<"Звонок"/utf8>> orelse Status_Id == <<>>) andalso byte_size(Line) > 5 of
@@ -700,11 +700,11 @@ zconductor. ",[Domain,Id,Status_Id,Name,NAME]);
       %      Link = "https://" ++ z_convert:to_list(Domain)
                 ++ "/rest/crm.status.add.json?access_token="
                 ++ z_convert:to_list(Access_Token),
-            case cnd_utils:get_value(<<"create_did_in_source">>,cnd_utils:get_client_parameters(Domain)) of
+            case kz_json:get_value(<<"create_did_in_source">>,cnd_utils:get_client_parameters(Domain)) of
                 1 -> Answer2 = httpc:request(post, {Link, [], "application/json", jiffy:encode(DataBag)},
                                              [{ssl,[{verify,0}]}], []),
                      Answer1 = cnd_utils:check_answer(Answer2),
-                     case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
+                     case kz_json:get_value(<<"request_answer_debug">>,Param) of
                          1 -> lager:info("
 zconductor_~p: Answer Source Add:
 zconductor:\tLink: ~p,
@@ -713,9 +713,9 @@ zconductor:\tAnswer1: ~p
 zconductor. ",[Domain,Link,DataBag,Answer1]);
                          _ -> ok
                      end,
-                     Answer = cnd_utils:get_value([<<"result">>],jiffy:decode(Answer1)),
+                     Answer = kz_json:get_value([<<"result">>],jiffy:decode(Answer1)),
                      case Answer of
-                         undefined -> case cnd_utils:get_value(<<"debug">>,Param) of
+                         undefined -> case kz_json:get_value(<<"debug">>,Param) of
                                           1 -> lager:info("
 zconductor_~p: Error Add Source:
 zconductor:\tStatus_Id: ~p,
@@ -748,11 +748,11 @@ zconductor. ",[Domain,Status_Id,Link,DataBag,Answer1]);
         %    Link = "https://" ++ z_convert:to_list(Domain)
                 ++ "/rest/crm.status.update.json?access_token="
                 ++ z_convert:to_list(Access_Token),
-            case cnd_utils:get_value(<<"update_did_in_source">>,cnd_utils:get_client_parameters(Domain)) of
+            case kz_json:get_value(<<"update_did_in_source">>,cnd_utils:get_client_parameters(Domain)) of
                 1 when Name =/= NAME -> Answer2 = httpc:request(post, {Link, [], "application/json", jiffy:encode(DataBag)},
                                                                 [{ssl,[{verify,0}]}], []),
                                         Answer1 = cnd_utils:check_answer(Answer2),
-                                        case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
+                                        case kz_json:get_value(<<"request_answer_debug">>,Param) of
                                             1 -> lager:info("
 zconductor_~p: Answer Source Update:
 zconductor:\tLink: ~p,
@@ -761,9 +761,9 @@ zconductor:\tAnswer1: ~p
 zconductor. ",[Domain,Link,DataBag,Answer1]);
                                             _ -> ok
                                         end,
-                                        Answer = cnd_utils:get_value([<<"result">>],jiffy:decode(Answer1)),
+                                        Answer = kz_json:get_value([<<"result">>],jiffy:decode(Answer1)),
                                         case Answer of
-                                            undefined -> case cnd_utils:get_value(<<"debug">>,Param) of
+                                            undefined -> case kz_json:get_value(<<"debug">>,Param) of
                                                              1 -> lager:info("
 zconductor_~p: Error Update Source:
 zconductor:\Status_Id: ~p,
@@ -787,7 +787,7 @@ zconductor. ",[Domain,Status_Id,Link,DataBag,Answer1]);
 -spec get_sources(any()) -> any().
 get_sources(Domain) ->
     Param = cnd_utils:get_client_parameters(Domain),
-    case cnd_utils:get_value(<<"debug">>,Param) of
+    case kz_json:get_value(<<"debug">>,Param) of
         1 -> lager:info("
 zconductor_~p: get_sources
 zconductor. ",[Domain]);
@@ -802,8 +802,8 @@ zconductor. ",[Domain]);
              ,['$1']
              }],
     DomainL =
-        case ?BITRIX_LOCAL == true andalso cnd_utils:get_value(<<"proxy">>,Param) =/= undefined of
-            true -> cnd_utils:get_value(<<"proxy">>,Param);
+        case ?BITRIX_LOCAL == true andalso kz_json:get_value(<<"proxy">>,Param) =/= undefined of
+            true -> kz_json:get_value(<<"proxy">>,Param);
             false -> <<"https://", Domain/binary>>
         end,
     Link = z_convert:to_list(DomainL)
@@ -813,7 +813,7 @@ zconductor. ",[Domain]);
     Answer2 = httpc:request(post, {Link, [], "application/json", []},
                             [{ssl,[{verify,0}]}], []),
     Answer1 = cnd_utils:check_answer(Answer2),
-    case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
+    case kz_json:get_value(<<"request_answer_debug">>,Param) of
         1 -> lager:info("
 zconductor_~p: Answer Sources Get:
 zconductor:\tLink: ~p,
@@ -821,9 +821,9 @@ zconductor:\tAnswer1: ~p
 zconductor. ",[Domain,Link,Answer1]);
         _ -> ok
     end,
-    Answer = cnd_utils:get_value([<<"result">>],jiffy:decode(Answer1)),
+    Answer = kz_json:get_value([<<"result">>],jiffy:decode(Answer1)),
     case Answer of
-        undefined -> case cnd_utils:get_value(<<"debug">>,Param) of
+        undefined -> case kz_json:get_value(<<"debug">>,Param) of
                          1 -> lager:info("
 zconductor_~p: Error Sources Get:
 zconductor:\tLink: ~p,
@@ -832,7 +832,7 @@ zconductor. ",[Domain,Link,Answer1]);
                          _ -> ok
                      end,
                      [Answer1];
-        [] -> case cnd_utils:get_value(<<"debug">>,Param) of
+        [] -> case kz_json:get_value(<<"debug">>,Param) of
                   1 -> lager:info("
 zconductor_~p: Error Sources Get Answer Blank:
 zconductor:\tLink: ~p,
@@ -845,24 +845,24 @@ zconductor. ",[Domain,Link,Answer1]);
             case ets:select(z_convert:to_atom(Domain),Match) of
                 [] when Answer =/= undefined ->
                     lists:map(fun(X) -> 
-                                      Name = case cnd_utils:bin_utf8_length(cnd_utils:get_value([<<"NAME">>],X)) > 27 of
-                                                 true -> cnd_utils:bin_utf8_do_length(cnd_utils:get_value([<<"NAME">>],X),27);
-                                                 false -> cnd_utils:get_value([<<"NAME">>],X)
+                                      Name = case cnd_utils:bin_utf8_length(kz_json:get_value([<<"NAME">>],X)) > 27 of
+                                                 true -> cnd_utils:bin_utf8_do_length(kz_json:get_value([<<"NAME">>],X),27);
+                                                 false -> kz_json:get_value([<<"NAME">>],X)
                                              end,
-                                      Jobj = #drivers{id = <<"source_", (cnd_utils:get_value([<<"ID">>],X))/binary>>
+                                      Jobj = #drivers{id = <<"source_", (kz_json:get_value([<<"ID">>],X))/binary>>
                                                      ,type = <<"source">>
                                                      ,name = Name
-                                                     ,source = cnd_utils:get_value([<<"STATUS_ID">>],X)
+                                                     ,source = kz_json:get_value([<<"STATUS_ID">>],X)
                                                      },
                                       ets:insert_new(z_convert:to_atom(Domain), Jobj)
                               end, Answer);
                 Ids when Answer =/= undefined -> 
                     Get = lists:foldl(fun(X,Acc) -> 
-                                              Name = case cnd_utils:bin_utf8_length(cnd_utils:get_value([<<"NAME">>],X)) > 27 of
-                                                         true -> cnd_utils:bin_utf8_do_length(cnd_utils:get_value([<<"NAME">>],X),27);
-                                                         false -> cnd_utils:get_value([<<"NAME">>],X)
+                                              Name = case cnd_utils:bin_utf8_length(kz_json:get_value([<<"NAME">>],X)) > 27 of
+                                                         true -> cnd_utils:bin_utf8_do_length(kz_json:get_value([<<"NAME">>],X),27);
+                                                         false -> kz_json:get_value([<<"NAME">>],X)
                                                      end,
-                                              Match1 = [{#drivers{id = <<"source_", (cnd_utils:get_value([<<"ID">>],X))/binary>>
+                                              Match1 = [{#drivers{id = <<"source_", (kz_json:get_value([<<"ID">>],X))/binary>>
                                                                  ,type = <<"source">>
                                                                  ,source = '$1'
                                                                  ,_='_'
@@ -872,8 +872,8 @@ zconductor. ",[Domain,Link,Answer1]);
                                                         }],
                                               case ets:select(z_convert:to_atom(Domain),Match1) of
                                                   [] ->
-                                                      Jobj = #drivers{id = <<"source_", (cnd_utils:get_value([<<"ID">>],X))/binary>>
-                                                                     ,source = cnd_utils:get_value([<<"STATUS_ID">>],X)
+                                                      Jobj = #drivers{id = <<"source_", (kz_json:get_value([<<"ID">>],X))/binary>>
+                                                                     ,source = kz_json:get_value([<<"STATUS_ID">>],X)
                                                                      ,type = <<"source">>
                                                                      ,name = Name
                                                                      },
@@ -882,8 +882,8 @@ zconductor. ",[Domain,Link,Answer1]);
                                                   _ -> 
                                                       Props = [{#drivers.name, Name}],
                                                       ets:update_element(z_convert:to_atom(Domain),
-                                                                         <<"source_", (cnd_utils:get_value([<<"ID">>],X))/binary>>, Props),
-                                                      lists:delete(<<"source_", (cnd_utils:get_value([<<"ID">>],X))/binary>>,Acc)
+                                                                         <<"source_", (kz_json:get_value([<<"ID">>],X))/binary>>, Props),
+                                                      lists:delete(<<"source_", (kz_json:get_value([<<"ID">>],X))/binary>>,Acc)
                                               end
                                       end, Ids, Answer),
                     lists:map(fun(X) -> ets:delete(z_convert:to_atom(Domain), X) end, Get);
@@ -897,7 +897,7 @@ get_sources(Domain,local) ->
 
 get_sources(Domain,local,Count) ->
     Param = cnd_utils:get_client_parameters(Domain),
-    case cnd_utils:get_value(<<"debug">>,Param) of
+    case kz_json:get_value(<<"debug">>,Param) of
         1 -> lager:info("
 zconductor_~p: get_sources local: Count: ~p",[Domain,Count]);
         _ -> ok
@@ -923,7 +923,7 @@ zconductor_~p: get_sources local: Count: ~p",[Domain,Count]);
             timer:sleep(200),
             get_sources(Domain,local,Count + 1);
         [] -> [];
-        Err -> case cnd_utils:get_value(<<"debug">>,Param) of
+        Err -> case kz_json:get_value(<<"debug">>,Param) of
                    1 -> lager:info("
 zconductor_~p: get_sources local Error: ~p",[Domain,Err]);
                    _ -> ok
@@ -933,7 +933,7 @@ zconductor_~p: get_sources local Error: ~p",[Domain,Err]);
 -spec get_source_id_by_domain(any(), any()) -> any().
 get_source_id_by_domain(Domain,[Line,Name]) ->
     Param = cnd_utils:get_client_parameters(Domain),
-    case cnd_utils:get_value(<<"debug">>,Param) of
+    case kz_json:get_value(<<"debug">>,Param) of
         1 -> lager:info("
 zconductor_~p: get_source_id_by_domain:
 zconductor:\tLine: ~p,
@@ -1003,7 +1003,7 @@ check_tmp(Data) ->
 -spec get_lines(any()) -> any().
 get_lines(Domain) ->
     Param = cnd_utils:get_client_parameters(Domain),
-    case cnd_utils:get_value(<<"debug">>,Param) of
+    case kz_json:get_value(<<"debug">>,Param) of
         1 -> lager:info("
 zconductor_~p: get_lines
 zconductor. ",[Domain]);
@@ -1020,8 +1020,8 @@ zconductor. ",[Domain]);
              ,['$1']
              }],
     DomainL =
-        case ?BITRIX_LOCAL == true andalso cnd_utils:get_value(<<"proxy">>,Param) =/= undefined of
-            true -> cnd_utils:get_value(<<"proxy">>,Param);
+        case ?BITRIX_LOCAL == true andalso kz_json:get_value(<<"proxy">>,Param) =/= undefined of
+            true -> kz_json:get_value(<<"proxy">>,Param);
             false -> <<"https://", Domain/binary>>
         end,
     Link = z_convert:to_list(DomainL)
@@ -1030,7 +1030,7 @@ zconductor. ",[Domain]);
         ++ z_convert:to_list(Access_Token),
     Answer2 = httpc:request(post, {Link, [], "application/json", []}, [{ssl,[{verify,0}]}], []),
     Answer1 = cnd_utils:check_answer(Answer2),
-    case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
+    case kz_json:get_value(<<"request_answer_debug">>,Param) of
         1 -> lager:info("
 zconductor_~p: Answer Lines Get:
 zconductor:\tLink: ~p,
@@ -1039,7 +1039,7 @@ zconductor. ",[Domain,Link,Answer1]);
         _ -> ok
     end,
                                                 % lager:info("IAMMM get_lines Answer1: ~p", [Answer1]),
-    Answer = cnd_utils:get_value([<<"result">>],jiffy:decode(Answer1)),
+    Answer = kz_json:get_value([<<"result">>],jiffy:decode(Answer1)),
     case ets:select(z_convert:to_atom(Domain),Match) of
         [] when Answer =/= undefined ->
             lists:map(fun(X) ->
@@ -1048,7 +1048,7 @@ zconductor. ",[Domain,Link,Answer1]);
                                                 %                        false -> false
                                                 %                    end,
                               Match_Source = [{#drivers{type = <<"source">>
-                                                       ,name = cnd_utils:get_value([<<"NAME">>],X)
+                                                       ,name = kz_json:get_value([<<"NAME">>],X)
                                                        ,id = '$1'
                                                        ,source = '$2'
                                                 %            ,name = '$3'
@@ -1057,7 +1057,7 @@ zconductor. ",[Domain,Link,Answer1]);
                                               ,[]
                                               ,[['$1','$2']]
                                               }],
-                              case cnd_utils:get_value(<<"debug">>,Param) of
+                              case kz_json:get_value(<<"debug">>,Param) of
                                   1 -> lager:info("
 zconductor_~p: Get_Lines Ets = []:
 zconductor:\tLine Number: ~p,
@@ -1065,22 +1065,22 @@ zconductor:\tLine Name: ~p,
 zconductor:\tEts Source: id, source
 zconductor:\t~p
 zconductor. ",[Domain
-                   ,cnd_utils:get_value([<<"NUMBER">>],X)
-                   ,cnd_utils:get_value([<<"NAME">>],X)
+                   ,kz_json:get_value([<<"NUMBER">>],X)
+                   ,kz_json:get_value([<<"NAME">>],X)
                    ,ets:select(z_convert:to_atom(Domain),Match_Source)]);
                                   _ -> ok
                               end,
                               [Source_Id,Source] = case ets:select(z_convert:to_atom(Domain),Match_Source) of
-                                                       [] -> [add_source(Domain,cnd_utils:get_value([<<"NUMBER">>],X),
-                                                                                    cnd_utils:get_value([<<"NAME">>],X)),
-                                                            cnd_utils:get_value([<<"NUMBER">>],X)];
+                                                       [] -> [add_source(Domain,kz_json:get_value([<<"NUMBER">>],X),
+                                                                                    kz_json:get_value([<<"NAME">>],X)),
+                                                            kz_json:get_value([<<"NUMBER">>],X)];
                                                        [[Source_Id1,Source1]|_] ->
                                                            [binary:replace(Source_Id1,<<"source_">>,<<>>),Source1]
                                                    end,
-                              Jobj = #drivers{id = cnd_utils:get_value([<<"NUMBER">>],X)
-                                             ,line = cnd_utils:get_value([<<"NUMBER">>],X)
+                              Jobj = #drivers{id = kz_json:get_value([<<"NUMBER">>],X)
+                                             ,line = kz_json:get_value([<<"NUMBER">>],X)
                                              ,type = <<"line">>
-                                             ,name = cnd_utils:get_value([<<"NAME">>],X)
+                                             ,name = kz_json:get_value([<<"NAME">>],X)
                                              ,source = Source
                                              ,source_id = Source_Id
                                              },
@@ -1088,7 +1088,7 @@ zconductor. ",[Domain
                       end, Answer);
         Ids when Answer =/= undefined -> 
             Get = lists:foldl(fun(X,Acc) ->
-                                      Name_X = cnd_utils:utb(cnd_utils:get_value([<<"NAME">>],X)),
+                                      Name_X = cnd_utils:utb(kz_json:get_value([<<"NAME">>],X)),
                                                 %    lager:info("get_lines Name_X p: ~p", [Name_X]),
                                                 %    lager:info("get_lines Name_X ts: ~ts", [Name_X]),
                                       Match_Source = [{#drivers{type = <<"source">>
@@ -1101,9 +1101,9 @@ zconductor. ",[Domain
                                                       ,[]
                                                       ,[['$1','$2']]
                                                       }],
-                                                %    case cnd_utils:get_value(<<"debug">>,Param) of
+                                                %    case kz_json:get_value(<<"debug">>,Param) of
                                                 %        1 -> lager:info("Line/Source: Number: ~p , Name: ~ts , Source Id/Source: ~p ",
-                                                %                 [cnd_utils:get_value([<<"NUMBER">>],X),
+                                                %                 [kz_json:get_value([<<"NUMBER">>],X),
                                                 %                  Name_X,
                                                 %                  ets:select(z_convert:to_atom(Domain),Match_Source)
                                                 %                 ]);
@@ -1111,10 +1111,10 @@ zconductor. ",[Domain
                                                 %    end,
                                       [Source_Id,Source] = case ets:select(z_convert:to_atom(Domain),Match_Source) of
                                                                [] ->
-                                                                   [add_source(Domain,cnd_utils:get_value([<<"NUMBER">>],X),Name_X), cnd_utils:get_value([<<"NUMBER">>],X)];
+                                                                   [add_source(Domain,kz_json:get_value([<<"NUMBER">>],X),Name_X), kz_json:get_value([<<"NUMBER">>],X)];
                                                                [[Source_Id1,Source1]|_] -> [binary:replace(Source_Id1,<<"source_">>,<<>>),Source1]
                                                            end,
-                                      Match1 = [{#drivers{id = cnd_utils:get_value([<<"NUMBER">>],X)
+                                      Match1 = [{#drivers{id = kz_json:get_value([<<"NUMBER">>],X)
                                                          ,name = '$1'
                                                          ,_='_'
                                                          }
@@ -1123,8 +1123,8 @@ zconductor. ",[Domain
                                                 }],
                                       case ets:select(z_convert:to_atom(Domain),Match1) of
                                           [] ->
-                                              Jobj = #drivers{id = cnd_utils:get_value([<<"NUMBER">>],X)
-                                                             ,line = cnd_utils:get_value([<<"NUMBER">>],X)
+                                              Jobj = #drivers{id = kz_json:get_value([<<"NUMBER">>],X)
+                                                             ,line = kz_json:get_value([<<"NUMBER">>],X)
                                                              ,type = <<"line">>
                                                              ,name = Name_X
                                                              ,source = Source
@@ -1133,12 +1133,12 @@ zconductor. ",[Domain
                                               ets:insert_new(z_convert:to_atom(Domain), Jobj),
                                               Acc;
                                           _ -> 
-                                              Props = [{#drivers.name, cnd_utils:get_value([<<"NAME">>],X)},
+                                              Props = [{#drivers.name, kz_json:get_value([<<"NAME">>],X)},
                                                        {#drivers.source_id, Source_Id},
                                                        {#drivers.source, Source}],
                                               ets:update_element(z_convert:to_atom(Domain),
-                                                                 cnd_utils:get_value([<<"NUMBER">>],X), Props),
-                                              lists:delete(cnd_utils:get_value([<<"NUMBER">>],X),Acc)
+                                                                 kz_json:get_value([<<"NUMBER">>],X), Props),
+                                              lists:delete(kz_json:get_value([<<"NUMBER">>],X),Acc)
                                       end
                               end, Ids, Answer),
             lists:map(fun(X) -> ets:delete(z_convert:to_atom(Domain), X) end, Get),
@@ -1160,7 +1160,7 @@ get_line(Domain,[Line,Name]) ->
              ,[]
              ,[['$1','$2','$3','$4']]
              }],
-    case cnd_utils:get_value(<<"debug">>,Param) of
+    case kz_json:get_value(<<"debug">>,Param) of
         1 -> lager:info("
 zconductor_~p: get_line:
 zconductor:\tLine: ~p,
@@ -1174,7 +1174,7 @@ zconductor. ",[Domain,Line,Name,ets:select(z_convert:to_atom(Domain),Match)]);
         [] when Name =/= <<>> andalso Name =/= <<"<unknown>">> andalso byte_size(Line) > 5 ->
             add_line(Domain,Line,Name),
             case ets:select(z_convert:to_atom(Domain),Match) of
-                [] -> case cnd_utils:get_value(<<"debug">>,Param) of
+                [] -> case kz_json:get_value(<<"debug">>,Param) of
                           1 -> lager:info("
 zconductor_~p: Looks like a [] in get_line/3 ets select:
 zconductor:\tLine: ~p,
@@ -1186,7 +1186,7 @@ zconductor. ", [Domain,Line,Name]);
                 [[Name1,Id,Source_Id,Source]|_] ->
                                                 %    lager:info("get_line Name1 (1): ~p",[Name1]),
                     [z_convert:to_binary(Name1),Id,Source_Id,Source];
-                _E -> case cnd_utils:get_value(<<"debug">>,Param) of
+                _E -> case kz_json:get_value(<<"debug">>,Param) of
                           1 -> lager:info("
 zconductor_~p: Looks like a Error in get_line/3 ets select:
 zconductor:\tLine: ~p,
@@ -1200,7 +1200,7 @@ zconductor. ", [Domain,Line,Name,_E]);
         [[Name1,_Id,Source_Id,Source]|_] ->
             [New_Id,NewName] = update_line(Domain,[Line,Name,Name1,Source_Id]),
                                                 %    lager:info("get_line Name1 (2) p: ~p",[Name1]),
-            case cnd_utils:get_value(<<"debug">>,Param) of
+            case kz_json:get_value(<<"debug">>,Param) of
                 1 -> lager:info("
 zconductor_~p: get_line update_line:
 zconductor:\tNew_Id: ~p,
@@ -1209,14 +1209,14 @@ zconductor. ",[Domain,New_Id,NewName]);
                 _ -> ok
             end,
             [z_convert:to_binary(NewName),New_Id,Source_Id,Source];
-        [] -> case cnd_utils:get_value(<<"debug">>,Param) of
+        [] -> case kz_json:get_value(<<"debug">>,Param) of
                   1 -> lager:info("
 zconductor_~p: get_line No Name to Line Add
 zconductor. ", [Domain]);
                   _ -> ok
               end,
               [<<>>,<<>>,<<>>,<<>>];
-        _E -> case cnd_utils:get_value(<<"debug">>,Param) of
+        _E -> case kz_json:get_value(<<"debug">>,Param) of
                   1 -> lager:info("
 zconductor_~p: get_line Looks like a Error in get_line/3 ets select: ~p
 zconductor. ", [Domain,_E]);
@@ -1228,7 +1228,7 @@ zconductor. ", [Domain,_E]);
 add_line(Domain,Line,Name) ->
     Access_Token = get_access_token(Domain),
     Param = cnd_utils:get_client_parameters(Domain),
-    case cnd_utils:get_value(<<"debug">>,Param) of
+    case kz_json:get_value(<<"debug">>,Param) of
         1 -> lager:info("
 zconductor_~p: add_line:
 zconductor:\tLine: ~p,
@@ -1239,8 +1239,8 @@ zconductor. ",[Domain,Line,Name]);
     DataBag = {[{<<"NAME">>,Name},
                 {<<"NUMBER">>,Line}]},
     DomainL =
-        case ?BITRIX_LOCAL == true andalso cnd_utils:get_value(<<"proxy">>,Param) =/= undefined of
-            true -> cnd_utils:get_value(<<"proxy">>,Param);
+        case ?BITRIX_LOCAL == true andalso kz_json:get_value(<<"proxy">>,Param) =/= undefined of
+            true -> kz_json:get_value(<<"proxy">>,Param);
             false -> <<"https://", Domain/binary>>
         end,
     Link = z_convert:to_list(DomainL)
@@ -1250,7 +1250,7 @@ zconductor. ",[Domain,Line,Name]);
                                                 %     ++ "&NAME=" ++ z_convert:to_list(Name),
     Answer2 = httpc:request(post, {Link, [], "application/json", jiffy:encode(DataBag)}, [{ssl,[{verify,0}]}], []),
     Answer1 = cnd_utils:check_answer(Answer2),
-    case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
+    case kz_json:get_value(<<"request_answer_debug">>,Param) of
         1 -> lager:info("
 zconductor_~p: Answer Line Add:
 zconductor:\tLink: ~p,
@@ -1259,8 +1259,8 @@ zconductor:\tAnswer1: ~p
 zconductor. ",[Domain,Link,DataBag,Answer1]);
         _ -> ok
     end,
-    Answer = cnd_utils:get_value([<<"result">>],jiffy:decode(Answer1)),
-    Err = cnd_utils:get_value([<<"error">>],jiffy:decode(Answer1)),%INTERNAL_SERVER_ERROR
+    Answer = kz_json:get_value([<<"result">>],jiffy:decode(Answer1)),
+    Err = kz_json:get_value([<<"error">>],jiffy:decode(Answer1)),%INTERNAL_SERVER_ERROR
     Id = add_source(Domain,Line,Name),
     Jobj = #drivers{id = Id
                    ,line = Line
@@ -1270,7 +1270,7 @@ zconductor. ",[Domain,Link,DataBag,Answer1]);
     ets:insert_new(z_convert:to_atom(Domain), Jobj),
     case Answer of
         undefined when Err =/= <<"INTERNAL_SERVER_ERROR">> ->
-            case cnd_utils:get_value(<<"debug">>,Param) of
+            case kz_json:get_value(<<"debug">>,Param) of
                 1 -> lager:info("
 zconductor_~p: Error Add Line:
 zconductor:\tLink: ~p,
@@ -1286,7 +1286,7 @@ zconductor. ",[Domain,Link,DataBag,Answer1,Err]);
 update_line(Domain,[Line,Name,OldName,Source_Id]) ->
     Param = cnd_utils:get_client_parameters(Domain),
     [Id_Old,_,_] = get_source_id_by_domain(Domain,[<<"CALL">>,<<"Звонок"/utf8>>]),
-    case cnd_utils:get_value(<<"debug">>,Param) of
+    case kz_json:get_value(<<"debug">>,Param) of
         1 -> lager:info("
 zconductor_~p: update_line:
 zconductor:\tLine: ~p,
@@ -1300,8 +1300,8 @@ zconductor. ",[Domain,Line,Name,Id_Old,OldName,Source_Id]);
     case Name =/= OldName andalso Name =/= <<>> andalso Name =/= Line andalso Name =/= null andalso Name =/= <<"null">> andalso Name =/= <<"<unknown>">> of
         true -> Access_Token = get_access_token(Domain),
                 DomainL =
-                    case ?BITRIX_LOCAL == true andalso cnd_utils:get_value(<<"proxy">>,Param) =/= undefined of
-                        true -> cnd_utils:get_value(<<"proxy">>,Param);
+                    case ?BITRIX_LOCAL == true andalso kz_json:get_value(<<"proxy">>,Param) =/= undefined of
+                        true -> kz_json:get_value(<<"proxy">>,Param);
                         false -> <<"https://", Domain/binary>>
                     end,
                 Link = z_convert:to_list(DomainL)
@@ -1311,7 +1311,7 @@ zconductor. ",[Domain,Line,Name,Id_Old,OldName,Source_Id]);
                     ++ "&NAME=" ++ z_convert:to_list(Name),
                 Answer2 = httpc:request(post, {Link, [], "application/json", []}, [{ssl,[{verify,0}]}], []),
                 Answer1 = cnd_utils:check_answer(Answer2),
-                case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
+                case kz_json:get_value(<<"request_answer_debug">>,Param) of
                     1 -> lager:info("
 zconductor_~p: Answer Line Update:
 zconductor:\tLink: ~p,
@@ -1333,7 +1333,7 @@ zconductor. ",[Domain,Link,Answer1]);
 add_client(Domain,[From,To,Direction,Line_Name,Source]) ->
     Access_Token = get_access_token(Domain),
     Param = cnd_utils:get_client_parameters(Domain),
-    case cnd_utils:get_value(<<"debug">>,Param) of
+    case kz_json:get_value(<<"debug">>,Param) of
         1 -> lager:info("
 zconductor_~p: add_client:
 zconductor:\tFrom: ~p,
@@ -1349,7 +1349,7 @@ zconductor. ",[Domain,From,To,Direction,Line_Name,Source]);
                   <<"Inbound">> -> 
                       [_,_,_,Assign1] = get_searchCrmClientId(Domain,From),
                       Assign = case Assign1 of
-                                   <<>> -> {User,_} = cnd_utils:get_user_by_phone(Domain,cnd_utils:get_value(<<"def_number">>,Param)),
+                                   <<>> -> {User,_} = cnd_utils:get_user_by_phone(Domain,kz_json:get_value(<<"def_number">>,Param)),
                                            case User of
                                                <<"-1">> -> <<"1">>;
                                                _ -> User
@@ -1371,7 +1371,7 @@ zconductor. ",[Domain,From,To,Direction,Line_Name,Source]);
                                                 % User_Id = get_searchCrmEntities(Domain,To),
                       {Assign1,_} = cnd_utils:get_user_by_phone(Domain,From),
                       Assign = case Assign1 of
-                                   <<"-1">> -> {User,_} = cnd_utils:get_user_by_phone(Domain,cnd_utils:get_value(<<"def_number">>,Param)),
+                                   <<"-1">> -> {User,_} = cnd_utils:get_user_by_phone(Domain,kz_json:get_value(<<"def_number">>,Param)),
                                                case User of
                                                    <<"-1">> -> <<"1">>;
                                                    _ -> User
@@ -1392,15 +1392,15 @@ zconductor. ",[Domain,From,To,Direction,Line_Name,Source]);
                       {User_Id,_} = cnd_utils:get_user_by_phone(Domain,From),
                       case User_Id of
                           <<"-1">> -> DB;
-                          _ -> cnd_utils:set_value([<<"fields">>,<<"ASSIGNED_BY_ID">>],User_Id,DB)
+                          _ -> kz_json:set_value([<<"fields">>,<<"ASSIGNED_BY_ID">>],User_Id,DB)
                       end;
                   _ -> 'no_direction'
               end,
     case DataBag =/= 'no_user' andalso DataBag =/= 'no_direction' of
         true ->
             DomainL =
-                case ?BITRIX_LOCAL == true andalso cnd_utils:get_value(<<"proxy">>,Param) =/= undefined of
-                    true -> cnd_utils:get_value(<<"proxy">>,Param);
+                case ?BITRIX_LOCAL == true andalso kz_json:get_value(<<"proxy">>,Param) =/= undefined of
+                    true -> kz_json:get_value(<<"proxy">>,Param);
                     false -> <<"https://", Domain/binary>>
                 end,
             Link = z_convert:to_list(DomainL)
@@ -1410,7 +1410,7 @@ zconductor. ",[Domain,From,To,Direction,Line_Name,Source]);
             Answer2 = httpc:request(post, {Link, [], "application/json", jiffy:encode(DataBag)},
                                     [{ssl,[{verify,0}]}], []),
             Answer = cnd_utils:check_answer(Answer2),
-            case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
+            case kz_json:get_value(<<"request_answer_debug">>,Param) of
                 1 -> lager:info("
 zconductor_~p: Answer Contact Add:
 zconductor:\tLink: ~p,
@@ -1419,10 +1419,10 @@ zconductor:\tAnswer: ~p
 zconductor. ",[Domain,Link,DataBag,Answer]);
                 _ -> ok
             end,
-            Result = cnd_utils:get_value([<<"result">>],jiffy:decode(Answer)),
+            Result = kz_json:get_value([<<"result">>],jiffy:decode(Answer)),
             case Result of
-                undefined -> [error,cnd_utils:get_value([<<"error">>],jiffy:decode(Answer))];
-                _ -> [ok,cnd_utils:get_value([<<"result">>],jiffy:decode(Answer))]
+                undefined -> [error,kz_json:get_value([<<"error">>],jiffy:decode(Answer))];
+                _ -> [ok,kz_json:get_value([<<"result">>],jiffy:decode(Answer))]
             end;
         false -> [error,DataBag]
     end.
@@ -1439,14 +1439,14 @@ add_lead(Domain,[From,_To,Direction,Line_Name,_Line,Source,Client_Id,Client_Type
                 _ -> <<>>
             end,
     Assign = case Assign1 of
-                 <<>> -> {User,_} = cnd_utils:get_user_by_phone(Domain,cnd_utils:get_value(<<"def_number">>,Param)),
+                 <<>> -> {User,_} = cnd_utils:get_user_by_phone(Domain,kz_json:get_value(<<"def_number">>,Param)),
                          case User of
                              <<"-1">> -> <<"1">>;
                              _ -> User
                          end;
                  _ -> z_convert:to_integer(Assign1)
              end,
-    case cnd_utils:get_value(<<"debug">>,Param) of
+    case kz_json:get_value(<<"debug">>,Param) of
         1 -> lager:info("
 zconductor_~p: add_lead:
 zconductor:\tFrom: ~p,
@@ -1482,15 +1482,15 @@ zconductor. ",[Domain,From,_To,Direction,Line_Name,_Line,Source,Assign,Client_Id
                              {<<"params">>, {[{<<"REGISTER_SONET_EVENT">>, <<"N">>}]}}]},
                       case Client_Id of
                           <<>> -> DB;
-                          _ when Client_Type == <<"CONTACT">> -> cnd_utils:set_value([<<"fields">>,<<"CONTACT_ID">>],Client_Id,DB);
-                          _ when Client_Type == <<"COMPANY">> -> cnd_utils:set_value([<<"fields">>,<<"COMPANY_ID">>],Client_Id,DB);
+                          _ when Client_Type == <<"CONTACT">> -> kz_json:set_value([<<"fields">>,<<"CONTACT_ID">>],Client_Id,DB);
+                          _ when Client_Type == <<"COMPANY">> -> kz_json:set_value([<<"fields">>,<<"COMPANY_ID">>],Client_Id,DB);
                           _ -> DB
                       end;
                   _ -> 'no_direction'
               end,
     DomainL =
-        case ?BITRIX_LOCAL == true andalso cnd_utils:get_value(<<"proxy">>,Param) =/= undefined of
-            true -> cnd_utils:get_value(<<"proxy">>,Param);
+        case ?BITRIX_LOCAL == true andalso kz_json:get_value(<<"proxy">>,Param) =/= undefined of
+            true -> kz_json:get_value(<<"proxy">>,Param);
             false -> <<"https://", Domain/binary>>
         end,
     case DataBag =/= 'no_user' andalso DataBag =/= 'no_direction' of
@@ -1508,7 +1508,7 @@ zconductor. ",[Domain,From,_To,Direction,Line_Name,_Line,Source,Assign,Client_Id
             Answer2 = httpc:request(post, {Link, [], "application/json", jiffy:encode(DataBag)},
                                     [{ssl,[{verify,0}]}], []),
             Answer = cnd_utils:check_answer(Answer2),
-            case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
+            case kz_json:get_value(<<"request_answer_debug">>,Param) of
                 1 -> lager:info("
 zconductor_~p: Answer ~p Add:
 zconductor:\tLink: ~p,
@@ -1517,23 +1517,23 @@ zconductor:\tAnswer: ~p
 zconductor. ",[Domain,Mode,Link,DataBag,Answer]);
                 _ -> ok
             end,
-            Result = cnd_utils:get_value([<<"result">>],jiffy:decode(Answer)),
+            Result = kz_json:get_value([<<"result">>],jiffy:decode(Answer)),
             case Result of
-                undefined -> [error,cnd_utils:get_value([<<"error">>],jiffy:decode(Answer)),error];
+                undefined -> [error,kz_json:get_value([<<"error">>],jiffy:decode(Answer)),error];
                 _ -> 
-                    DataBag_Get = {[{<<"ID">>,cnd_utils:get_value([<<"result">>],jiffy:decode(Answer))},
-                                    {<<"id">>,cnd_utils:get_value([<<"result">>],jiffy:decode(Answer))}]},
+                    DataBag_Get = {[{<<"ID">>,kz_json:get_value([<<"result">>],jiffy:decode(Answer))},
+                                    {<<"id">>,kz_json:get_value([<<"result">>],jiffy:decode(Answer))}]},
                     Link1 = z_convert:to_list(DomainL)
                 %    Link1 = "https://" ++ z_convert:to_list(Domain)
                                 ++ "/rest/crm." ++ Mode ++ ".get.json?"
                                 ++ "access_token=" ++ z_convert:to_list(Access_Token)
-                                ++ "&ID=" ++ z_convert:to_list(cnd_utils:get_value([<<"result">>],jiffy:decode(Answer)))
-                                ++ "&id=" ++ z_convert:to_list(cnd_utils:get_value([<<"result">>],jiffy:decode(Answer))),
+                                ++ "&ID=" ++ z_convert:to_list(kz_json:get_value([<<"result">>],jiffy:decode(Answer)))
+                                ++ "&id=" ++ z_convert:to_list(kz_json:get_value([<<"result">>],jiffy:decode(Answer))),
                 %    Answer12 = httpc:request(post, {Link1, [], "application/json", jiffy:encode(DataBag_Get)},
                 %                                            [{ssl,[{verify,0}]}], []),
                     Answer12 = httpc:request(get, {Link1, []}, [{ssl,[{verify,0}]}], []),
                     Answer1 = cnd_utils:check_answer(Answer12),
-                    case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
+                    case kz_json:get_value(<<"request_answer_debug">>,Param) of
                         1 -> lager:info("
 zconductor_~p: Answer ~p Get:
 zconductor:\tLink1: ~p,
@@ -1542,11 +1542,11 @@ zconductor:\tAnswer1: ~p
 zconductor. ",[Domain,Mode,Link1,DataBag_Get,Answer1]);
                         _ -> ok
                     end,
-                %    Lead_Id = cnd_utils:get_value([<<"result">>,<<"ID">>],jiffy:decode(Answer1)),
-                    Lead_Id = cnd_utils:get_value([<<"result">>],jiffy:decode(Answer)),
-                    Contact_Id = cnd_utils:get_value([<<"result">>,<<"CONTACT_ID">>],jiffy:decode(Answer1)),
-                    Assign_New = cnd_utils:get_value([<<"result">>,<<"ASSIGNED_BY_ID">>],jiffy:decode(Answer1)),
-                    case cnd_utils:get_value(<<"debug">>,Param) of
+                %    Lead_Id = kz_json:get_value([<<"result">>,<<"ID">>],jiffy:decode(Answer1)),
+                    Lead_Id = kz_json:get_value([<<"result">>],jiffy:decode(Answer)),
+                    Contact_Id = kz_json:get_value([<<"result">>,<<"CONTACT_ID">>],jiffy:decode(Answer1)),
+                    Assign_New = kz_json:get_value([<<"result">>,<<"ASSIGNED_BY_ID">>],jiffy:decode(Answer1)),
+                    case kz_json:get_value(<<"debug">>,Param) of
                         1 -> lager:info("
 zconductor_~p: add_lead Assign:
 zconductor:\tAssign: ~p,
@@ -1566,7 +1566,7 @@ zconductor. ",[Domain,Assign,Assign_New]);
                                 Answer3 = httpc:request(post, {Link2, [], "application/json", jiffy:encode(DataBag_Update)},
                                                         [{ssl,[{verify,0}]}], []),
                                 Answer13 = cnd_utils:check_answer(Answer3),
-                                case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
+                                case kz_json:get_value(<<"request_answer_debug">>,Param) of
                                     1 -> lager:info("
 zconductor_~p: Answer ~p Update:
 zconductor:\tLink2: ~p,
@@ -1586,7 +1586,7 @@ zconductor. ",[Domain,Mode,Link2,DataBag_Update,Answer13]);
 ringing(Domain,[Internal,External,CrmCreate,Type,Line,Line_Num,CrmClient,CrmClient_Type,CrmClientId,_CrmCreateId,Show,User,_Text]) ->
     Access_Token = get_access_token(Domain),
     Param = cnd_utils:get_client_parameters(Domain),
-    case cnd_utils:get_value(<<"debug">>,Param) of
+    case kz_json:get_value(<<"debug">>,Param) of
         1 -> lager:info("
 zconductor_~p: ringing:
 zconductor:\tInternal: ~p,
@@ -1607,7 +1607,7 @@ zconductor. ", [Domain,Internal,External,CrmCreate,Type,Line,Line_Num,CrmClient,
         _ -> ok
     end,
     case User of
-        <<"-1">> -> case cnd_utils:get_value(<<"debug">>,Param) of
+        <<"-1">> -> case kz_json:get_value(<<"debug">>,Param) of
                         1 -> lager:info("
 zconductor_~p: ringing No user Exten: Internal: ~p
 zconductor. ",[Domain,Internal]);
@@ -1625,8 +1625,8 @@ zconductor. ",[Domain,Internal]);
                     {<<"TYPE">>, z_convert:to_integer(Type)} % Исходящий
                 ]},
             DomainL =
-                case ?BITRIX_LOCAL == true andalso cnd_utils:get_value(<<"proxy">>,Param) =/= undefined of
-                    true -> cnd_utils:get_value(<<"proxy">>,Param);
+                case ?BITRIX_LOCAL == true andalso kz_json:get_value(<<"proxy">>,Param) =/= undefined of
+                    true -> kz_json:get_value(<<"proxy">>,Param);
                     false -> <<"https://", Domain/binary>>
                 end,
             Link = z_convert:to_list(DomainL)
@@ -1643,20 +1643,20 @@ zconductor. ",[Domain,Internal]);
              DataBag2 = case CrmClient of
                          <<>> -> case CrmClientId of
                                     <<>> -> DataBag1;
-                                    _ -> DB2 = cnd_utils:set_value(<<"CRM_ENTITY_TYPE">>, <<"CONTACT">>, DataBag1),
-                                         cnd_utils:set_value(<<"CRM_ENTITY_ID">>, CrmClientId, DB2)
+                                    _ -> DB2 = kz_json:set_value(<<"CRM_ENTITY_TYPE">>, <<"CONTACT">>, DataBag1),
+                                         kz_json:set_value(<<"CRM_ENTITY_ID">>, CrmClientId, DB2)
                                 end;
-                         _ -> DB2 = cnd_utils:set_value(<<"CRM_ENTITY_TYPE">>, CrmClient_Type, DataBag1),
-                                         cnd_utils:set_value(<<"CRM_ENTITY_ID">>, CrmClient, DB2)
+                         _ -> DB2 = kz_json:set_value(<<"CRM_ENTITY_TYPE">>, CrmClient_Type, DataBag1),
+                                         kz_json:set_value(<<"CRM_ENTITY_ID">>, CrmClient, DB2)
 
                      end,
              DataBag = case Line of
                         <<"no line">> -> DataBag2;
-                        _ -> cnd_utils:set_value(<<"LINE_NUMBER">>, Line_Num, DataBag2)
+                        _ -> kz_json:set_value(<<"LINE_NUMBER">>, Line_Num, DataBag2)
                     end,
              Answer2 = httpc:request(post, {Link, [], "application/json", jiffy:encode(DataBag)}, [{ssl,[{verify,0}]}], []),
              Answer = cnd_utils:check_answer(Answer2),
-             case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
+             case kz_json:get_value(<<"request_answer_debug">>,Param) of
                  1 -> lager:info("
 zconductor_~p: Answer Ringing Call Register:
 zconductor:\tLink: ~p,
@@ -1665,10 +1665,10 @@ zconductor:\tAnswer: ~p
 zconductor. ",[Domain,Link,DataBag,Answer]);
                  _ -> ok
              end,
-             Result = cnd_utils:get_value([<<"result">>],jiffy:decode(Answer)),
+             Result = kz_json:get_value([<<"result">>],jiffy:decode(Answer)),
              case Result of
-                 undefined -> [error,cnd_utils:get_value([<<"error">>],jiffy:decode(Answer))];
-                 _ -> [ok,cnd_utils:get_value([<<"result">>],jiffy:decode(Answer))]
+                 undefined -> [error,kz_json:get_value([<<"error">>],jiffy:decode(Answer))];
+                 _ -> [ok,kz_json:get_value([<<"result">>],jiffy:decode(Answer))]
              end
     end.
 
@@ -1676,7 +1676,7 @@ zconductor. ",[Domain,Link,DataBag,Answer]);
 destroy(Domain,[User,CrmCallId]) -> % Окончание звонка на одном канале
     Access_Token = get_access_token(Domain),
     Param = cnd_utils:get_client_parameters(Domain),
-    case cnd_utils:get_value(<<"debug">>,Param) of
+    case kz_json:get_value(<<"debug">>,Param) of
         1 -> lager:info("
 zconductor_~p: destroy:
 zconductor:\tUser: ~p,
@@ -1687,8 +1687,8 @@ zconductor. ",[Domain,User,CrmCallId]);
     case CrmCallId =/= <<>> andalso User =/= <<"">> of
         true ->
                 DomainL =
-                    case ?BITRIX_LOCAL == true andalso cnd_utils:get_value(<<"proxy">>,Param) =/= undefined of
-                        true -> cnd_utils:get_value(<<"proxy">>,Param);
+                    case ?BITRIX_LOCAL == true andalso kz_json:get_value(<<"proxy">>,Param) =/= undefined of
+                        true -> kz_json:get_value(<<"proxy">>,Param);
                         false -> <<"https://", Domain/binary>>
                     end,
                 Link = z_convert:to_list(DomainL)
@@ -1699,7 +1699,7 @@ zconductor. ",[Domain,User,CrmCallId]);
                     "CALL_ID=" ++ z_convert:to_list(CrmCallId),
                 Answer2 = httpc:request(post, {Link, [], "application/json", []}, [{ssl,[{verify,0}]}], []),
                 Answer = cnd_utils:check_answer(Answer2),
-                case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
+                case kz_json:get_value(<<"request_answer_debug">>,Param) of
                     1 -> lager:info("
 zconductor_~p: Answer Destroy Hide Message:
 zconductor:\tLink: ~p,
@@ -1707,12 +1707,12 @@ zconductor:\tAnswer: ~p
 zconductor. ",[Domain,Link,Answer]);
                     _ -> ok
                 end,
-                Result = cnd_utils:get_value([<<"result">>],jiffy:decode(Answer)),
+                Result = kz_json:get_value([<<"result">>],jiffy:decode(Answer)),
                 case Result of
-                    undefined -> [error,cnd_utils:get_value([<<"error">>],jiffy:decode(Answer))]; 
-                    _-> [ok,cnd_utils:get_value([<<"result">>],jiffy:decode(Answer))]
+                    undefined -> [error,kz_json:get_value([<<"error">>],jiffy:decode(Answer))]; 
+                    _-> [ok,kz_json:get_value([<<"result">>],jiffy:decode(Answer))]
                 end;
-        _ -> case cnd_utils:get_value(<<"debug">>,Param) of
+        _ -> case kz_json:get_value(<<"debug">>,Param) of
                  1 -> lager:info("
 zconductor_~p: destroy Error: No CrmCallId or CRM_User_Id
 zconductor. ",[Domain]);
@@ -1724,7 +1724,7 @@ zconductor. ",[Domain]);
 call_destroy(Domain,[User_Id,CrmCallId,_CrmClient_Name,Duration,Cause,Cause_Txt,_Url,_Direction,_Start,_From,_To,_With_Full,_Manager,AddToChat]) -> % Окончание звонка
     Access_Token = get_access_token(Domain),
     Param = cnd_utils:get_client_parameters(Domain),
-    case cnd_utils:get_value(<<"debug">>,Param) of
+    case kz_json:get_value(<<"debug">>,Param) of
         1 -> lager:info("
 zconductor_~p: call_destroy:
 zconductor:\tUser_Id: ~p,
@@ -1748,8 +1748,8 @@ zconductor. ",[Domain,User_Id,CrmCallId,_CrmClient_Name,Duration,Cause,Cause_Txt
     case CrmCallId =/= <<>> andalso User_Id =/= <<-1>> of
         true ->
             DomainL =
-                case ?BITRIX_LOCAL == true andalso cnd_utils:get_value(<<"proxy">>,Param) =/= undefined of
-                    true -> cnd_utils:get_value(<<"proxy">>,Param);
+                case ?BITRIX_LOCAL == true andalso kz_json:get_value(<<"proxy">>,Param) =/= undefined of
+                    true -> kz_json:get_value(<<"proxy">>,Param);
                     false -> <<"https://", Domain/binary>>
                 end,
             Link = z_convert:to_list(DomainL)
@@ -1764,7 +1764,7 @@ zconductor. ",[Domain,User_Id,CrmCallId,_CrmClient_Name,Duration,Cause,Cause_Txt
                 "ADD_TO_CHAT=" ++ z_convert:to_list(AddToChat),
             Answer2 = httpc:request(post, {Link, [], "application/json", []}, [{ssl,[{verify,0}]}], []),
             Answer = cnd_utils:check_answer(Answer2),
-            case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
+            case kz_json:get_value(<<"request_answer_debug">>,Param) of
                 1 -> lager:info("
 zconductor_~p: Answer Call_Destroy Call Finish:
 zconductor:\tLink: ~p,
@@ -1772,11 +1772,11 @@ zconductor:\tAnswer: ~p
 zconductor. ",[Domain,Link,Answer]);
                 _ -> ok
             end,
-            Result = cnd_utils:get_value([<<"result">>],jiffy:decode(Answer)),
+            Result = kz_json:get_value([<<"result">>],jiffy:decode(Answer)),
             case Result of
-                undefined -> [error,cnd_utils:get_value([<<"error">>],jiffy:decode(Answer))]; 
+                undefined -> [error,kz_json:get_value([<<"error">>],jiffy:decode(Answer))]; 
                 _ ->
-                    [ok,cnd_utils:get_value([<<"result">>],jiffy:decode(Answer))]
+                    [ok,kz_json:get_value([<<"result">>],jiffy:decode(Answer))]
             end;
         _ -> [error,<<"No CrmCallId or User_Id">>]
     end.
@@ -1785,7 +1785,7 @@ zconductor. ",[Domain,Link,Answer]);
 get_object_by_client_id(Domain,[Client_Id,Type,Type_Id]) -> %Type_Id == Id, == Phone
     Access_Token = get_access_token(Domain),
     Param = cnd_utils:get_client_parameters(Domain),
-    case cnd_utils:get_value(<<"debug">>,Param) of
+    case kz_json:get_value(<<"debug">>,Param) of
         1 -> lager:info("
 zconductor_~p: get_object_by_client_id:
 zconductor:\tClient_Id: ~p,
@@ -1832,8 +1832,8 @@ zconductor. ",[Domain,Client_Id,Type,Type_Id]);
                         ]}
               end,
     DomainL =
-        case ?BITRIX_LOCAL == true andalso cnd_utils:get_value(<<"proxy">>,Param) =/= undefined of
-            true -> cnd_utils:get_value(<<"proxy">>,Param);
+        case ?BITRIX_LOCAL == true andalso kz_json:get_value(<<"proxy">>,Param) =/= undefined of
+            true -> kz_json:get_value(<<"proxy">>,Param);
             false -> <<"https://", Domain/binary>>
         end,
     Link = z_convert:to_list(DomainL)
@@ -1844,7 +1844,7 @@ zconductor. ",[Domain,Client_Id,Type,Type_Id]);
     Answer2 = httpc:request(post, {Link, [], "application/json", jiffy:encode(DataBag)},
                             [{ssl,[{verify,0}]}], []),
     Answer = cnd_utils:check_answer(Answer2),
-    case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
+    case kz_json:get_value(<<"request_answer_debug">>,Param) of
         1 -> lager:info("
 zconductor_~p: Answer ~p Get With Filter:
 zconductor:\tLink: ~p,
@@ -1853,13 +1853,13 @@ zconductor:\tAnswer: ~p
 zconductor. ",[Domain,Type,Link,DataBag,Answer]);
         _ -> ok
     end,
-    case cnd_utils:get_value(<<"result">>,jiffy:decode(Answer)) of
+    case kz_json:get_value(<<"result">>,jiffy:decode(Answer)) of
         [] -> <<>>;
         undefined -> <<>>;
         [Res|_] -> case Type_Id of
-                       <<>> -> cnd_utils:get_value(<<"ID">>,Res);
-                                                %       _ -> cnd_utils:get_value(<<"STATUS_ID">>,Res)
-                       _ -> cnd_utils:get_value(<<"ID">>,Res)
+                       <<>> -> kz_json:get_value(<<"ID">>,Res);
+                                                %       _ -> kz_json:get_value(<<"STATUS_ID">>,Res)
+                       _ -> kz_json:get_value(<<"ID">>,Res)
                    end
     end.
 
@@ -1867,7 +1867,7 @@ zconductor. ",[Domain,Type,Link,DataBag,Answer]);
 update_client_lead(Domain,[Crmclientid,Crmclienttype,Crmcreate,Crmcreatetype,UserId,Line,Line_Name]) ->
     Access_Token = get_access_token(Domain),
     Param = cnd_utils:get_client_parameters(Domain),
-    case cnd_utils:get_value(<<"debug">>,Param) of
+    case kz_json:get_value(<<"debug">>,Param) of
         1 -> lager:info("
 zconductor_~p: update_client_lead:
 zconductor:\tCrmclientid: ~p,
@@ -1891,8 +1891,8 @@ zconductor. ",[Domain,Crmclientid,Crmclienttype,Crmcreate,Crmcreatetype,UserId,L
                        },
                        {<<"params">>, {[{<<"REGISTER_SONET_EVENT">>, <<"N">>}]}}]},
     DomainL =
-        case ?BITRIX_LOCAL == true andalso cnd_utils:get_value(<<"proxy">>,Param) =/= undefined of
-            true -> cnd_utils:get_value(<<"proxy">>,Param);
+        case ?BITRIX_LOCAL == true andalso kz_json:get_value(<<"proxy">>,Param) =/= undefined of
+            true -> kz_json:get_value(<<"proxy">>,Param);
             false -> <<"https://", Domain/binary>>
         end,
     Link = z_convert:to_list(DomainL)
@@ -1902,7 +1902,7 @@ zconductor. ",[Domain,Crmclientid,Crmclienttype,Crmcreate,Crmcreatetype,UserId,L
     Answer02 = httpc:request(post, {Link, [], "application/json", jiffy:encode(DataBag_Create)},
                              [{ssl,[{verify,0}]}], []),
     Answer0 = cnd_utils:check_answer(Answer02),
-    case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
+    case kz_json:get_value(<<"request_answer_debug">>,Param) of
         1 -> lager:info("
 zconductor_~p: Answer ~p Update:
 zconductor:\tLink: ~p,
@@ -1929,7 +1929,7 @@ zconductor. ",[Domain,Crmcreatetype,Link,DataBag_Create,Answer0]);
             Answer12 = httpc:request(post, {Link1, [], "application/json", jiffy:encode(DataBag_Client)},
                                     [{ssl,[{verify,0}]}], []),
             Answer1 = cnd_utils:check_answer(Answer12),
-            case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
+            case kz_json:get_value(<<"request_answer_debug">>,Param) of
                 1 -> lager:info("
 zconductor_~p: Answer ~p Update:
 zconductor:\tLink1: ~p,
@@ -1950,9 +1950,9 @@ zconductor. ",[Domain,Crmclienttype,Link1,DataBag_Client,Answer1]);
         "access_token=" ++ z_convert:to_list(Access_Token),
     Answer22 = httpc:request(post, {Link2, [], "application/json", jiffy:encode(DataBag)},
                              [{ssl,[{verify,0}]}], []),
-                                                %          Result = cnd_utils:get_value([<<"result">>],jiffy:decode(Answer)),
+                                                %          Result = kz_json:get_value([<<"result">>],jiffy:decode(Answer)),
     Answer2 = cnd_utils:check_answer(Answer22),
-    case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
+    case kz_json:get_value(<<"request_answer_debug">>,Param) of
         1 -> lager:info("
 zconductor_~p: Answer Deals Get:
 zconductor:\tLink2: ~p,
@@ -1961,10 +1961,10 @@ zconductor:\tAnswer2: ~p
 zconductor. ",[Domain,Link2,DataBag,Answer2]);
         _ -> ok
     end,
-    Deal_Id1 = cnd_utils:get_value([<<"result">>,<<"ID">>],jiffy:decode(Answer2)),
+    Deal_Id1 = kz_json:get_value([<<"result">>,<<"ID">>],jiffy:decode(Answer2)),
     case Deal_Id1 of
         [Deal_Id2] -> 
-            Deal_Id = cnd_utils:get_value([<<"ID">>],Deal_Id2),
+            Deal_Id = kz_json:get_value([<<"ID">>],Deal_Id2),
             DataBag_Deal = {[{<<"ID">>,Deal_Id},
                              {<<"fields">>,
                               {[{<<"ASSIGNED_BY_ID">>,UserId},
@@ -1980,7 +1980,7 @@ zconductor. ",[Domain,Link2,DataBag,Answer2]);
             Answer32 = httpc:request(post, {Link3, [], "application/json", jiffy:encode(DataBag_Deal)},
                                       [{ssl,[{verify,0}]}], []),
             Answer3 = cnd_utils:check_answer(Answer32),
-            case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
+            case kz_json:get_value(<<"request_answer_debug">>,Param) of
                 1 -> lager:info("
 zconductor_~p: Answer Deal Update:
 zconductor:\tLink3: ~p,
@@ -1996,7 +1996,7 @@ zconductor. ",[Domain,Link3,DataBag_Deal,Answer3]);
 reminder_add(Domain,[CrmUser_Id,Own_Type,Own_Id,Who_Call,CrmClient,Client_Type,Subject,Text,Date_Start,Date_End,Direct]) -> 
     Access_Token = get_access_token(Domain),
     Param = cnd_utils:get_client_parameters(Domain),
-    case cnd_utils:get_value(<<"debug">>,Param) of
+    case kz_json:get_value(<<"debug">>,Param) of
         1 -> lager:info("
 zconductor_~p: reminder_add:
 zconductor:\tCrmUser_Id: ~p,
@@ -2038,8 +2038,8 @@ zconductor. ", [Domain,CrmUser_Id,Own_Type,Own_Id,Who_Call,CrmClient,Client_Type
                 }
                ]},
     DomainL =
-        case ?BITRIX_LOCAL == true andalso cnd_utils:get_value(<<"proxy">>,Param) =/= undefined of
-            true -> cnd_utils:get_value(<<"proxy">>,Param);
+        case ?BITRIX_LOCAL == true andalso kz_json:get_value(<<"proxy">>,Param) =/= undefined of
+            true -> kz_json:get_value(<<"proxy">>,Param);
             false -> <<"https://", Domain/binary>>
         end,
     Link = z_convert:to_list(DomainL)
@@ -2049,7 +2049,7 @@ zconductor. ", [Domain,CrmUser_Id,Own_Type,Own_Id,Who_Call,CrmClient,Client_Type
     Answer2 = httpc:request(post, {Link, [], "application/json", jiffy:encode(DataBag)},
                             [{ssl,[{verify,0}]}], []),
     Answer = cnd_utils:check_answer(Answer2),
-    case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
+    case kz_json:get_value(<<"request_answer_debug">>,Param) of
         1 -> lager:info("
 zconductor_~p: Answer Activity Add:
 zconductor:\tLink: ~p,
@@ -2058,7 +2058,7 @@ zconductor:\tAnswer: ~p
 zconductor. ",[Domain,Link,DataBag,Answer]);
         _ -> ok
     end,
-    Result = cnd_utils:get_value([<<"result">>],jiffy:decode(Answer)),
+    Result = kz_json:get_value([<<"result">>],jiffy:decode(Answer)),
     case Result of
         undefined -> [error,jiffy:decode(Answer)];
         _ -> [ok,jiffy:decode(Answer)]
@@ -2070,7 +2070,7 @@ record_add(_, [_, <<>>, _]) ->
 record_add(Domain,[CrmCallId,Record,Url]) when is_binary(Record) ->
     Access_Token = get_access_token(Domain),
     Param = cnd_utils:get_client_parameters(Domain),
-    case cnd_utils:get_value(<<"debug">>,Param) of
+    case kz_json:get_value(<<"debug">>,Param) of
         1 -> lager:info("
 zconductor_~p: record_add:
 zconductor:\tCrmCallId: ~p,
@@ -2093,8 +2093,8 @@ zconductor. ",[Domain,CrmCallId,Record,Url]);
 %        "RECORD_URL=" ++ z_convert:to_list(Url) ++ "&" ++
 %        "FILENAME=" ++ z_convert:to_list(Filename),
     DomainL =
-        case ?BITRIX_LOCAL == true andalso cnd_utils:get_value(<<"proxy">>,Param) =/= undefined of
-            true -> cnd_utils:get_value(<<"proxy">>,Param);
+        case ?BITRIX_LOCAL == true andalso kz_json:get_value(<<"proxy">>,Param) =/= undefined of
+            true -> kz_json:get_value(<<"proxy">>,Param);
             false -> <<"https://", Domain/binary>>
         end,
     Link_Rec_Log = z_convert:to_list(DomainL)
@@ -2107,7 +2107,7 @@ zconductor. ",[Domain,CrmCallId,Record,Url]);
   %  Answer2 = httpc:request(post, {Link_Rec_Log, [], "application/json", jiffy:encode(DataBag)}, [{ssl,[{verify,0}]}], []),
     Answer2 = httpc:request(post, {Link_Rec_Log, [], "application/json", []}, [{ssl,[{verify,0}]}], []),
     Answer = cnd_utils:check_answer(Answer2),
-    case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
+    case kz_json:get_value(<<"request_answer_debug">>,Param) of
         1 -> lager:info("
 zconductor_~p: Answer Record Add:
 zconductor:\tLink_Rec_Log: ~p,
@@ -2117,10 +2117,10 @@ zconductor:\tAnswer: ~p
 zconductor. ",[Domain,Link_Rec_Log,Filename,DataBag,Answer]);
         _ -> ok
     end,
-    Result = cnd_utils:get_value([<<"result">>],jiffy:decode(Answer)),
+    Result = kz_json:get_value([<<"result">>],jiffy:decode(Answer)),
     case Result of
-        undefined -> [error,cnd_utils:get_value([<<"error">>],jiffy:decode(Answer))];
-        _ -> [ok,cnd_utils:get_value([<<"result">>],jiffy:decode(Answer))]
+        undefined -> [error,kz_json:get_value([<<"error">>],jiffy:decode(Answer))];
+        _ -> [ok,kz_json:get_value([<<"result">>],jiffy:decode(Answer))]
     end;
 record_add(_,[ _, _, _]) ->
     [error, <<"Record var is not a binary">>].
@@ -2130,15 +2130,15 @@ get_searchCrmEntities_phone(Domain,Phone1) ->
     Access_Token = get_access_token(Domain),
     Phone = binary:replace(binary:replace(Phone1,<<"%2B">>,<<>>),<<"+">>,<<>>),
     Param = cnd_utils:get_client_parameters(Domain),
-    case cnd_utils:get_value(<<"debug">>,Param) of
+    case kz_json:get_value(<<"debug">>,Param) of
         1 -> lager:info("
 zconductor_~p: get_searchCrmEntities_phone: Phone: ~p
 zconductor. ",[Domain,Phone]);
         _ -> ok
     end,
     DomainL =
-        case ?BITRIX_LOCAL == true andalso cnd_utils:get_value(<<"proxy">>,Param) =/= undefined of
-            true -> cnd_utils:get_value(<<"proxy">>,Param);
+        case ?BITRIX_LOCAL == true andalso kz_json:get_value(<<"proxy">>,Param) =/= undefined of
+            true -> kz_json:get_value(<<"proxy">>,Param);
             false -> <<"https://", Domain/binary>>
         end,
     Link = z_convert:to_list(DomainL)
@@ -2148,7 +2148,7 @@ zconductor. ",[Domain,Phone]);
         "PHONE_NUMBER=" ++ z_convert:to_list(Phone),
     Answer2 = httpc:request(post, {Link, [], "application/json", []}, [{ssl,[{verify,0}]}], []),
     Answer1 = cnd_utils:check_answer(Answer2),
-    case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
+    case kz_json:get_value(<<"request_answer_debug">>,Param) of
         1 -> lager:info("
 zconductor_~p: Answer Externalcall Search:
 zconductor:\tLink: ~p,
@@ -2156,9 +2156,9 @@ zconductor:\tAnswer1: ~p
 zconductor. ",[Domain,Link,Answer1]);
         _ -> ok
     end,
-    case cnd_utils:get_value([<<"result">>],jiffy:decode(Answer1)) of
+    case kz_json:get_value([<<"result">>],jiffy:decode(Answer1)) of
         [Answer|_] -> 
-            User = cnd_utils:get_value([<<"ASSIGNED_BY">>,<<"USER_PHONE_INNER">>],Answer),
+            User = kz_json:get_value([<<"ASSIGNED_BY">>,<<"USER_PHONE_INNER">>],Answer),
             case User of
                 null -> <<>>;
                 _ -> User
@@ -2172,13 +2172,13 @@ get_searchCrmEntities_id(Domain,Phone1) ->
     Access_Token = get_access_token(Domain),
     Phone = binary:replace(binary:replace(Phone1,<<"%2B">>,<<>>),<<"+">>,<<>>),
     Param = cnd_utils:get_client_parameters(Domain),
-    case cnd_utils:get_value(<<"debug">>,Param) of
+    case kz_json:get_value(<<"debug">>,Param) of
         1 -> lager:info("~p  ~p ",[<<"get_searchCrmEntities_id">>,[Phone]]);
         _ -> ok
     end,
     DomainL =
-        case ?BITRIX_LOCAL == true andalso cnd_utils:get_value(<<"proxy">>,Param) =/= undefined of
-            true -> cnd_utils:get_value(<<"proxy">>,Param);
+        case ?BITRIX_LOCAL == true andalso kz_json:get_value(<<"proxy">>,Param) =/= undefined of
+            true -> kz_json:get_value(<<"proxy">>,Param);
             false -> <<"https://", Domain/binary>>
         end,
     Link = z_convert:to_list(DomainL)
@@ -2188,7 +2188,7 @@ get_searchCrmEntities_id(Domain,Phone1) ->
         "PHONE_NUMBER=" ++ z_convert:to_list(Phone),
     Answer2 = httpc:request(post, {Link, [], "application/json", []}, [{ssl,[{verify,0}]}], []),
     Answer1 = cnd_utils:check_answer(Answer2),
-    case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
+    case kz_json:get_value(<<"request_answer_debug">>,Param) of
         1 -> lager:info("
 zconductor_~p: Answer Externalcall Search:
 zconductor:\tLink: ~p,
@@ -2196,11 +2196,11 @@ zconductor:\tAnswer1: ~p
 zconductor. ",[Domain,Link,Answer1]);
         _ -> ok
     end,
-    case cnd_utils:get_value([<<"result">>],jiffy:decode(Answer1)) of
+    case kz_json:get_value([<<"result">>],jiffy:decode(Answer1)) of
         [Answer|_] -> %lager:info("get_searchCrmEntities: ~p ",[jiffy:decode(Answer1)]),
-                                                %cnd_utils:get_value([<<"ASSIGNED_BY">>,<<"USER_PHONE_INNER">>],Answer);
-                                                %  cnd_utils:get_value([<<"ASSIGNED_BY">>,<<"USER_ID">>],Answer);
-            cnd_utils:get_value([<<"ASSIGNED_BY">>,<<"ID">>],Answer);
+                                                %kz_json:get_value([<<"ASSIGNED_BY">>,<<"USER_PHONE_INNER">>],Answer);
+                                                %  kz_json:get_value([<<"ASSIGNED_BY">>,<<"USER_ID">>],Answer);
+            kz_json:get_value([<<"ASSIGNED_BY">>,<<"ID">>],Answer);
         [] -> [];
         undefined -> []
     end.
@@ -2210,13 +2210,13 @@ get_searchCrmClientId(Domain,Phone1) ->
     Access_Token = get_access_token(Domain),
     Phone = binary:replace(binary:replace(Phone1,<<"%2B">>,<<>>),<<"+">>,<<>>),
     Param = cnd_utils:get_client_parameters(Domain),
-    case cnd_utils:get_value(<<"debug">>,Param) of
+    case kz_json:get_value(<<"debug">>,Param) of
         1 -> lager:info("~p  ~p ",[<<"get_searchCrmClientId">>,[Phone]]);
         _ -> ok
     end,
     DomainL =
-        case ?BITRIX_LOCAL == true andalso cnd_utils:get_value(<<"proxy">>,Param) =/= undefined of
-            true -> cnd_utils:get_value(<<"proxy">>,Param);
+        case ?BITRIX_LOCAL == true andalso kz_json:get_value(<<"proxy">>,Param) =/= undefined of
+            true -> kz_json:get_value(<<"proxy">>,Param);
             false -> <<"https://", Domain/binary>>
         end,
     Link = z_convert:to_list(DomainL)
@@ -2226,7 +2226,7 @@ get_searchCrmClientId(Domain,Phone1) ->
         "PHONE_NUMBER=" ++ z_convert:to_list(Phone),
     Answer2 = httpc:request(post, {Link, [], "application/json", []}, [{ssl,[{verify,0}]}], []),
     Answer1 = cnd_utils:check_answer(Answer2),
-    case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
+    case kz_json:get_value(<<"request_answer_debug">>,Param) of
         1 -> lager:info("
 zconductor_~p: Answer Externalcall Search:
 zconductor:\tLink: ~p,
@@ -2234,41 +2234,41 @@ zconductor:\tAnswer1: ~p
 zconductor. ",[Domain,Link,Answer1]);
         _ -> ok
     end,
-    case cnd_utils:get_value([<<"result">>],jiffy:decode(Answer1)) of
-        [Answer|_] -> case cnd_utils:get_value(<<"debug">>,Param) of
+    case kz_json:get_value([<<"result">>],jiffy:decode(Answer1)) of
+        [Answer|_] -> case kz_json:get_value(<<"debug">>,Param) of
                           1 -> lager:info("Answer: ~p ",[Answer1]);
                           _ -> ok
                       end,
-                      Name = case cnd_utils:get_value(<<"NAME">>,Answer) of
+                      Name = case kz_json:get_value(<<"NAME">>,Answer) of
                                  undefined -> <<>>;
                                  null -> <<>>;
                                  Other -> Other
                              end,
-                      SurName = case (cnd_utils:get_value(<<"LAST_NAME">>,Answer)) of
+                      SurName = case (kz_json:get_value(<<"LAST_NAME">>,Answer)) of
                                     undefined -> <<>>;
                                     null -> <<>>;
                                     Last -> <<" "/utf8, Last/binary>>
                                 end,
-                      case cnd_utils:get_value(<<"CRM_ENTITY_TYPE">>,Answer) of
-                          <<"CONTACT">> -> [z_convert:to_binary(cnd_utils:get_value(<<"CRM_ENTITY_ID">>,Answer)),
-                                            cnd_utils:get_value(<<"CRM_ENTITY_TYPE">>,Answer),
+                      case kz_json:get_value(<<"CRM_ENTITY_TYPE">>,Answer) of
+                          <<"CONTACT">> -> [z_convert:to_binary(kz_json:get_value(<<"CRM_ENTITY_ID">>,Answer)),
+                                            kz_json:get_value(<<"CRM_ENTITY_TYPE">>,Answer),
                                             <<Name/binary, SurName/binary>>,
-                                            z_convert:to_binary(cnd_utils:get_value(<<"ASSIGNED_BY_ID">>,Answer))
+                                            z_convert:to_binary(kz_json:get_value(<<"ASSIGNED_BY_ID">>,Answer))
                                            ];
-                          <<"COMPANY">> -> [z_convert:to_binary(cnd_utils:get_value(<<"CRM_ENTITY_ID">>,Answer)),
-                                            cnd_utils:get_value(<<"CRM_ENTITY_TYPE">>,Answer),
-                                            cnd_utils:get_value(<<"TITLE">>,Answer),
-                                            z_convert:to_binary(cnd_utils:get_value(<<"ASSIGNED_BY_ID">>,Answer))
+                          <<"COMPANY">> -> [z_convert:to_binary(kz_json:get_value(<<"CRM_ENTITY_ID">>,Answer)),
+                                            kz_json:get_value(<<"CRM_ENTITY_TYPE">>,Answer),
+                                            kz_json:get_value(<<"TITLE">>,Answer),
+                                            z_convert:to_binary(kz_json:get_value(<<"ASSIGNED_BY_ID">>,Answer))
                                            ];
-                          <<"LEAD">> -> [z_convert:to_binary(cnd_utils:get_value(<<"CRM_ENTITY_ID">>,Answer)),
-                                         cnd_utils:get_value(<<"CRM_ENTITY_TYPE">>,Answer),
+                          <<"LEAD">> -> [z_convert:to_binary(kz_json:get_value(<<"CRM_ENTITY_ID">>,Answer)),
+                                         kz_json:get_value(<<"CRM_ENTITY_TYPE">>,Answer),
                                          Name,
-                                         z_convert:to_binary(cnd_utils:get_value(<<"ASSIGNED_BY_ID">>,Answer))
+                                         z_convert:to_binary(kz_json:get_value(<<"ASSIGNED_BY_ID">>,Answer))
                                         ];
-                          <<"DEAL">> -> [z_convert:to_binary(cnd_utils:get_value(<<"CRM_ENTITY_ID">>,Answer)),
-                                         cnd_utils:get_value(<<"CRM_ENTITY_TYPE">>,Answer),
+                          <<"DEAL">> -> [z_convert:to_binary(kz_json:get_value(<<"CRM_ENTITY_ID">>,Answer)),
+                                         kz_json:get_value(<<"CRM_ENTITY_TYPE">>,Answer),
                                          Name,
-                                         z_convert:to_binary(cnd_utils:get_value(<<"ASSIGNED_BY_ID">>,Answer))
+                                         z_convert:to_binary(kz_json:get_value(<<"ASSIGNED_BY_ID">>,Answer))
                                         ];
                           _ -> [<<>>,<<>>,<<>>,<<>>]
                       end;
@@ -2280,7 +2280,7 @@ zconductor. ",[Domain,Link,Answer1]);
 get_client_custom_field_by_phone(Domain,Phone1) ->
     Phone = binary:replace(binary:replace(Phone1,<<"%2B">>,<<>>),<<"+">>,<<>>),
     Param = cnd_utils:get_client_parameters(Domain),
-    case cnd_utils:get_value(<<"debug">>,Param) of
+    case kz_json:get_value(<<"debug">>,Param) of
         1 -> lager:info("
 zconductor_~p: get_client_custom_field_by_phone: Phone: ~p
 zconductor. ",[Domain,Phone]);
@@ -2296,7 +2296,7 @@ zconductor. ",[Domain,Phone]);
 get_client_custom_field_by_type_id(Domain,[Type,Id]) ->
     Access_Token = get_access_token(Domain),
     Param = cnd_utils:get_client_parameters(Domain),
-    case cnd_utils:get_value(<<"debug">>,Param) of
+    case kz_json:get_value(<<"debug">>,Param) of
         1 -> lager:info("
 zconductor_~p: get_client_custom_field_by_type_id:
 zconductor:\tType: ~p,
@@ -2305,8 +2305,8 @@ zconductor. ",[Domain,Type,Id]);
         _ -> ok
     end,
     DomainL =
-        case ?BITRIX_LOCAL == true andalso cnd_utils:get_value(<<"proxy">>,Param) =/= undefined of
-            true -> cnd_utils:get_value(<<"proxy">>,Param);
+        case ?BITRIX_LOCAL == true andalso kz_json:get_value(<<"proxy">>,Param) =/= undefined of
+            true -> kz_json:get_value(<<"proxy">>,Param);
             false -> <<"https://", Domain/binary>>
         end,
     Link = z_convert:to_list(DomainL)
@@ -2316,7 +2316,7 @@ zconductor. ",[Domain,Type,Id]);
         "id=" ++ z_convert:to_list(Id),
     Answer2 = httpc:request(post, {Link, [], "application/json", []}, [{ssl,[{verify,0}]}], []),
     Answer = cnd_utils:check_answer(Answer2),
-    case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
+    case kz_json:get_value(<<"request_answer_debug">>,Param) of
         1 -> lager:info("
 zconductor_~p: Answer ~p Get:
 zconductor:\tLink: ~p,
@@ -2324,17 +2324,17 @@ zconductor:\tAnswer: ~p
 zconductor. ",[Domain,Type,Link,Answer]);
         _ -> ok
     end,
-    case cnd_utils:get_value([<<"result">>],jiffy:decode(Answer)) of
+    case kz_json:get_value([<<"result">>],jiffy:decode(Answer)) of
         [] -> [];
         undefined -> [];
-        _ -> cnd_utils:get_value([<<"result">>,<<"UF_CRM_ONNET_CUSTOM">>],jiffy:decode(Answer))
+        _ -> kz_json:get_value([<<"result">>,<<"UF_CRM_ONNET_CUSTOM">>],jiffy:decode(Answer))
     end.
 
 -spec set_client_custom_field_by_phone(any(), any()) -> any().
 set_client_custom_field_by_phone(Domain,[Phone,Data]) ->
     Access_Token = get_access_token(Domain),
     Param = cnd_utils:get_client_parameters(Domain),
-    case cnd_utils:get_value(<<"debug">>,Param) of
+    case kz_json:get_value(<<"debug">>,Param) of
         1 -> lager:info("
 zconductor_~p: set_client_custom_field_by_phone:
 zconductor:\tPhone: ~p,
@@ -2367,8 +2367,8 @@ zconductor. ",[Domain,Phone,Data]);
         <<>> -> no_user;
         _ when Field =/= New_Field ->
             DomainL =
-                case ?BITRIX_LOCAL == true andalso cnd_utils:get_value(<<"proxy">>,Param) =/= undefined of
-                    true -> cnd_utils:get_value(<<"proxy">>,Param);
+                case ?BITRIX_LOCAL == true andalso kz_json:get_value(<<"proxy">>,Param) =/= undefined of
+                    true -> kz_json:get_value(<<"proxy">>,Param);
                     false -> <<"https://", Domain/binary>>
                 end,
             Link = z_convert:to_list(DomainL)
@@ -2379,7 +2379,7 @@ zconductor. ",[Domain,Phone,Data]);
             Answer2 = httpc:request(post, {Link, [], "application/json", []},
                                     [{ssl,[{verify,0}]}], []),
             Answer = cnd_utils:check_answer(Answer2),
-            case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
+            case kz_json:get_value(<<"request_answer_debug">>,Param) of
                 1 -> lager:info("
 zconductor_~p: Answer ~p Update:
 zconductor:\tLink: ~p,
@@ -2394,15 +2394,15 @@ zconductor. ",[Domain,Type,Link,Answer]);
 check_required_field(Domain) ->
     Access_Token = get_access_token(Domain),
     Param = cnd_utils:get_client_parameters(Domain),
-    case cnd_utils:get_value(<<"debug">>,Param) of
+    case kz_json:get_value(<<"debug">>,Param) of
         1 -> lager:info("
 zconductor_~p: check_required_field
 zconductor. ",[Domain]);
         _ -> ok
     end,
     DomainL =
-        case ?BITRIX_LOCAL == true andalso cnd_utils:get_value(<<"proxy">>,Param) =/= undefined of
-            true -> cnd_utils:get_value(<<"proxy">>,Param);
+        case ?BITRIX_LOCAL == true andalso kz_json:get_value(<<"proxy">>,Param) =/= undefined of
+            true -> kz_json:get_value(<<"proxy">>,Param);
             false -> <<"https://", Domain/binary>>
         end,
     Link_Contact = z_convert:to_list(DomainL)
@@ -2411,7 +2411,7 @@ zconductor. ",[Domain]);
         ++ z_convert:to_list(Access_Token),
     Answer_Contact2 = httpc:request(get, {Link_Contact, []},
                              [{ssl,[{verify,0}]}], []),
-    {Answer_Contact} = cnd_utils:get_value(<<"result">>,jiffy:decode(cnd_utils:check_answer(Answer_Contact2))),
+    {Answer_Contact} = kz_json:get_value(<<"result">>,jiffy:decode(cnd_utils:check_answer(Answer_Contact2))),
     Id_List = [<<"TITLE">>,<<"NAME">>,<<"SECOND_NAME">>,<<"LAST_NAME">>],
     Contact_Fields1 = lists:filtermap(fun(X) ->
         {Id,Data} = X,
@@ -2420,11 +2420,11 @@ zconductor. ",[Domain]);
                         true -> false;
                         false -> true
                    end,
-        case cnd_utils:get_value(<<"isRequired">>,Data) of
+        case kz_json:get_value(<<"isRequired">>,Data) of
             true when Id_Check ->
-                {true,{Id,{[{<<"title">>,cnd_utils:get_value(<<"title">>,Data)},
-                            {<<"label">>,cnd_utils:get_value(<<"listLabel">>,Data)},
-                            {<<"items">>,cnd_utils:get_value(<<"items">>,Data)}]}}};
+                {true,{Id,{[{<<"title">>,kz_json:get_value(<<"title">>,Data)},
+                            {<<"label">>,kz_json:get_value(<<"listLabel">>,Data)},
+                            {<<"items">>,kz_json:get_value(<<"items">>,Data)}]}}};
             true -> false;
             false -> false
         end
@@ -2434,7 +2434,7 @@ zconductor. ",[Domain]);
             [] -> {<<"contact">>,{[]}};
             _ -> {<<"contact">>,{Contact_Fields1}}
         end,
-    case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
+    case kz_json:get_value(<<"request_answer_debug">>,Param) of
         1 -> lager:info("
 zconductor_~p: Contact Fields:
 zconductor:\tLink_Contact: ~p,
@@ -2442,8 +2442,8 @@ zconductor. ",[Domain,Link_Contact]);
         _ -> ok
     end,
     DomainL =
-        case ?BITRIX_LOCAL == true andalso cnd_utils:get_value(<<"proxy">>,Param) =/= undefined of
-            true -> cnd_utils:get_value(<<"proxy">>,Param);
+        case ?BITRIX_LOCAL == true andalso kz_json:get_value(<<"proxy">>,Param) =/= undefined of
+            true -> kz_json:get_value(<<"proxy">>,Param);
             false -> <<"https://", Domain/binary>>
         end,
     Link_Company = z_convert:to_list(DomainL)
@@ -2452,7 +2452,7 @@ zconductor. ",[Domain,Link_Contact]);
         ++ z_convert:to_list(Access_Token),
     Answer_Company2 = httpc:request(get, {Link_Company, []},
                              [{ssl,[{verify,0}]}], []),
-    {Answer_Company} = cnd_utils:get_value(<<"result">>,jiffy:decode(cnd_utils:check_answer(Answer_Company2))),
+    {Answer_Company} = kz_json:get_value(<<"result">>,jiffy:decode(cnd_utils:check_answer(Answer_Company2))),
     Company_Fields1 = lists:filtermap(fun(X) ->
         {Id,Data} = X,
         Id_Check1 = lists:member(Id,Id_List),
@@ -2460,11 +2460,11 @@ zconductor. ",[Domain,Link_Contact]);
                         true -> false;
                         false -> true
                    end,
-        case cnd_utils:get_value(<<"isRequired">>,Data) of
+        case kz_json:get_value(<<"isRequired">>,Data) of
             true when Id_Check ->
-                {true,{Id,{[{<<"title">>,cnd_utils:get_value(<<"title">>,Data)},
-                            {<<"label">>,cnd_utils:get_value(<<"listLabel">>,Data)},
-                            {<<"items">>,cnd_utils:get_value(<<"items">>,Data)}]}}};
+                {true,{Id,{[{<<"title">>,kz_json:get_value(<<"title">>,Data)},
+                            {<<"label">>,kz_json:get_value(<<"listLabel">>,Data)},
+                            {<<"items">>,kz_json:get_value(<<"items">>,Data)}]}}};
             true -> false;
             false -> false
         end
@@ -2474,7 +2474,7 @@ zconductor. ",[Domain,Link_Contact]);
             [] -> {<<"company">>,{[]}};
             _ -> {<<"company">>,{Company_Fields1}}
         end,
-    case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
+    case kz_json:get_value(<<"request_answer_debug">>,Param) of
         1 -> lager:info("
 zconductor_~p: Company Fields:
 zconductor:\tLink_Company: ~p,
@@ -2487,7 +2487,7 @@ zconductor. ",[Domain,Link_Company]);
         ++ z_convert:to_list(Access_Token),
     Answer_Lead2 = httpc:request(get, {Link_Lead, []},
                              [{ssl,[{verify,0}]}], []),
-    {Answer_Lead} = cnd_utils:get_value(<<"result">>,jiffy:decode(cnd_utils:check_answer(Answer_Lead2))),
+    {Answer_Lead} = kz_json:get_value(<<"result">>,jiffy:decode(cnd_utils:check_answer(Answer_Lead2))),
     Lead_Fields1 = lists:filtermap(fun(X) ->
         {Id,Data} = X,
         Id_Check1 = lists:member(Id,Id_List),
@@ -2495,11 +2495,11 @@ zconductor. ",[Domain,Link_Company]);
                         true -> false;
                         false -> true
                    end,
-        case cnd_utils:get_value(<<"isRequired">>,Data) of
+        case kz_json:get_value(<<"isRequired">>,Data) of
             true when Id_Check ->
-                {true,{Id,{[{<<"title">>,cnd_utils:get_value(<<"title">>,Data)},
-                            {<<"label">>,cnd_utils:get_value(<<"listLabel">>,Data)},
-                            {<<"items">>,cnd_utils:get_value(<<"items">>,Data)}]}}};
+                {true,{Id,{[{<<"title">>,kz_json:get_value(<<"title">>,Data)},
+                            {<<"label">>,kz_json:get_value(<<"listLabel">>,Data)},
+                            {<<"items">>,kz_json:get_value(<<"items">>,Data)}]}}};
             true -> false;
             false -> false
         end
@@ -2509,7 +2509,7 @@ zconductor. ",[Domain,Link_Company]);
             [] -> {<<"lead">>,{[]}};
             _ -> {<<"lead">>,{Lead_Fields1}}
         end,
-    case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
+    case kz_json:get_value(<<"request_answer_debug">>,Param) of
         1 -> lager:info("
 zconductor_~p: Lead Fields:
 zconductor:\tLink_Lead: ~p,
@@ -2522,7 +2522,7 @@ zconductor. ",[Domain,Link_Lead]);
         ++ z_convert:to_list(Access_Token),
     Answer_Deal2 = httpc:request(get, {Link_Deal, []},
                              [{ssl,[{verify,0}]}], []),
-    {Answer_Deal} = cnd_utils:get_value(<<"result">>,jiffy:decode(cnd_utils:check_answer(Answer_Deal2))),
+    {Answer_Deal} = kz_json:get_value(<<"result">>,jiffy:decode(cnd_utils:check_answer(Answer_Deal2))),
     Deal_Fields1 = lists:filtermap(fun(X) ->
         {Id,Data} = X,
         Id_Check1 = lists:member(Id,Id_List),
@@ -2530,11 +2530,11 @@ zconductor. ",[Domain,Link_Lead]);
                         true -> false;
                         false -> true
                    end,
-        case cnd_utils:get_value(<<"isRequired">>,Data) of
+        case kz_json:get_value(<<"isRequired">>,Data) of
             true when Id_Check ->
-                {true,{Id,{[{<<"title">>,cnd_utils:get_value(<<"title">>,Data)},
-                            {<<"label">>,cnd_utils:get_value(<<"listLabel">>,Data)},
-                            {<<"items">>,cnd_utils:get_value(<<"items">>,Data)}]}}};
+                {true,{Id,{[{<<"title">>,kz_json:get_value(<<"title">>,Data)},
+                            {<<"label">>,kz_json:get_value(<<"listLabel">>,Data)},
+                            {<<"items">>,kz_json:get_value(<<"items">>,Data)}]}}};
             true -> false;
             false -> false
         end
@@ -2544,7 +2544,7 @@ zconductor. ",[Domain,Link_Lead]);
             [] -> {<<"deal">>,{[]}};
             _ -> {<<"deal">>,{Deal_Fields1}}
         end,
-    case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
+    case kz_json:get_value(<<"request_answer_debug">>,Param) of
         1 -> lager:info("
 zconductor_~p: Deal Fields:
 zconductor:\tLink_Deal: ~p,
@@ -2553,14 +2553,14 @@ zconductor. ",[Domain,Link_Deal]);
     end,
     JS = {[Contact_Fields,Company_Fields,Lead_Fields,Deal_Fields]},
     Client_Js = cnd_utils:get_client_js(Domain),
-    Fields = cnd_utils:get_value([Domain,<<"isrequired">>],Client_Js),
+    Fields = kz_json:get_value([Domain,<<"isrequired">>],Client_Js),
     case Fields =/= {[Contact_Fields,Company_Fields,Lead_Fields,Deal_Fields]} of
         true ->
-            case cnd_utils:get_value(<<"debug">>,Param) of
+            case kz_json:get_value(<<"debug">>,Param) of
                 1 -> lager:info("Fields: ~p, New_Fields: ~p",[Fields,{[Contact_Fields,Company_Fields,Lead_Fields,Deal_Fields]}]);
                 _ -> ok
             end,
-            Client_Js_New = cnd_utils:set_value([Domain,<<"isrequired">>],JS,Client_Js),
+            Client_Js_New = kz_json:set_value([Domain,<<"isrequired">>],JS,Client_Js),
             Props = [{#drivers.file, jiffy:encode(Client_Js_New)}],
             ets:update_element(z_convert:to_atom(Domain), <<"file">>, Props),
             Props = [{<<"isrequired">>, JS}
@@ -2571,20 +2571,20 @@ zconductor. ",[Domain,Link_Deal]);
 
 get_access_token(Domain) ->
     Data = cnd_utils:get_client_js(Domain),
-    Token_Expires = cnd_utils:get_value([Domain,<<"token_expires">>],Data),
+    Token_Expires = kz_json:get_value([Domain,<<"token_expires">>],Data),
     Now = os:system_time(second),
     case Now >= z_convert:to_integer(Token_Expires) of
         true -> refresh_token(z_convert:to_binary(Domain)),
                 timer:sleep(1000),
                 get_access_token(Domain);
-        false -> cnd_utils:get_value([Domain,<<"access_token">>],Data, <<"">>)
+        false -> kz_json:get_value([Domain,<<"access_token">>],Data, <<"">>)
     end.
 
 -spec check_custom_user_field(any()) -> any().
 check_custom_user_field(Domain) ->
     Access_Token = get_access_token(Domain),
     Param = cnd_utils:get_client_parameters(Domain),
-    case cnd_utils:get_value(<<"debug">>,Param) of
+    case kz_json:get_value(<<"debug">>,Param) of
         1 -> lager:info("
 zconductor_~p: check_custom_user_field
 zconductor. ",[Domain]);
@@ -2596,8 +2596,8 @@ zconductor. ",[Domain]);
                       {[{<<"FIELD_NAME">>,<<"UF_CRM_OnNet_Custom">>}]}}
                     ]},
     DomainL =
-        case ?BITRIX_LOCAL == true andalso cnd_utils:get_value(<<"proxy">>,Param) =/= undefined of
-            true -> cnd_utils:get_value(<<"proxy">>,Param);
+        case ?BITRIX_LOCAL == true andalso kz_json:get_value(<<"proxy">>,Param) =/= undefined of
+            true -> kz_json:get_value(<<"proxy">>,Param);
             false -> <<"https://", Domain/binary>>
         end,
     Link = z_convert:to_list(DomainL)
@@ -2607,7 +2607,7 @@ zconductor. ",[Domain]);
     Answer12 = httpc:request(post, {Link, [], "application/json", jiffy:encode(DataBag_List)},
                              [{ssl,[{verify,0}]}], []),
     Answer1 = cnd_utils:check_answer(Answer12),
-    case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
+    case kz_json:get_value(<<"request_answer_debug">>,Param) of
         1 -> lager:info("
 zconductor_~p: Answer Contact UserField List:
 zconductor:\tLink: ~p,
@@ -2633,7 +2633,7 @@ zconductor. ",[Domain,Link,DataBag_List,Answer1]);
                    {<<"HELP_MESSAGE">>,<<"Служебное поле">>}
                   ]}
                 }]},
-    case cnd_utils:get_value([<<"result">>],jiffy:decode(Answer1)) of
+    case kz_json:get_value([<<"result">>],jiffy:decode(Answer1)) of
         [] ->
             Link2 = z_convert:to_list(DomainL)
         %    Link2 = "https://" ++ z_convert:to_list(Domain)
@@ -2642,7 +2642,7 @@ zconductor. ",[Domain,Link,DataBag_List,Answer1]);
               Answer22 = httpc:request(post, {Link2, [], "application/json", jiffy:encode(DataBag)},
                                        [{ssl,[{verify,0}]}], []),
               Answer2 = cnd_utils:check_answer(Answer22),
-              case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
+              case kz_json:get_value(<<"request_answer_debug">>,Param) of
                   1 -> lager:info("
 zconductor_~p: Answer Contact UserField Add:
 zconductor:\tLink2: ~p,
@@ -2660,7 +2660,7 @@ zconductor. ",[Domain,Link2,DataBag,Answer2]);
     Answer32 = httpc:request(post, {Link3, [], "application/json", jiffy:encode(DataBag_List)},
                              [{ssl,[{verify,0}]}], []),
     Answer3 = cnd_utils:check_answer(Answer32),
-    case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
+    case kz_json:get_value(<<"request_answer_debug">>,Param) of
         1 -> lager:info("
 zconductor_~p: Answer Lead UserField List:
 zconductor:\tLink3: ~p,
@@ -2669,7 +2669,7 @@ zconductor:\tAnswer3: ~p
 zconductor. ",[Domain,Link3,DataBag_List,Answer3]);
         _ -> ok
     end,
-    case cnd_utils:get_value([<<"result">>],jiffy:decode(Answer3)) of
+    case kz_json:get_value([<<"result">>],jiffy:decode(Answer3)) of
         [] ->
             Link4 = z_convert:to_list(DomainL)
         %    Link4 = "https://" ++ z_convert:to_list(Domain)
@@ -2678,7 +2678,7 @@ zconductor. ",[Domain,Link3,DataBag_List,Answer3]);
               Answer42 = httpc:request(post, {Link4, [], "application/json", jiffy:encode(DataBag)},
                                        [{ssl,[{verify,0}]}], []),
               Answer4 = cnd_utils:check_answer(Answer42),
-              case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
+              case kz_json:get_value(<<"request_answer_debug">>,Param) of
                   1 -> lager:info("
 zconductor_~p: Answer Lead UserField Add:
 zconductor:\tLink4: ~p,
@@ -2696,7 +2696,7 @@ zconductor. ",[Domain,Link4,DataBag,Answer4]);
     Answer52 = httpc:request(post, {Link5, [], "application/json", jiffy:encode(DataBag_List)},
                              [{ssl,[{verify,0}]}], []),
     Answer5 = cnd_utils:check_answer(Answer52),
-    case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
+    case kz_json:get_value(<<"request_answer_debug">>,Param) of
         1 -> lager:info("
 zconductor_~p: Answer Deal UserField List:
 zconductor:\tLink5: ~p,
@@ -2705,7 +2705,7 @@ zconductor:\tAnswer5: ~p
 zconductor. ",[Domain,Link5,DataBag_List,Answer5]);
         _ -> ok
     end,
-    case cnd_utils:get_value([<<"result">>],jiffy:decode(Answer5)) of
+    case kz_json:get_value([<<"result">>],jiffy:decode(Answer5)) of
         [] -> 
             Link6 = z_convert:to_list(DomainL)
         %    Link6 = "https://" ++ z_convert:to_list(Domain)
@@ -2714,7 +2714,7 @@ zconductor. ",[Domain,Link5,DataBag_List,Answer5]);
               Answer62 = httpc:request(post, {Link6, [], "application/json", jiffy:encode(DataBag)},
                                        [{ssl,[{verify,0}]}], []),
               Answer6 = cnd_utils:check_answer(Answer62),
-              case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
+              case kz_json:get_value(<<"request_answer_debug">>,Param) of
                   1 -> lager:info("
 zconductor_~p: Answer Contact UserField Add:
 zconductor:\tLink6: ~p,
@@ -2730,7 +2730,7 @@ zconductor. ",[Domain,Link6,DataBag,Answer6]);
 check_call_event(Domain) ->
     Access_Token = get_access_token(Domain),
     Param = cnd_utils:get_client_parameters(Domain),
-    case cnd_utils:get_value(<<"debug">>,Param) of
+    case kz_json:get_value(<<"debug">>,Param) of
         1 -> lager:info("
 zconductor_~p: check_call_event
 zconductor. ",[Domain]);
@@ -2738,11 +2738,11 @@ zconductor. ",[Domain]);
     end,
     Auth_Id = case cnd_utils:get_client_js(Domain) of
                   [] -> <<>>;
-                  File -> cnd_utils:get_value([Domain,<<"ws_authtoken">>],File)
+                  File -> kz_json:get_value([Domain,<<"ws_authtoken">>],File)
               end,
     DomainL =
-        case ?BITRIX_LOCAL == true andalso cnd_utils:get_value(<<"proxy">>,Param) =/= undefined of
-            true -> cnd_utils:get_value(<<"proxy">>,Param);
+        case ?BITRIX_LOCAL == true andalso kz_json:get_value(<<"proxy">>,Param) =/= undefined of
+            true -> kz_json:get_value(<<"proxy">>,Param);
             false -> <<"https://", Domain/binary>>
         end,
     Link = z_convert:to_list(DomainL)
@@ -2750,7 +2750,7 @@ zconductor. ",[Domain]);
         ++ "/rest/event.get.json?access_token=" ++ z_convert:to_list(Access_Token),
     Answer2 = httpc:request(post, {Link, [], "application/json", []}, [{ssl,[{verify,0}]}], []),
     Answer1 = cnd_utils:check_answer(Answer2),
-    case cnd_utils:get_value(<<"request_answer_debug">>,Param) of
+    case kz_json:get_value(<<"request_answer_debug">>,Param) of
         1 -> lager:info("
 zconductor_~p: Answer Event Get:
 zconductor:\tLink: ~p,
@@ -2758,7 +2758,7 @@ zconductor:\tAnswer1: ~p
 zconductor. ",[Domain,Link,Answer1]);
         _ -> ok
     end,
-    Answer = cnd_utils:get_value([<<"result">>],jiffy:decode(Answer1)),
+    Answer = kz_json:get_value([<<"result">>],jiffy:decode(Answer1)),
     Real_UrlCall = <<"https://", ?SERVER_NAME/binary, ":7443/bitrix24?AUTH_ID=",
                      Auth_Id/binary, "&DOMAIN=", Domain/binary>>,
     Real_UrlSite = <<"https://", ?SERVER_NAME/binary, ":7443/bitrix24?AUTH_ID=",
@@ -2767,9 +2767,9 @@ zconductor. ",[Domain,Link,Answer1]);
     case Answer of
         undefined -> Answer;
         _ -> Event = lists:filtermap(fun(X) ->
-                                             Type = cnd_utils:get_value([<<"event">>],X),
-                                             [Handler|_] = binary:split(cnd_utils:get_value([<<"handler">>],X),<<"?">>),
-                                             Handler_Full = cnd_utils:get_value([<<"handler">>],X),
+                                             Type = kz_json:get_value([<<"event">>],X),
+                                             [Handler|_] = binary:split(kz_json:get_value([<<"handler">>],X),<<"?">>),
+                                             Handler_Full = kz_json:get_value([<<"handler">>],X),
                                              case (Type == <<"ONEXTERNALCALLSTART">>
                                                        andalso Handler_Full == Real_UrlCall)
                                                  orelse (Type == <<"ONEXTERNALCALLBACKSTART">>
@@ -2802,8 +2802,8 @@ zconductor. ",[Domain,Link,Answer1]);
                      httpc:request(post, {Link4, [], "application/json", []}, [{ssl,[{verify,0}]}], []);
                  _ -> lists:map(fun(Z) -> 
                                         case Z of
-                                            [Ev,1] -> Type = cnd_utils:get_value([<<"event">>],Ev),
-                                                      Handler = cnd_utils:get_value([<<"handler">>],Ev),
+                                            [Ev,1] -> Type = kz_json:get_value([<<"event">>],Ev),
+                                                      Handler = kz_json:get_value([<<"handler">>],Ev),
                                                       Link2 = z_convert:to_list(DomainL)
                                                   %    Link2 = "https://" ++ z_convert:to_list(Domain)
                                                           ++ "/rest/event.unbind.json?access_token="
@@ -2837,13 +2837,13 @@ owner_type(Type) ->
 
 -spec make_originate_call(any()) -> any().
 make_originate_call(Data) ->
-    Event = cnd_utils:get_value([<<"event">>],Data),
+    Event = kz_json:get_value([<<"event">>],Data),
     Domain = case Event of
-                 <<"ONEXTERNALCALLSTARTAUTO">> -> cnd_utils:get_value(<<"DOMAIN">>,Data);
-                 _ -> cnd_utils:get_value([<<"auth[domain]">>],Data)
+                 <<"ONEXTERNALCALLSTARTAUTO">> -> kz_json:get_value(<<"DOMAIN">>,Data);
+                 _ -> kz_json:get_value([<<"auth[domain]">>],Data)
              end,
     Param = cnd_utils:get_client_parameters(Domain),
-    case cnd_utils:get_value(<<"debug">>,Param) of
+    case kz_json:get_value(<<"debug">>,Param) of
         1 -> lager:info("
 zconductor_~p: make_originate_call:
 zconductor:\tSelf: ~p,
@@ -2857,9 +2857,9 @@ zconductor. ",[Domain,self(),Data]);
                                                 %               _ -> ok
                                                 %           end,
     [To,Call_Id] = case Event of
-                       <<"ONEXTERNALCALLSTARTAUTO">> -> [binary:replace(cnd_utils:get_value([<<"PHONE_NUMBER">>],Data),<<"%2B">>,<<>>),<<>>];
-                       _ -> [binary:replace(cnd_utils:get_value([<<"data[PHONE_NUMBER]">>],Data),<<"%2B">>,<<>>),
-                             cnd_utils:get_value([<<"data[CALL_ID]">>],Data)]
+                       <<"ONEXTERNALCALLSTARTAUTO">> -> [binary:replace(kz_json:get_value([<<"PHONE_NUMBER">>],Data),<<"%2B">>,<<>>),<<>>];
+                       _ -> [binary:replace(kz_json:get_value([<<"data[PHONE_NUMBER]">>],Data),<<"%2B">>,<<>>),
+                             kz_json:get_value([<<"data[CALL_ID]">>],Data)]
                    end,
     Callfromsite_number = zconductor_util:get_clientfield_by_field(<<"domain">>, Domain, <<"callfromsite_number">>),
     Sip_Type = zconductor_util:get_clientfield_by_field(<<"domain">>, Domain, <<"sip_driver">>),
@@ -2872,21 +2872,21 @@ zconductor. ",[Domain,self(),Data]);
                                                                   [From_Id1,User_Phone1,User_Params1]
                                                end;
                                            _ -> From_Id1 = case Event of
-                                                               <<"ONEXTERNALCALLSTARTAUTO">> -> cnd_utils:get_value([<<"USER_ID">>],Data);
-                                                               _ -> cnd_utils:get_value([<<"data[USER_ID]">>],Data)
+                                                               <<"ONEXTERNALCALLSTARTAUTO">> -> kz_json:get_value([<<"USER_ID">>],Data);
+                                                               _ -> kz_json:get_value([<<"data[USER_ID]">>],Data)
                                                            end,
                                                 {User_Phone1,User_Params1} = cnd_utils:get_user_by_id(Domain,From_Id1),
                                                 [From_Id1,User_Phone1,User_Params1]
                                        end,
-    C2call_reverse = cnd_utils:get_value(<<"c2call_reverse">>,Param),
+    C2call_reverse = kz_json:get_value(<<"c2call_reverse">>,Param),
     C2Call_Reverse_User = case User_Params of
                               <<"no_user">> -> 0;
-                              [CRU|_] -> cnd_utils:get_value(<<"c2call_reverse">>,CRU);
+                              [CRU|_] -> kz_json:get_value(<<"c2call_reverse">>,CRU);
                               _ -> 0
                           end,
     Sip_Type_User = case User_Params of
                               <<"no_user">> -> Sip_Type;
-                              [STU|_] -> cnd_utils:get_value(<<"transport">>,STU);
+                              [STU|_] -> kz_json:get_value(<<"transport">>,STU);
                               _ -> Sip_Type
                           end,
     case cnd_utils:get_user_by_id(Domain,From_Id) of
@@ -2895,15 +2895,15 @@ zconductor. ",[Domain,self(),Data]);
             [Owner_id,Owner_Type] = 
                 case Event of
                     <<"ONEXTERNALCALLSTARTAUTO">> ->
-                        case cnd_utils:get_value([<<"OWNER_ID">>],Data) =/= undefined
+                        case kz_json:get_value([<<"OWNER_ID">>],Data) =/= undefined
                             andalso 
-                            cnd_utils:get_value([<<"OWNER_ID">>],Data) =/= <<>>
+                            kz_json:get_value([<<"OWNER_ID">>],Data) =/= <<>>
                             andalso
-                            cnd_utils:get_value([<<"OWNER_TYPE_ID">>],Data) =/= undefined 
+                            kz_json:get_value([<<"OWNER_TYPE_ID">>],Data) =/= undefined 
                             andalso
-                            cnd_utils:get_value([<<"OWNER_TYPE_ID">>],Data) =/= <<>> of
-                            true -> [cnd_utils:get_value([<<"OWNER_ID">>],Data),
-                                     owner_type(cnd_utils:get_value([<<"OWNER_TYPE_ID">>],Data))];
+                            kz_json:get_value([<<"OWNER_TYPE_ID">>],Data) =/= <<>> of
+                            true -> [kz_json:get_value([<<"OWNER_ID">>],Data),
+                                     owner_type(kz_json:get_value([<<"OWNER_TYPE_ID">>],Data))];
                             _ -> [<<>>,<<>>]
                         end;
                     _ -> [<<>>,<<>>]
@@ -2911,15 +2911,15 @@ zconductor. ",[Domain,self(),Data]);
             [Contact_Id,Contact_Type] = 
                 case Event of
                     <<"ONEXTERNALCALLSTARTAUTO">> ->
-                        case cnd_utils:get_value([<<"CONTACT_ID">>],Data) =/= undefined
+                        case kz_json:get_value([<<"CONTACT_ID">>],Data) =/= undefined
                             andalso 
-                            cnd_utils:get_value([<<"CONTACT_ID">>],Data) =/= <<>>
+                            kz_json:get_value([<<"CONTACT_ID">>],Data) =/= <<>>
                             andalso
-                            cnd_utils:get_value([<<"CONTACT_TYPE_ID">>],Data) =/= undefined 
+                            kz_json:get_value([<<"CONTACT_TYPE_ID">>],Data) =/= undefined 
                             andalso
-                            cnd_utils:get_value([<<"CONTACT_TYPE_ID">>],Data) =/= <<>> of
-                            true -> [cnd_utils:get_value([<<"CONTACT_ID">>],Data),
-                                     owner_type(cnd_utils:get_value([<<"CONTACT_TYPE_ID">>],Data))];
+                            kz_json:get_value([<<"CONTACT_TYPE_ID">>],Data) =/= <<>> of
+                            true -> [kz_json:get_value([<<"CONTACT_ID">>],Data),
+                                     owner_type(kz_json:get_value([<<"CONTACT_TYPE_ID">>],Data))];
                             _ -> [<<>>,<<>>]
                         end;
                     _ -> [<<>>,<<>>]
@@ -2955,7 +2955,7 @@ zconductor. ",[Domain,self(),Data]);
                        [[Self]] when Self == self() -> 1;
                        _ -> 0
                    end,
-            case cnd_utils:get_value(<<"debug">>,Param) of
+            case kz_json:get_value(<<"debug">>,Param) of
                 1 -> lager:info("
 zconductor_~p: make_originate_call After Wait:
 zconductor:C2Calls Self: ~p,
@@ -2972,14 +2972,14 @@ zconductor. ",[Domain,
             case cnd_utils:get_client_js(Domain) of
                 [] -> ok;
                 File when Work == 1 ->
-                    Ami_Server = cnd_utils:get_value([Domain,<<"pbx_server">>],File),
+                    Ami_Server = kz_json:get_value([Domain,<<"pbx_server">>],File),
                     Prefix = zconductor_util:get_clientfield_by_field(<<"domain">>, Domain, <<"prefix">>),
                     Originate_Context = zconductor_util:get_clientfield_by_field(<<"domain">>, Domain, <<"originate_context">>),
                     case binary:split(Ami_Server,<<".">>) of
                         [_,Kazoo_Domain] when Kazoo_Domain == <<"sip.onnet.su">> ->
                             [{_,Ets_Client}] = ets:lookup(ws_kazoo,Ami_Server),
-                            Auth_Token = cnd_utils:get_value([access_token],Ets_Client),
-                            Account_Id = cnd_utils:get_value([account_id],Ets_Client),
+                            Auth_Token = kz_json:get_value([access_token],Ets_Client),
+                            Account_Id = kz_json:get_value([account_id],Ets_Client),
                             C2Call_DataBag = case C2call_reverse of
                                                  1 -> {[{<<"data">>,
                                                          {[{<<"a_leg_number">>,To},
@@ -3000,7 +3000,7 @@ zconductor. ",[Domain,
                                           [{ssl,[{verify,0}]}], []),
                             ets:insert(processes,{Ami_Server,{From,To,User_Phone}});
                         _ -> 
-                            case cnd_utils:get_value(<<"debug">>,Param) of
+                            case kz_json:get_value(<<"debug">>,Param) of
                                 1 -> lager:info("
 zconductor_~p: C2Call Data Revers?:
 zconductor:\tC2call_Revers==1: ~p,
@@ -3078,12 +3078,12 @@ bitrix24_install(Domain) ->
                       },[],['$$']}],
     case ets:select(z_convert:to_atom(Domain),Match) of
         [] -> Client_Js = cnd_utils:get_client_js(Domain),
-              case cnd_utils:get_value([Domain,<<"pbx_server">>],Client_Js) of
+              case kz_json:get_value([Domain,<<"pbx_server">>],Client_Js) of
                   <<"0">> -> ok;
                   <<>> -> ok;
                   undefined -> ok;
                   Pbx_server -> 
-                        case cnd_utils:get_value(<<"debug">>,Param) of
+                        case kz_json:get_value(<<"debug">>,Param) of
                            1 -> lager:info("
 zconductor_~p: bitrix24_install:
 zconductor:\tMatch: ~p,
@@ -3113,10 +3113,10 @@ bitrix24_sync_update(Domain) ->
         _ -> ok
     end,
     Client_Js = cnd_utils:get_client_js(Domain),
-    Pbx_server = cnd_utils:get_value([Domain,<<"pbx_server">>],Client_Js),
-    Pbx_user = cnd_utils:get_value([Domain,<<"pbx_username">>],Client_Js),
-    Pbx_port = cnd_utils:get_value([Domain,<<"pbx_port">>],Client_Js),
-    Pbx_secret = cnd_utils:get_value([Domain,<<"pbx_secret">>],Client_Js),
+    Pbx_server = kz_json:get_value([Domain,<<"pbx_server">>],Client_Js),
+    Pbx_user = kz_json:get_value([Domain,<<"pbx_username">>],Client_Js),
+    Pbx_port = kz_json:get_value([Domain,<<"pbx_port">>],Client_Js),
+    Pbx_secret = kz_json:get_value([Domain,<<"pbx_secret">>],Client_Js),
     case Pbx_server =/= <<"0">> andalso Pbx_secret =/= <<"password">> andalso Pbx_port =/= undefined andalso Pbx_user =/= undefined of
         true -> Match = [{#drivers{file = '$1'
                                   ,_='_'
@@ -3178,10 +3178,10 @@ bitrix24_enable(Domain) ->
         _ -> ok
     end,
     Client_Js = cnd_utils:get_client_js(Domain),
-    Pbx_server = cnd_utils:get_value([Domain,<<"pbx_server">>],Client_Js),
-    Pbx_user = cnd_utils:get_value([Domain,<<"pbx_username">>],Client_Js),
-    Pbx_port = cnd_utils:get_value([Domain,<<"pbx_port">>],Client_Js),
-    Pbx_secret = cnd_utils:get_value([Domain,<<"pbx_secret">>],Client_Js),
+    Pbx_server = kz_json:get_value([Domain,<<"pbx_server">>],Client_Js),
+    Pbx_user = kz_json:get_value([Domain,<<"pbx_username">>],Client_Js),
+    Pbx_port = kz_json:get_value([Domain,<<"pbx_port">>],Client_Js),
+    Pbx_secret = kz_json:get_value([Domain,<<"pbx_secret">>],Client_Js),
     case Pbx_server =/= <<"0">> andalso Pbx_server =/= 0 andalso Pbx_secret =/= <<"password">> andalso Pbx_port =/= undefined andalso Pbx_user =/= undefined of
         true -> Match = [{#drivers{file = '$1'
                                   ,_='_'
@@ -3193,7 +3193,7 @@ bitrix24_enable(Domain) ->
                 case ets:select(z_convert:to_atom(Domain),Match) of
                     [] ->
                         crmflow:servers(Pbx_server,Domain,<<"bitrix24">>),
-                        Client_Js_En = cnd_utils:set_value([Domain,<<"enabled">>],<<"1">>,Client_Js),
+                        Client_Js_En = kz_json:set_value([Domain,<<"enabled">>],<<"1">>,Client_Js),
                         JObj = #drivers{id = <<"file">>
                                        ,file = jiffy:encode(Client_Js_En)
                                        },
@@ -3250,7 +3250,7 @@ bitrix24_disable(Domain) ->
                       },[],['$$']}],
     case ets:select(z_convert:to_atom(Domain),Match) of
         [[File]] -> Data = jiffy:decode(File),
-                    Pbx_Server = cnd_utils:get_value([Domain,<<"pbx_server">>],Data),
+                    Pbx_Server = kz_json:get_value([Domain,<<"pbx_server">>],Data),
                     erlami_customers:stop_child(Pbx_Server);
                                                 % добавить Listener Stop;
         _ -> ok

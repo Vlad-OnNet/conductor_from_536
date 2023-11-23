@@ -42,7 +42,7 @@ init(Req, _Opts) ->
                 true -> {cowboy_websocket, Req, <<Domain/binary, "_", Server/binary, "_", Number/binary, "_", Type/binary>>, #{idle_timeout => 600000}};
                 false -> case cnd_utils:get_user_by_username(Domain,Number) of
                             {<<"-1">>,<<"no_user">>} -> {ok, Req, <<"no_user">>};
-                            {_,Js} -> Passwd = cnd_utils:get_value(<<"passwd">>,Js),
+                            {_,Js} -> Passwd = kz_json:get_value(<<"passwd">>,Js),
                             lager:info("Auth: ~p ~p",[Js,AuthToken]),
                                        case Passwd == AuthToken of
                                             true -> {cowboy_websocket, Req,
@@ -91,10 +91,10 @@ websocket_init(State) ->
                                  {<<"type">>,Type},
                                  {<<"id">>,Id},
                                  {<<"username">>,Number},
-                                 {<<"passwd">>,cnd_utils:get_value(<<"passwd">>,Js)},
+                                 {<<"passwd">>,kz_json:get_value(<<"passwd">>,Js)},
                                  {<<"token">>,Token},
                                  {<<"expire">>,Expire},
-                                 {<<"parameters">>,cnd_utils:get_value(<<"parameters">>,Js)}]}),
+                                 {<<"parameters">>,kz_json:get_value(<<"parameters">>,Js)}]}),
                             {ok, State, hibernate};
     
                 _ -> {ok, State, <<"no_user">>}
@@ -240,7 +240,7 @@ send_to_ws(Server,Do,Calls) ->
         [] -> lager:info("No Server Found: ~p",[Match]);
         [[Domain]] -> 
             Param = cnd_utils:get_client_parameters(Domain),
-            case cnd_utils:get_value(<<"debug">>,Param) of
+            case kz_json:get_value(<<"debug">>,Param) of
                 1 -> ok; %lager:info("Send From Ws_Server To Client: ~p ~p ~p",[Server,Do,Calls]);
                 _ -> ok
             end,
@@ -273,7 +273,7 @@ send_to_ws_stat(Server,Do,Calls) ->
         [] -> lager:info("No Server Found: ~p",[Match]);
         [[Domain]] -> 
             Param = cnd_utils:get_client_parameters(Domain),
-            case cnd_utils:get_value(<<"debug">>,Param) of
+            case kz_json:get_value(<<"debug">>,Param) of
                 1 -> ok; %lager:info("Send From Ws_Server To Client: ~p ~p ~p",[Server,Do,Calls]);
                 _ -> ok
             end,
@@ -292,8 +292,8 @@ send_to_ws_stat(Server,Do,Calls) ->
                 [] -> ok;
                 _  -> lists:map(fun(Js) ->
                         [Handler,Parameters] = Js,
-                        Numbers = cnd_utils:get_value(<<"numbers">>,Parameters),
-                        Queues = cnd_utils:get_value(<<"queues">>,Parameters),
+                        Numbers = kz_json:get_value(<<"numbers">>,Parameters),
+                        Queues = kz_json:get_value(<<"queues">>,Parameters),
                         lager:info("WS Send: Handler: ~p, Numbers: ~p, Queues: ~p~n~p",[Handler,Numbers,Queues,Handlers]),
                         Create_Frame = {[{<<"action">>,z_convert:to_binary(Do)},
                                          {<<"calls">>,Calls}]},
@@ -313,7 +313,7 @@ send_to_driver(Server,Do,Data) ->
         [] -> lager:info("No Server Found: ~p",[Match]);
         [[Domain,Driver]] -> 
             Param = cnd_utils:get_client_parameters(Domain),
-            case cnd_utils:get_value(<<"debug">>,Param) of
+            case kz_json:get_value(<<"debug">>,Param) of
                 1 -> lager:info("Send From Ws_Server To Driver: ~p ~p ~p",[Server,Do,Data]);
                 _ -> ok
             end,

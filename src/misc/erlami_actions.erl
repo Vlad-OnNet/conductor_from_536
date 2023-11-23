@@ -13,19 +13,19 @@
 -spec queuestatus(any(), any()) -> any().
 queuestatus(Server,Data) ->
     Status = lists:foldr(fun(X,Acc) ->
-                                 Queue = cnd_utils:get_value(<<"queue">>,X),
-                                 Event = cnd_utils:get_value(<<"event">>,X),
-                                 case cnd_utils:get_value(Queue,Acc) of
+                                 Queue = kz_json:get_value(<<"queue">>,X),
+                                 Event = kz_json:get_value(<<"event">>,X),
+                                 case kz_json:get_value(Queue,Acc) of
                                      undefined when Queue =/= <<"default">> -> case Event of
-                                                                                   <<"QueueParams">> -> cnd_utils:set_value([Queue,<<"QueueParams">>],X,Acc);
-                                                                                   <<"QueueMember">> -> cnd_utils:set_value([Queue,<<"QueueMembers">>],[X],Acc);
+                                                                                   <<"QueueParams">> -> kz_json:set_value([Queue,<<"QueueParams">>],X,Acc);
+                                                                                   <<"QueueMember">> -> kz_json:set_value([Queue,<<"QueueMembers">>],[X],Acc);
                                                                                    _ -> Acc
                                                                                end;
                                      Q when Queue =/= <<"default">> -> case Event of
-                                                                           <<"QueueParams">> -> cnd_utils:set_value([Queue,<<"QueueParams">>],X,Acc);
-                                                                           <<"QueueMember">> -> case cnd_utils:get_value(<<"QueueMembers">>,Q) of
-                                                                                                    undefined -> cnd_utils:set_value([Queue,<<"QueueMembers">>],[X],Acc);
-                                                                                                    QM -> cnd_utils:set_value([Queue,<<"QueueMembers">>],lists:append(QM,[X]),Acc)
+                                                                           <<"QueueParams">> -> kz_json:set_value([Queue,<<"QueueParams">>],X,Acc);
+                                                                           <<"QueueMember">> -> case kz_json:get_value(<<"QueueMembers">>,Q) of
+                                                                                                    undefined -> kz_json:set_value([Queue,<<"QueueMembers">>],[X],Acc);
+                                                                                                    QM -> kz_json:set_value([Queue,<<"QueueMembers">>],lists:append(QM,[X]),Acc)
                                                                                                 end;
                                                                            _ -> Acc
                                                                        end;
@@ -35,7 +35,7 @@ queuestatus(Server,Data) ->
     case Status of
         {[Stat|_]} ->
             {Queue1,_} = Stat,
-            ActionId = cnd_utils:get_value([Queue1,<<"QueueParams">>,<<"actionid">>],{[Stat]}),
+            ActionId = kz_json:get_value([Queue1,<<"QueueParams">>,<<"actionid">>],{[Stat]}),
                                                 %   lager:info("QueueStatus: ~p",[ActionId]),
             spawn('ws_server_handler','send_to_ws_stat',[Server,queuestatus,Status]),
             case ActionId of
@@ -60,11 +60,11 @@ queuestatus(Server,Data) ->
 queuesummary(Server,Data) ->
                                                 %    lager:info("QueueSummary: ~p",[Data]),
     Status = lists:foldr(fun(X,Acc) ->
-                                 Queue = cnd_utils:get_value(<<"queue">>,X),
-                                 Event = cnd_utils:get_value(<<"event">>,X),
+                                 Queue = kz_json:get_value(<<"queue">>,X),
+                                 Event = kz_json:get_value(<<"event">>,X),
                                  case Queue =/= <<"default">> of
                                      true -> case Event of
-                                                 <<"QueueSummary">> -> cnd_utils:set_value(Queue,X,Acc);
+                                                 <<"QueueSummary">> -> kz_json:set_value(Queue,X,Acc);
                                                  _ -> Acc
                                              end;
                                      _ -> Acc

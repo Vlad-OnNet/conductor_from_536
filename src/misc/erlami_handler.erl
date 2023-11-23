@@ -161,8 +161,8 @@ event_filter(Response,_Events) ->
     Events_Json = events_to_json(_Events),
     case length(Data) of
         4 -> % [{_,ActionId},{_,LinkedId},_,_] = Data,
-            ActionId = cnd_utils:get_value(<<"actionid">>,{Data_Bin}),
-            LinkedId = cnd_utils:get_value(<<"linkedid">>,{Data_Bin}),
+            ActionId = kz_json:get_value(<<"actionid">>,{Data_Bin}),
+            LinkedId = kz_json:get_value(<<"linkedid">>,{Data_Bin}),
             [{_,{Server,Event}}] = ets:lookup(processes,z_convert:to_binary(ActionId)),
             ets:delete(processes,z_convert:to_binary(ActionId)),
             case Event of
@@ -171,10 +171,10 @@ event_filter(Response,_Events) ->
                 <<"coreshowchannels">> -> erlami_actions:coreshowchannels(Server,Events_Json);
                 <<"extensionstatelist">> -> erlami_actions:extensionstatelist(Server,Events_Json);
                 [{<<"action">>,getvar},{<<"event">>,Old_Event}] ->
-                    case cnd_utils:get_value(<<"variable">>,{Data_Bin}) == <<"FROM_DID">>
-                         andalso cnd_utils:get_value(<<"value">>,{Data_Bin}) =/= <<>> 
+                    case kz_json:get_value(<<"variable">>,{Data_Bin}) == <<"FROM_DID">>
+                         andalso kz_json:get_value(<<"value">>,{Data_Bin}) =/= <<>> 
                         of
-                        true -> From_Did = z_convert:to_list(cnd_utils:get_value(<<"value">>,{Data_Bin})),
+                        true -> From_Did = z_convert:to_list(kz_json:get_value(<<"value">>,{Data_Bin})),
                                 event_filter(erlami_message:get(Old_Event, "event"),
                                                 erlami_message:set(Old_Event, "exten", From_Did), Server);
                         false ->lager:info("~nzconductor_~p: ~p Answer: ~p",[Server,Event,Data_Bin])
@@ -270,12 +270,12 @@ event_filter({ok,"Newchannel"}, Event, Server) ->
                  }],
     [[Domain,Driver]] = ets:select(servers,MatchSpec),
     Param = cnd_utils:get_client_parameters(Domain),
-                                                %    case cnd_utils:get_value(<<"debug">>,Param) of
+                                                %    case kz_json:get_value(<<"debug">>,Param) of
                                                 %                1 -> spawn('erlami_handler','forward_event',[Event, Server]);
                                                 %                _ -> ok
                                                 %            end,
     Client_Js = cnd_utils:get_client_js(Domain),
-    Prefix = cnd_utils:get_value([Domain,<<"prefix">>],Client_Js),
+    Prefix = kz_json:get_value([Domain,<<"prefix">>],Client_Js),
     case
         [LinkedId == UniqueId
         ,ChannelStateCheck
@@ -306,9 +306,9 @@ event_filter({ok,"Newchannel"}, Event, Server) ->
             Props = [{#linked.direction, <<"Inbound">>}],
             ets:update_element(linkedtab, UniqueId, Props),
             Param_Number = cnd_utils:get_client_parameters_for_number(Domain,Exten),
-            case cnd_utils:get_value(<<"no_inbound">>,Param_Number) of
+            case kz_json:get_value(<<"no_inbound">>,Param_Number) of
                 1 -> not_send;
-                _ -> case cnd_utils:get_value(<<"debug">>,Param) of
+                _ -> case kz_json:get_value(<<"debug">>,Param) of
                          1 -> lager:info("
 zconductor_~p: NewChannel Inbound Call.
 zconductor:\tLinkedId: ~p,
@@ -351,9 +351,9 @@ zconductor. ", [<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,Lin
             Props_Calls = [{#calls.answer_internal, Calleridnum}],
             ets:update_element(calls, LinkedId, Props_Calls),
             Param_Number = cnd_utils:get_client_parameters_for_number(Domain,Calleridnum),
-            case cnd_utils:get_value(<<"no_outbound">>,Param_Number) of
+            case kz_json:get_value(<<"no_outbound">>,Param_Number) of
                 1 -> not_send;
-                _ -> case cnd_utils:get_value(<<"debug">>,Param) of
+                _ -> case kz_json:get_value(<<"debug">>,Param) of
                         1 -> lager:info("
 zconductor_~p: NewChannel Simple Outbound Call.
 zconductor:\tLinkedId: ~p,
@@ -386,7 +386,7 @@ zconductor. ", [<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,Lin
                                  }
                           ),
             Props = [{#linked.direction, <<"Internal">>},{#linked.answer, Calleridnum}],
-                                                %    case cnd_utils:get_value(<<"debug">>,Param) of
+                                                %    case kz_json:get_value(<<"debug">>,Param) of
                                                 %        1 -> lager:info("~nNewChannel Internal Call.~n\t LinkedId: ~p,~n\t From: ~p,~n\t To: ~p
                                                 %               [LinkedId,Calleridnum,Exten]);
                                                 %        _ -> ok
@@ -433,9 +433,9 @@ zconductor. ", [<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,Lin
                             ],
                     ets:update_element(linkedtab, UniqueId, Props),
                     Param_Number = cnd_utils:get_client_parameters_for_number(Domain,Calleridnum),
-                    case cnd_utils:get_value(<<"no_outbound">>,Param_Number) of
+                    case kz_json:get_value(<<"no_outbound">>,Param_Number) of
                         1 -> not_send;
-                        _ -> case cnd_utils:get_value(<<"debug">>,Param) of
+                        _ -> case kz_json:get_value(<<"debug">>,Param) of
                                 1 -> lager:info("
 zconductor_~p: NewChannel C2Call Internal Call With Standard Mode.
 zconductor:\tLinkedId: ~p,
@@ -446,7 +446,7 @@ zconductor. ", [<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,Lin
                             end,
                             spawn('erlami_handler','send_to_driver',[Server,'create_call',UniqueId])
                     end;
-                _ -> case cnd_utils:get_value(<<"debug_erlami_unknown">>,Param) of
+                _ -> case kz_json:get_value(<<"debug_erlami_unknown">>,Param) of
                          1 -> spawn('erlami_handler','forward_event',[Event, Server]);
                          _ -> ok
                      end
@@ -491,9 +491,9 @@ zconductor. ", [<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,Lin
                             ],
                     ets:update_element(linkedtab, UniqueId, Props),
                     Param_Number = cnd_utils:get_client_parameters_for_number(Domain,Calleridnum),
-                    case cnd_utils:get_value(<<"no_outbound">>,Param_Number) of
+                    case kz_json:get_value(<<"no_outbound">>,Param_Number) of
                         1 -> not_send;
-                        _ -> case cnd_utils:get_value(<<"debug">>,Param) of
+                        _ -> case kz_json:get_value(<<"debug">>,Param) of
                                 1 -> lager:info("
 zconductor_~p: NewChannel C2Call Internal Call With Standard Mode.
 zconductor:\tLinkedId: ~p,
@@ -504,7 +504,7 @@ zconductor. ", [<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,Lin
                             end,
                             spawn('erlami_handler','send_to_driver',[Server,'create_call',UniqueId])
                     end;
-                _ -> case cnd_utils:get_value(<<"debug">>,Param) of
+                _ -> case kz_json:get_value(<<"debug">>,Param) of
                          1 -> lager:info("
 zconductor_~p: Error In NewChannel C2Call Internal Call Local With Standard Mode.
 zconductor:\tLinkedId: ~p,
@@ -514,7 +514,7 @@ zconductor:\t~p
 zconductor. ", [<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,LinkedId,Exten,Exten_NoChange,ets:select(c2calls,MatchSpec_C2calls)]);
                          _ -> ok
                      end,
-                     case cnd_utils:get_value(<<"debug_erlami_unknown">>,Param) of
+                     case kz_json:get_value(<<"debug_erlami_unknown">>,Param) of
                          1 -> spawn('erlami_handler','forward_event',[Event, Server]);
                          _ -> ok
                      end
@@ -537,7 +537,7 @@ zconductor. ", [<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,Lin
             [From,Owner_Id,Owner_Type,Client_Id,Client_Type,From_Id] = case ets:select(c2calls,MatchSpec_C2calls) of
                                                                            [[From1,Owner_Id1,Owner_Type1,Client_Id1,Client_Type1,From_Id1,_To]|_] -> 
                                                                                [From1,Owner_Id1,Owner_Type1,Client_Id1,Client_Type1,From_Id1];
-                                                                           _ -> %case cnd_utils:get_value(<<"debug">>,Param) of
+                                                                           _ -> %case kz_json:get_value(<<"debug">>,Param) of
                                                 %   1 -> spawn('erlami_handler','forward_event',[Event, Server]);
                                                 %   _ -> ok
                                                 %end,
@@ -567,7 +567,7 @@ zconductor. ", [<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,Lin
                     ,{#linked.callerid, From}
                     ],
             ets:update_element(linkedtab, UniqueId, Props),
-            case cnd_utils:get_value(<<"debug">>,Param) of
+            case kz_json:get_value(<<"debug">>,Param) of
                 1 -> lager:info("
 zconductor: NewChannel C2Call External Call With Revers Mode.
 zconductor:\tLinkedId: ~p,
@@ -579,7 +579,7 @@ zconductor. ", [LinkedId,From,Exten_NoChange]);
             spawn('erlami_handler','send_to_driver',[Server,'create_call',UniqueId]);
       %  [true,_,_,_,_,_,_] ->
         [true,_,_,_,_,_] ->
-            case cnd_utils:get_value(<<"debug_erlami_unknown">>,Param) of
+            case kz_json:get_value(<<"debug_erlami_unknown">>,Param) of
                 1 -> lager:info("
 zconductor_~p: NewChannel UnNown Call:,
 zconductor:\tLinkedId == UniqueId: ~p,
@@ -676,7 +676,7 @@ event_filter({ok,"UserEvent"}, Event, Server) ->
                        ,direction = <<"Inbound">>
                        }
                        ),
-            case cnd_utils:get_value(<<"debug">>,Param) of
+            case kz_json:get_value(<<"debug">>,Param) of
                 1 -> lager:info("
 zconductor_~p: VoiceMail UserEvent Ringing + Answer Internal number for Inbound Call:
 zconductor:\tLinkedId: ~p,
@@ -730,18 +730,18 @@ event_filter({ok,"Newstate"}, Event, Server) ->
                    }],
     [[Domain,Driver]] = ets:select(servers,MatchSpec_D),
     Param = cnd_utils:get_client_parameters(Domain),
-                                                %    case cnd_utils:get_value(<<"debug">>,Param) of
+                                                %    case kz_json:get_value(<<"debug">>,Param) of
                                                 %                1 -> spawn('erlami_handler','forward_event',[Event, Server]);
                                                 %                _ -> ok
                                                 %            end,
     Client_Js = cnd_utils:get_client_js(Domain),
-    Prefix = cnd_utils:get_value([Domain,<<"prefix">>],Client_Js),
+    Prefix = kz_json:get_value([Domain,<<"prefix">>],Client_Js),
     case lists:member(ChannelState,[<<"Ringing">>,<<"Up">>,<<"Ring">>]) of
         true ->
             LinkedId = case erlami_message:get(Event, "linkedid") of
-                           notfound -> case cnd_utils:get_value(<<"debug">>,Param) of
+                           notfound -> case kz_json:get_value(<<"debug">>,Param) of
                                            1 -> lager:info("zconductor_~p: LinkedId Not Found in NewChannel: ~p",[<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,Server]),
-                                                case cnd_utils:get_value(<<"debug_erlami_unknown">>,Param) of
+                                                case kz_json:get_value(<<"debug_erlami_unknown">>,Param) of
                                                     1 -> spawn('erlami_handler','forward_event',[Event, Server]);
                                                     _ -> ok
                                                 end;
@@ -777,9 +777,9 @@ event_filter({ok,"Newstate"}, Event, Server) ->
                     [[Exten1,CallerIdNum1,Direction1,ConnLineNum1]] ->
                         [[Exten1,CallerIdNum1,Direction1,ConnLineNum1]];
                     _ ->
-                        case cnd_utils:get_value(<<"debug">>,Param) of
+                        case kz_json:get_value(<<"debug">>,Param) of
                             1 -> lager:info("zconductor_~p: NewState Linked table Problem: ~p ~p ~p",[<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,Server,LinkedId, ets:lookup(linkedtab,LinkedId)]),
-                                 case cnd_utils:get_value(<<"debug_erlami_unknown">>,Param) of
+                                 case kz_json:get_value(<<"debug_erlami_unknown">>,Param) of
                                      1 -> spawn('erlami_handler','forward_event',[Event, Server]);
                                      _ -> ok
                                  end;
@@ -825,9 +825,9 @@ event_filter({ok,"Newstate"}, Event, Server) ->
                                          }
                                   ),
                     Param_Number = cnd_utils:get_client_parameters_for_number(Domain,Exten),
-                    case cnd_utils:get_value(<<"no_inbound">>,Param_Number) of
+                    case kz_json:get_value(<<"no_inbound">>,Param_Number) of
                         1 -> not_send;
-                        _ -> case cnd_utils:get_value(<<"debug">>,Param) of
+                        _ -> case kz_json:get_value(<<"debug">>,Param) of
                                  1 ->
                                      lager:info("
 zconductor_~p: Ringing Internal number for Inbound Call:
@@ -853,7 +853,7 @@ zconductor. ", [<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,
                     Props_Unique = [{#unique.dialstatus, <<"Ringing">>}],
                     ets:update_element(uniquetab, UniqueId, Props_Unique),
                     spawn('erlami_handler','send_to_driver',[Server,'ringing',UniqueId]),
-                    case cnd_utils:get_value(<<"debug">>,Param) of
+                    case kz_json:get_value(<<"debug">>,Param) of
                         1 -> lager:info("
 zconductor_~p: Ringing Internal number for Internal Call:
 zconductor:\t LinkedId: ~p,
@@ -877,9 +877,9 @@ zconductor. ", [<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,Lin
                                   ],
                     ets:update_element(calls, LinkedId, Props_Calls),
                     Param_Number = cnd_utils:get_client_parameters_for_number(Domain,[CallerIdNum,Calleridnum]),
-                    case cnd_utils:get_value(<<"no_outbound">>,Param_Number) of
+                    case kz_json:get_value(<<"no_outbound">>,Param_Number) of
                         1 -> not_send;
-                        _ -> case cnd_utils:get_value(<<"debug">>,Param) of
+                        _ -> case kz_json:get_value(<<"debug">>,Param) of
                                  1 -> lager:info("
 zconductor_~p: Answer External number for Outbound Call:
 zconductor:\t LinkedId: ~p,
@@ -916,9 +916,9 @@ zconductor. ", [<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,Lin
                                          ,direction = <<"C2Call">>
                                          }),
                     Param_Number = cnd_utils:get_client_parameters_for_number(Domain,CallerIdNum),
-                    case cnd_utils:get_value(<<"no_outbound">>,Param_Number) of
+                    case kz_json:get_value(<<"no_outbound">>,Param_Number) of
                         1 -> not_send;
-                        _ -> case cnd_utils:get_value(<<"debug">>,Param) of
+                        _ -> case kz_json:get_value(<<"debug">>,Param) of
                                 1 -> lager:info("
 zconductor_~p: Answer External number for C2Call:
 zconductor:\t LinkedId: ~p,
@@ -932,7 +932,7 @@ zconductor. ", [<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,Lin
                 <<"Up">> when Direction == <<"C2Call">>
                               andalso LinkedId == UniqueId
                               andalso C2Call_Ext =/= ok -> % Ringing C2Call With Revers Mode
-                                                %    case cnd_utils:get_value(<<"debug">>,Param) of
+                                                %    case kz_json:get_value(<<"debug">>,Param) of
                                                 %        1 -> spawn('erlami_handler','forward_event',[Event, Server]);
                                                 %        _ -> ok
                                                 %    end,
@@ -957,9 +957,9 @@ zconductor. ", [<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,Lin
                                          ,direction = <<"C2Call">>
                                          }),
                     Param_Number = cnd_utils:get_client_parameters_for_number(Domain,Calleridnum),
-                    case cnd_utils:get_value(<<"no_outbound">>,Param_Number) of
+                    case kz_json:get_value(<<"no_outbound">>,Param_Number) of
                         1 -> not_send;
-                        _ -> case cnd_utils:get_value(<<"debug">>,Param) of
+                        _ -> case kz_json:get_value(<<"debug">>,Param) of
                                 1 -> lager:info("
 zconductor_~p: Answer External number for C2Call With Revers Mode:
 zconductor:\t LinkedId: ~p,
@@ -991,9 +991,9 @@ zconductor. ", [<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,Lin
                     ets:update_element(calls, UniqueId, Props_Calls),
                     ets:update_element(calls, LinkedId, Props_Calls),
                     Param_Number = cnd_utils:get_client_parameters_for_number(Domain,Exten),
-                    case cnd_utils:get_value(<<"no_inbound">>,Param_Number) of
+                    case kz_json:get_value(<<"no_inbound">>,Param_Number) of
                         1 -> not_send;
-                        _ -> case cnd_utils:get_value(<<"debug">>,Param) of
+                        _ -> case kz_json:get_value(<<"debug">>,Param) of
                                  1 ->
                                      lager:info("
 zconductor_~p: Answer Internal number for Inbound Call:
@@ -1034,9 +1034,9 @@ zconductor:\t With: ~ts (~p)\n", [<<(z_convert:to_binary(Server))/binary, "_", D
                     ets:update_element(calls, UniqueId, Props_Calls),
                     ets:update_element(calls, LinkedId, Props_Calls),
                     Param_Number = cnd_utils:get_client_parameters_for_number(Domain,Exten),
-                    case cnd_utils:get_value(<<"no_inbound">>,Param_Number) of
+                    case kz_json:get_value(<<"no_inbound">>,Param_Number) of
                         1 -> not_send;
-                        _ -> case cnd_utils:get_value(<<"debug">>,Param) of
+                        _ -> case kz_json:get_value(<<"debug">>,Param) of
                                  1 -> lager:info("
 zconductor_~p: Answer Inbound Call with Redirect:
 zconductor:\t LinkedId: ~p,
@@ -1067,7 +1067,7 @@ zconductor:\t With: ~ts (~p)\n", [<<(z_convert:to_binary(Server))/binary, "_", D
                                   ],
                     ets:update_element(calls, UniqueId, Props_Calls),
                     ets:update_element(calls, LinkedId, Props_Calls),
-                    case cnd_utils:get_value(<<"debug">>,Param) of
+                    case kz_json:get_value(<<"debug">>,Param) of
                         1 -> lager:info("
 zconductor_~p: Answer Internal number for Internal Call:
 zconductor:\tLinkedId: ~p,
@@ -1124,9 +1124,9 @@ zconductor. ", [<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,Lin
                                          }
                                   ),
                     Param_Number = cnd_utils:get_client_parameters_for_number(Domain,ConnectedLineName),
-                    case cnd_utils:get_value(<<"no_inbound">>,Param_Number) of
+                    case kz_json:get_value(<<"no_inbound">>,Param_Number) of
                         1 -> not_send;
-                        _ -> case cnd_utils:get_value(<<"debug">>,Param) of
+                        _ -> case kz_json:get_value(<<"debug">>,Param) of
                                  1 ->
                                      lager:info("
 zconductor_~p: Ringing External number for Inbound Call with Redirection:
@@ -1149,7 +1149,7 @@ zconductor. ", [<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,
                              end,
                              spawn('erlami_handler','send_to_driver',[Server,'ringing_redirect',UniqueId])
                     end;
-                _ -> case cnd_utils:get_value(<<"debug_erlami_unknown">>,Param) of
+                _ -> case kz_json:get_value(<<"debug_erlami_unknown">>,Param) of
                          1 -> spawn('erlami_handler','forward_event',[Event, Server]);
                          _ -> ok
                      end,
@@ -1189,7 +1189,7 @@ event_filter({ok,"Cdr"}, Event, Server) ->
                   end,
     LinkedId = <<(z_convert:to_binary(Server))/binary, "_", (z_convert:to_binary(LinkedId1))/binary>>,
     UniqueId = <<(z_convert:to_binary(Server))/binary, "_", (z_convert:to_binary(UniqueId1))/binary>>,
-    case cnd_utils:get_value(<<"debug">>,Param) of
+    case kz_json:get_value(<<"debug">>,Param) of
         1 -> lager:info("
 zconductor_~p: CDR:
 zconductor:\tLinkedId: ~p,
@@ -1229,7 +1229,7 @@ zconductor. ", [<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,Lin
                        {<<"uniqueid">>,UniqueId}
                       ]},
                                                 % lager:info("Cdr CallerId: ~p ~p",[Callerid0,Callerid]),
-            Props = [{#linked.cdrs, jiffy:encode(cnd_utils:set_value(UniqueId,Cdr_JS,Cdrs))},
+            Props = [{#linked.cdrs, jiffy:encode(kz_json:set_value(UniqueId,Cdr_JS,Cdrs))},
                      {#linked.lastevent, <<"Cdr">>}],
             ets:update_element(linkedtab, LinkedId, Props),
             case LinkedId == UniqueId of
@@ -1315,7 +1315,7 @@ event_filter({ok,"HangupRequest"}, Event, Server) ->
                    }],
     [[Domain]] = ets:select(servers,MatchSpec_D),
     Param = cnd_utils:get_client_parameters(Domain),
-    case cnd_utils:get_value(<<"debug">>,Param) of
+    case kz_json:get_value(<<"debug">>,Param) of
         1 -> lager:info("
 zconductor_~p: HangUpSource:
 zconductor:\tLinkedId: ~p,
@@ -1365,7 +1365,7 @@ event_filter({ok,"Hangup"}, Event, Server, Acc) ->
                    }],
     [[Domain]] = ets:select(servers,MatchSpec_D),
     Param = cnd_utils:get_client_parameters(Domain),
-    case cnd_utils:get_value(<<"debug_erlami">>,Param) of
+    case kz_json:get_value(<<"debug_erlami">>,Param) of
         1 -> % spawn('erlami_handler','forward_event',[Event, Server]),
             ok;
         _ -> ok
@@ -1430,7 +1430,7 @@ event_filter({ok,"Hangup"}, Event, Server, Acc) ->
                    }],
     Direction_check = case Dir_Ch = ets:select(linkedtab,MatchSpec_L) of
                           [[_,_,Direction_check1]] -> Direction_check1;
-                          _ -> case cnd_utils:get_value(<<"debug">>,Param) of
+                          _ -> case kz_json:get_value(<<"debug">>,Param) of
                                    1 -> lager:info("
 zconductor_~p: No LinkedId ~p In:
 zconductor:\tEts: ~p
@@ -1465,12 +1465,12 @@ zconductor. ", [<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,Lin
                                                 %    forward_event(Event, Server),
                     Props = [{#unique.cause, Cause},{#unique.cause_txt, Cause_Txt}],
                     ets:update_element(uniquetab, UniqueId, Props),
-                    case (cnd_utils:get_value(<<"no_inbound">>,Param_Number) == 1 andalso Direction_check == <<"Inbound">>)
+                    case (kz_json:get_value(<<"no_inbound">>,Param_Number) == 1 andalso Direction_check == <<"Inbound">>)
                         orelse
-                        (cnd_utils:get_value(<<"no_outbound">>,Param_Number) == 1 andalso
+                        (kz_json:get_value(<<"no_outbound">>,Param_Number) == 1 andalso
                         (Direction_check == <<"Outbound">> orelse Direction_check == <<"C2Call">>)) of
                         true -> not_send;
-                        _ -> case cnd_utils:get_value(<<"debug">>,Param) of
+                        _ -> case kz_json:get_value(<<"debug">>,Param) of
                                  1 -> lager:info("
 zconductor_~p: Destroy One Channel:
 zconductor:\tLinkedId ~p,
@@ -1489,7 +1489,7 @@ zconductor. ", [<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,Lin
                 _ -> ok
             end;
         false ->
-            case cnd_utils:get_value(<<"debug">>,Param) of
+            case kz_json:get_value(<<"debug">>,Param) of
                 1 -> spawn('erlami_handler','forward_event',[Event, Server]);
                 _ -> ok
             end,
@@ -1497,26 +1497,26 @@ zconductor. ", [<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,Lin
                 case ets:select(linkedtab,MatchSpec_L) of
                     [[Exten1,CallerIdNum1,Direction1]] -> [[Exten1,CallerIdNum1,Direction1]];
                     _ ->
-                        case (cnd_utils:get_value(<<"no_inbound">>,Param_Number) == 1 andalso Direction_check == <<"Inbound">>)
+                        case (kz_json:get_value(<<"no_inbound">>,Param_Number) == 1 andalso Direction_check == <<"Inbound">>)
                             orelse
-                            (cnd_utils:get_value(<<"no_outbound">>,Param_Number) == 1 andalso
+                            (kz_json:get_value(<<"no_outbound">>,Param_Number) == 1 andalso
                             (Direction_check == <<"Outbound">> orelse Direction_check == <<"C2Call">>)) of
                             true -> not_send;
-                            _ -> case cnd_utils:get_value(<<"debug">>,Param) of
+                            _ -> case kz_json:get_value(<<"debug">>,Param) of
                                      1 -> lager:info("
 zconductor_~p: HangUp Linked table Problem net_takogo_zvonka_v_base_ets:
 zconductor:\tLinkedId: ~p,
 zconductor:\tUniqueId: ~p,
 zconductor:\tEts: ~p
 zconductor. ",[<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,LinkedId,UniqueId,ets:lookup(linkedtab,LinkedId)]),
-                                          case cnd_utils:get_value(<<"debug_erlami_unknown">>,Param) of
+                                          case kz_json:get_value(<<"debug_erlami_unknown">>,Param) of
                                               1 -> spawn('erlami_handler','forward_event',[Event, Server]);
                                               _ -> ok
                                           end;
                                      _ -> ok
                                  end
                         end,
-                        Def_number = cnd_utils:get_value(<<"def_number">>,Param),
+                        Def_number = kz_json:get_value(<<"def_number">>,Param),
                         [[Def_number,Def_number,<<"Internal">>]]
                 end,
             MatchSpec = [{#linked{linkedid = UniqueId
@@ -1538,9 +1538,9 @@ zconductor. ",[<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,Link
                              (z_convert:to_binary(S))/binary>>,
                     case Cdr_Link of
                         <<>> -> timer:sleep(1000), % Нет CDR
-                                case cnd_utils:get_value(<<"no_inbound">>,Param_Number) == 1 of
+                                case kz_json:get_value(<<"no_inbound">>,Param_Number) == 1 of
                                     true -> not_send;
-                                    _ -> case cnd_utils:get_value(<<"debug">>,Param) of
+                                    _ -> case kz_json:get_value(<<"debug">>,Param) of
                                              1 -> lager:info("
 zconductor_~p: No CDRS:
 zconductor:\tLinkedId: ~p,
@@ -1575,15 +1575,15 @@ zconductor:\tAcc: ~p", [<<(z_convert:to_binary(Server))/binary, "_", Domain/bina
                             Cdr1 = jiffy:decode(Cdr_Link),
                             {[{_,Cdr_1}|_]} = Cdr1,
                             Destination =
-                                case cnd_utils:get_value([UniqueId,<<"destination">>],Cdr_1) of
+                                case kz_json:get_value([UniqueId,<<"destination">>],Cdr_1) of
                                     undefined -> <<>>;
                                     DE -> DE
                                 end,
-                            EndTime = case cnd_utils:get_value(<<"endtime">>,Cdr_1) of
+                            EndTime = case kz_json:get_value(<<"endtime">>,Cdr_1) of
                                           <<>> -> Date;
                                           E -> E
                                       end,
-                            Cdr = case cnd_utils:get_value(UniqueId,Cdr1) of
+                            Cdr = case kz_json:get_value(UniqueId,Cdr1) of
                                       undefined -> Cdr2 = {[{<<"answertime">>,EndTime},
                                                             {<<"source">>,CallerIdNum},
                                                             {<<"callerid">>,CallerIdNum},
@@ -1592,9 +1592,9 @@ zconductor:\tAcc: ~p", [<<(z_convert:to_binary(Server))/binary, "_", Domain/bina
                                                             {<<"destination">>,Destination},
                                                             {<<"Answer">>,<<>>},
                                                             {<<"endtime">>,EndTime},
-                                                            {<<"recordingfile">>,cnd_utils:get_value(<<"recordingfile">>,Cdr_1)},
-                                                            {<<"Disposition">>,case cnd_utils:get_value(<<"Disposition">>,Cdr_1) of
-                                                                                   undefined -> case cnd_utils:get_value(<<"disposition">>,Cdr_1) of
+                                                            {<<"recordingfile">>,kz_json:get_value(<<"recordingfile">>,Cdr_1)},
+                                                            {<<"Disposition">>,case kz_json:get_value(<<"Disposition">>,Cdr_1) of
+                                                                                   undefined -> case kz_json:get_value(<<"disposition">>,Cdr_1) of
                                                                                                     undefined -> <<"NO ANSWER">>;
                                                                                                     Disp -> Disp
                                                                                                 end;
@@ -1602,8 +1602,8 @@ zconductor:\tAcc: ~p", [<<(z_convert:to_binary(Server))/binary, "_", Domain/bina
                                                                                end},
                                                             {<<"duration">>,<<"0">>},
                                                             {<<"uniqueid">>,UniqueId}]},
-                                                   New_Cdr = cnd_utils:set_value(UniqueId,Cdr2,Cdr1),
-                                                   case cnd_utils:get_value(<<"debug">>,Param) of
+                                                   New_Cdr = kz_json:set_value(UniqueId,Cdr2,Cdr1),
+                                                   case kz_json:get_value(<<"debug">>,Param) of
                                                         1 -> lager:info("
 zconductor_~p: undefined UniqueId CDRS:
 zconductor:\tLinkedId: ~p,
@@ -1618,17 +1618,17 @@ zconductor:\tNew_Cdr: ~p", [<<(z_convert:to_binary(Server))/binary, "_", Domain/
                                                    New_Cdr;
                                       Cdr2 -> Cdr2
                                   end,
-                            Cause_Real = case cnd_utils:get_value(<<"Disposition">>,Cdr_1) of
+                            Cause_Real = case kz_json:get_value(<<"Disposition">>,Cdr_1) of
                                              "NO ANSWER" -> <<"18_0">>;
                                              _ -> Cause
                                          end,
                             Props_C = [{#calls.cdr, jiffy:encode(Cdr)},
                                        {#calls.cause_last, Cause_Real},
                                        {#calls.cause_txt, Cause_Txt},
-                                                %{#calls.duration, z_convert:to_binary(cnd_utils:get_value(<<"billableseconds">>,Cdr_1))},
+                                                %{#calls.duration, z_convert:to_binary(kz_json:get_value(<<"billableseconds">>,Cdr_1))},
                                        {#calls.duration, <<"0">>},
-                                       {#calls.disposition,case cnd_utils:get_value(<<"Disposition">>,Cdr_1) of
-                                                               undefined -> case cnd_utils:get_value(<<"disposition">>,Cdr_1) of
+                                       {#calls.disposition,case kz_json:get_value(<<"Disposition">>,Cdr_1) of
+                                                               undefined -> case kz_json:get_value(<<"disposition">>,Cdr_1) of
                                                                                 undefined -> <<"NO ANSWER">>;
                                                                                 Disp2 -> Disp2
                                                                             end;
@@ -1637,11 +1637,11 @@ zconductor:\tNew_Cdr: ~p", [<<(z_convert:to_binary(Server))/binary, "_", Domain/
                                        {#calls.destination,Destination},
                                        {#calls.starttime, EndTime},
                                        {#calls.endtime, EndTime},
-                                       {#calls.record, cnd_utils:get_value(<<"recordingfile">>,Cdr_1)}],
+                                       {#calls.record, kz_json:get_value(<<"recordingfile">>,Cdr_1)}],
                             ets:update_element(calls, LinkedId, Props_C),
-                            case cnd_utils:get_value(<<"no_inbound">>,Param_Number) of
+                            case kz_json:get_value(<<"no_inbound">>,Param_Number) of
                                 1 -> not_send;
-                                _ -> case cnd_utils:get_value(<<"debug">>,Param) of
+                                _ -> case kz_json:get_value(<<"debug">>,Param) of
                                          1 -> lager:info("
 zconductor_~p: Destroy No Answer Call:
 zconductor:\tLinkedId: ~p,
@@ -1677,12 +1677,12 @@ zconductor. ", [<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,Lin
                 [[Cdrs_Link,Answer]] -> % Окончательная обработка звонка
                     case Cdrs_Link of
                         <<>> -> timer:sleep(500), % Нет CDR
-                                case (cnd_utils:get_value(<<"no_inbound">>,Param_Number) == 1 andalso Direction == <<"Inbound">>)
+                                case (kz_json:get_value(<<"no_inbound">>,Param_Number) == 1 andalso Direction == <<"Inbound">>)
                                     orelse
-                                    (cnd_utils:get_value(<<"no_outbound">>,Param_Number) == 1 andalso
+                                    (kz_json:get_value(<<"no_outbound">>,Param_Number) == 1 andalso
                                     (Direction_check == <<"Outbound">> orelse Direction_check == <<"C2Call">>)) of
                                     true -> not_send;
-                                    _ -> case cnd_utils:get_value(<<"debug">>,Param) of
+                                    _ -> case kz_json:get_value(<<"debug">>,Param) of
                                              1 -> lager:info("
 zconductor_~p: No CDRS:
 zconductor:\tLinkedId: ~p,
@@ -1703,12 +1703,12 @@ zconductor:\tAcc: ~p", [<<(z_convert:to_binary(Server))/binary, "_", Domain/bina
                                                  (z_convert:to_binary(S))/binary>>,
                                         Props_C = [{#calls.starttime, Date}],
                                         ets:update_element(calls, LinkedId, Props_C),
-                                        case (cnd_utils:get_value(<<"no_inbound">>,Param_Number) == 1 andalso Direction == <<"Inbound">>)
+                                        case (kz_json:get_value(<<"no_inbound">>,Param_Number) == 1 andalso Direction == <<"Inbound">>)
                                             orelse
-                                            (cnd_utils:get_value(<<"no_outbound">>,Param_Number) == 1 andalso
+                                            (kz_json:get_value(<<"no_outbound">>,Param_Number) == 1 andalso
                                             (Direction_check == <<"Outbound">> orelse Direction_check == <<"C2Call">>)) of
                                             true -> not_send;
-                                            _ -> case cnd_utils:get_value(<<"debug">>,Param) of
+                                            _ -> case kz_json:get_value(<<"debug">>,Param) of
                                                      1 -> lager:info("
 zconductor_~p: Destroy No Answer Call:
 zconductor:\tLinkedId: ~p,
@@ -1761,7 +1761,7 @@ zconductor. ", [<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,Lin
                                      Props = [{#linked.lastevent, <<"Hangup">>}],
                                      ets:update_element(linkedtab, LinkedId, Props),
                                      {CDRS} = Cdrs,
-                                     case cnd_utils:get_value(<<"debug">>,Param) of
+                                     case kz_json:get_value(<<"debug">>,Param) of
                                          1 -> lager:info("
 zconductor_~p: Cdrs All:
 zconductor:\tLinkedId: ~p,
@@ -1775,41 +1775,41 @@ zconductor. ",[<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,Link
                                                false when Direction == <<"Inbound">> -> 
                                                    Rec1 = lists:filter(fun(X) ->
                                                                                {_,Y} = X, 
-                                                                               cnd_utils:get_value(<<"uniqueid">>,Y) == UniqueId
+                                                                               kz_json:get_value(<<"uniqueid">>,Y) == UniqueId
                                                                        end, CDRS),
                                                    Rec = case Rec1 of
                                                              [{_,Rec2}|_] -> Rec2;
                                                              [] -> [{_,Rec2}|_] = lists:filter(fun(X) ->
                                                                                                        {_,Y} = X, 
-                                                                                                       cnd_utils:get_value(<<"recordingfile">>,Y) =/= <<>>
+                                                                                                       kz_json:get_value(<<"recordingfile">>,Y) =/= <<>>
                                                                                                            andalso
-                                                                                                           cnd_utils:get_value(<<"Disposition">>,Y) == "ANSWERED"
+                                                                                                           kz_json:get_value(<<"Disposition">>,Y) == "ANSWERED"
                                                                                                            andalso
-                                                                                                           cnd_utils:get_value(<<"destination">>,Y) =/= <<"s">>
+                                                                                                           kz_json:get_value(<<"destination">>,Y) =/= <<"s">>
                                                                                                end, CDRS),
                                                                    Rec2;
                                                              _ -> <<"no_record">>
                                                          end,
                                                    AAAA = lists:filter(fun(X) ->
                                                                                       {_,Y} = X,
-                                                                                      cnd_utils:get_value(<<"destination">>,Y) == Answer
+                                                                                      kz_json:get_value(<<"destination">>,Y) == Answer
                                                                               end, CDRS),
                                                    case AAAA of
-                                                        [{_,AAA}|_] -> cnd_utils:set_value(<<"recordingfile">>,
-                                                                        cnd_utils:get_value(<<"recordingfile">>,Rec),AAA);
+                                                        [{_,AAA}|_] -> kz_json:set_value(<<"recordingfile">>,
+                                                                        kz_json:get_value(<<"recordingfile">>,Rec),AAA);
                                                         _ -> [{_,AAA}|_] = lists:filter(fun(X) ->
                                                                                       {_,Y} = X,
-                                                                                      cnd_utils:get_value(<<"uniqueid">>,Y) == LinkedId
+                                                                                      kz_json:get_value(<<"uniqueid">>,Y) == LinkedId
                                                                               end, CDRS),
-                                                                              cnd_utils:set_value(<<"recordingfile">>,
-                                                                                cnd_utils:get_value(<<"recordingfile">>,Rec),AAA)
+                                                                              kz_json:set_value(<<"recordingfile">>,
+                                                                                kz_json:get_value(<<"recordingfile">>,Rec),AAA)
                                                    end;
                                                false when Direction == <<"Outbound">> ->
                                                    [{_,AAA}|_] = lists:filter(fun(X) ->
                                                                                       {_,Y} = X,
-                                                                                      cnd_utils:get_value(<<"uniqueid">>,Y) == LinkedId
+                                                                                      kz_json:get_value(<<"uniqueid">>,Y) == LinkedId
                                                                               end, CDRS), AAA;
-                                               _ -> case cnd_utils:get_value(<<"debug">>,Param) of
+                                               _ -> case kz_json:get_value(<<"debug">>,Param) of
                                                         1 -> lager:info("
 zconductor_~p: Cdrs More 1 position:
 zconductor:\tLinkedId: ~p,
@@ -1822,18 +1822,18 @@ zconductor. ",[<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,Link
                                                         <<"C2Call">> -> 
                                                             CDR_New =
                                                                 lists:filter(fun({X,Y}) ->
-                                                                                     [Rec_File_Type|_] = binary:split(cnd_utils:get_value(<<"recordingfile">>,Y),<<"-">>),
+                                                                                     [Rec_File_Type|_] = binary:split(kz_json:get_value(<<"recordingfile">>,Y),<<"-">>),
                                                                                      (X == LinkedId
                                                                                       andalso 
-                                                                                      cnd_utils:get_value(<<"destination">>,Y) =/= <<"s">>)
+                                                                                      kz_json:get_value(<<"destination">>,Y) =/= <<"s">>)
                                                                                          orelse
                                                                                            (X =/= LinkedId
                                                                                             andalso
-                                                                                            cnd_utils:get_value(<<"destination">>,Y) =/= <<"s">>
+                                                                                            kz_json:get_value(<<"destination">>,Y) =/= <<"s">>
                                                                                                 andalso
-                                                                                            cnd_utils:get_value(<<"Disposition">>,Y) == <<"ANSWERED">>
+                                                                                            kz_json:get_value(<<"Disposition">>,Y) == <<"ANSWERED">>
                                                                                                 andalso
-                                                                                            cnd_utils:get_value(<<"Answer">>,Y) == Answer
+                                                                                            kz_json:get_value(<<"Answer">>,Y) == Answer
                                                                                             andalso
                                                                                             Rec_File_Type =/= <<"internal">>
                                                                                            )
@@ -1855,30 +1855,30 @@ zconductor. ",[<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,Link
                                                              end
                                                     end
                                            end,
-                                     Cause_Real = case cnd_utils:get_value(<<"Disposition">>,Cdr) of
+                                     Cause_Real = case kz_json:get_value(<<"Disposition">>,Cdr) of
                                                       "NO ANSWER" -> <<"18_0">>;
                                                       _ -> Cause
                                                   end,
                                                 %Props_C = [{#calls.answer_internal, Answer_Phone},
-                                     StartTime = case cnd_utils:get_value(<<"answertime">>,Cdr) of
+                                     StartTime = case kz_json:get_value(<<"answertime">>,Cdr) of
                                                      <<>> -> {{Y,M,D},{H,Min,S}} = calendar:gregorian_seconds_to_datetime(calendar:datetime_to_gregorian_seconds(localtime:utc_to_local(calendar:universal_time(),
-                                                                                                                                                                                        "Europe/Moscow")) - z_convert:to_integer(cnd_utils:get_value(<<"duration">>,Cdr))),
+                                                                                                                                                                                        "Europe/Moscow")) - z_convert:to_integer(kz_json:get_value(<<"duration">>,Cdr))),
                                                              <<(z_convert:to_binary(Y))/binary, "-",
                                                                (z_convert:to_binary(M))/binary, "-",
                                                                (z_convert:to_binary(D))/binary, " ",
                                                                (z_convert:to_binary(H))/binary, ":",
                                                                (z_convert:to_binary(Min))/binary, ":",
                                                                (z_convert:to_binary(S))/binary>>;
-                                                     _ -> cnd_utils:get_value(<<"answertime">>,Cdr)
+                                                     _ -> kz_json:get_value(<<"answertime">>,Cdr)
                                                  end,
                                      Props_C = [{#calls.answer_internal, Answer},
                                                 {#calls.cdr, Cdr},
                                                 {#calls.cause_last, Cause_Real},
                                                 {#calls.cause_txt, Cause_Txt},
-                                                {#calls.duration, z_convert:to_binary(cnd_utils:get_value(<<"billableseconds">>,Cdr))},
+                                                {#calls.duration, z_convert:to_binary(kz_json:get_value(<<"billableseconds">>,Cdr))},
                                                 {#calls.starttime, StartTime},
-                                                {#calls.endtime, cnd_utils:get_value(<<"endtime">>,Cdr)},
-                                                {#calls.record, cnd_utils:get_value(<<"recordingfile">>,Cdr)}],
+                                                {#calls.endtime, kz_json:get_value(<<"endtime">>,Cdr)},
+                                                {#calls.record, kz_json:get_value(<<"recordingfile">>,Cdr)}],
                                      ets:update_element(calls, LinkedId, Props_C),
                                      case Direction of
                                          <<"C2Call">> ->
@@ -1908,12 +1908,12 @@ zconductor. ",[<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,Link
                                              end;
                                          _ -> ok
                                      end,
-                                     case (cnd_utils:get_value(<<"no_inbound">>,Param_Number) == 1 andalso Direction == <<"Inbound">>)
+                                     case (kz_json:get_value(<<"no_inbound">>,Param_Number) == 1 andalso Direction == <<"Inbound">>)
                                          orelse
-                                         (cnd_utils:get_value(<<"no_outbound">>,Param_Number) == 1 andalso
+                                         (kz_json:get_value(<<"no_outbound">>,Param_Number) == 1 andalso
                                          (Direction_check == <<"Outbound">> orelse Direction_check == <<"C2Call">>)) of
                                          true -> not_send;
-                                         _ -> case cnd_utils:get_value(<<"debug">>,Param) of
+                                         _ -> case kz_json:get_value(<<"debug">>,Param) of
                                                   1 -> lager:info("
 zconductor_~p: Destroy Call:
 zconductor:\tLinkedId ~p,
@@ -1927,8 +1927,8 @@ zconductor:\tEndtime: ~p",[<<(z_convert:to_binary(Server))/binary, "_", Domain/b
                           ,Answer
                           ,Cause
                           ,Cause_Txt
-                          ,cnd_utils:get_value(<<"duration">>,Cdr)
-                          ,cnd_utils:get_value(<<"endtime">>,Cdr)
+                          ,kz_json:get_value(<<"duration">>,Cdr)
+                          ,kz_json:get_value(<<"endtime">>,Cdr)
                           ]);
                                                   _ -> ok
                                               end,
@@ -1964,14 +1964,14 @@ zconductor:\tEndtime: ~p",[<<(z_convert:to_binary(Server))/binary, "_", Domain/b
                              end
 
                     end;
-                _ -> case (cnd_utils:get_value(<<"no_inbound">>,Param_Number) == 1 andalso Direction == <<"Inbound">>)
+                _ -> case (kz_json:get_value(<<"no_inbound">>,Param_Number) == 1 andalso Direction == <<"Inbound">>)
                          orelse
-                         (cnd_utils:get_value(<<"no_outbound">>,Param_Number) == 1 andalso
+                         (kz_json:get_value(<<"no_outbound">>,Param_Number) == 1 andalso
                          (Direction_check == <<"Outbound">> orelse Direction_check == <<"C2Call">>)) of
                          true -> not_send;
-                         _ -> case cnd_utils:get_value(<<"debug">>,Param) of
+                         _ -> case kz_json:get_value(<<"debug">>,Param) of
                                   1 -> lager:info("Strange situation In HangUp: ~p",[Server]),
-                                       case cnd_utils:get_value(<<"debug_erlami_unknown">>,Param) of
+                                       case kz_json:get_value(<<"debug_erlami_unknown">>,Param) of
                                            1 -> spawn('erlami_handler','forward_event',[Event, Server]);
                                            _ -> ok
                                        end;
@@ -1998,7 +1998,7 @@ forward_event(Event, Server) ->
                    }],
     [[Domain]] = ets:select(servers,MatchSpec_D),
     Param = cnd_utils:get_client_parameters(Domain),
-    case cnd_utils:get_value(<<"debug">>,Param) of
+    case kz_json:get_value(<<"debug">>,Param) of
         1 ->
             lager:info("
 zconductor_~p: forward_event:
@@ -2031,7 +2031,7 @@ send_to_driver(Server,Do,Data) ->
             case ets:select(servers,MatchSpec_D) of
                 [[Domain]] ->
                     Param = cnd_utils:get_client_parameters(Domain),
-                    case cnd_utils:get_value(<<"debug">>,Param) of
+                    case kz_json:get_value(<<"debug">>,Param) of
                         1 -> ok;%lager:info("Send to Driver: ~p ~p ~p ~p",[Domain,Server,Do,Data]);
                         _ -> ok
                     end,
@@ -2071,7 +2071,7 @@ zconductor. ", [z_convert:ti_binary(Server), z_convert:to_binary(Server), Do, Da
             case ets:select(servers,MatchSpec_D) of
                 [[Domain]] ->
                     Param = cnd_utils:get_client_parameters(Domain),
-                    case cnd_utils:get_value(<<"debug">>,Param) of
+                    case kz_json:get_value(<<"debug">>,Param) of
                         1 -> lager:info("
 zconductor_~p: SendToDriver Server:
 zconductor:\tServer: ~p,
@@ -2081,7 +2081,7 @@ zconductor. ", [<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,z_c
                         _ -> ok
                     end,
                     spawn(statflow,z_convert:to_atom(Do),[z_convert:to_binary(Server),Data]),
-                    case cnd_utils:get_value(<<"debug">>,Param) of
+                    case kz_json:get_value(<<"debug">>,Param) of
                         1 -> ok;%lager:info("Send to Driver: ~p ~p ~p ~p",[Domain,Server,Do,Data]);
                         _ -> ok
                     end,

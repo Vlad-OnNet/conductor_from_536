@@ -76,7 +76,7 @@ user_update_phone(Domain,Id,Phone,Mobile) ->
 -spec get_offices(any(), any()) -> any().
 get_offices(Domain,local) ->
     Param = cnd_utils:get_client_parameters(Domain),
-%    case cnd_utils:get_value(<<"debug">>,Param) of
+%    case kz_json:get_value(<<"debug">>,Param) of
 %        1 -> lager:info("~p  ~p ",[<<"get_offices">>,local]);
 %        _ -> ok
 %    end,
@@ -93,7 +93,7 @@ get_offices(Domain,local) ->
             catch _:_ -> Offices
             end;
         [] -> [];
-        Err -> case cnd_utils:get_value(<<"debug">>,Param) of
+        Err -> case kz_json:get_value(<<"debug">>,Param) of
                    1 -> lager:info("
 zconductor_~p: get_offices, local:
 zconductor:\tErr: ~p
@@ -112,7 +112,7 @@ get_source_id_by_domain(Domain,<<"CALL">>,<<"Звонок"/utf8>>) ->
 -spec get_office(any(), any()) -> any().
 get_office(Domain,Id) ->
 %    Param = cnd_utils:get_client_parameters(Domain),
-%    case cnd_utils:get_value(<<"debug">>,Param) of
+%    case kz_json:get_value(<<"debug">>,Param) of
 %        1 -> lager:info("~p  ~p ",[<<"get_office">>,Id]);
 %        _ -> ok
 %    end,
@@ -130,7 +130,7 @@ get_office(Domain,Id) ->
 -spec get_users(any(), any()) -> any().
 get_users(Domain,local) ->
     Param = cnd_utils:get_client_parameters(Domain),
-    case cnd_utils:get_value(<<"debug">>,Param) of
+    case kz_json:get_value(<<"debug">>,Param) of
         1 -> lager:info("
 zconductor_~p: get_users, ~p
 zconductor. ",[Domain, local]);
@@ -167,7 +167,7 @@ get_lines(Domain,local) ->
 -spec get_lines(any(), any(), any()) -> any().
 get_lines(Domain,local,Count) ->
     Param = cnd_utils:get_client_parameters(Domain),
-    case cnd_utils:get_value(<<"debug">>,Param) of
+    case kz_json:get_value(<<"debug">>,Param) of
         1 -> lager:info("
 zconductor_~p: get_lines, local, Count: ~p
 zconductor. ",[Domain, local, Count]);
@@ -191,7 +191,7 @@ zconductor. ",[Domain, local, Count]);
                              timer:sleep(200),
                              get_lines(Domain,local,Count + 1);
         [] -> [];
-        Err -> case cnd_utils:get_value(<<"debug">>,Param) of
+        Err -> case kz_json:get_value(<<"debug">>,Param) of
                    1 -> lager:info("
 zconductor_~p: get_lines, local:
 zconductor:\tErr: ~p
@@ -228,8 +228,8 @@ create_call(Domain,UniqueId) ->
                        }],
     [[From,To,Direction,LinkedId]] = ets:select(calls,MatchSpec_calls),
     Param = cnd_utils:get_client_parameters_for_number(Domain,[To,From]),
-    lager:info("Param: ~p ~p ~p",[Param,cnd_utils:get_value(<<"create_lead">>,Param),cnd_utils:get_value(<<"create_repeat_lead">>,Param)]),
-    case cnd_utils:get_value(<<"debug">>,Param) of
+    lager:info("Param: ~p ~p ~p",[Param,kz_json:get_value(<<"create_lead">>,Param),kz_json:get_value(<<"create_repeat_lead">>,Param)]),
+    case kz_json:get_value(<<"debug">>,Param) of
         1 -> lager:info("
 zconductor_~p: create_call:
 zconductor:\tUniqueId: ~p
@@ -243,7 +243,7 @@ zconductor. ",[Domain, UniqueId]);
                        _ -> From
                    end,
     Client = get_searchCrmClientId(Domain,Check_Number), % Естьли Клиент, Компания, Лид, Дело?
-    case cnd_utils:get_value(<<"debug">>,Param) of
+    case kz_json:get_value(<<"debug">>,Param) of
         1 -> lager:info("
 zconductor_~p: Create Call Found Object:
 zconductor:\t:Client: ~p
@@ -259,13 +259,13 @@ zconductor. ",[Domain, Client]);
         end,
     case Client of
         [<<>>,<<>>,<<>>,<<>>] when Direction == <<"Inbound">> ->
-            [Status1,Answer1,Client1] = case cnd_utils:get_value(<<"create_lead">>,Param) of
+            [Status1,Answer1,Client1] = case kz_json:get_value(<<"create_lead">>,Param) of
                                             1  -> send_to_driver(Domain,'add_lead',[From,To,Direction,Line_Name,Line_Id,Source,<<>>,<<>>]);
                                             _ -> [ok,<<>>,<<>>]
                                         end,
             case Status1 of
                 ok -> Asign_New = get_searchCrmEntities_id(Domain,From),
-                      Create_Client = cnd_utils:get_value(<<"create_client">>,Param),
+                      Create_Client = kz_json:get_value(<<"create_client">>,Param),
                       [Status2,Client2] = case Client1 of
                                               <<>> when Create_Client == 1 -> send_to_driver(Domain,'add_client',
                                                                                              [From,To,Direction,Line_Name,Source]);
@@ -288,7 +288,7 @@ zconductor. ",[Domain, Client]);
                                       {#calls.source_id, Source_Id},
                                       {#calls.source, Source},
                                       {#calls.newclient,<<"1">>}],
-                      case cnd_utils:get_value(<<"debug">>,Param) of
+                      case kz_json:get_value(<<"debug">>,Param) of
                           1 -> lager:info("
 zconductor_~p: Create Call Client:
 zconductor:\tLine_Name: ~p,
@@ -305,7 +305,7 @@ zconductor. ",[Domain,Line_Name,Line_Id,Status1,Answer1,Client1,Asign_New,Status
                       end,
                       ets:update_element(calls, UniqueId, Props_Calls1),
                       ets:update_element(calls, LinkedId, Props_Calls1);
-                _ -> case cnd_utils:get_value(<<"debug">>,Param) of
+                _ -> case kz_json:get_value(<<"debug">>,Param) of
                          1 -> lager:info("
 zconductor_~p: Lead Create Error:
 zconductor:\tStatus1: ~p,
@@ -315,7 +315,7 @@ zconductor. ",[Domain,Status1,Answer1]);
                      end
             end;
         [<<>>,<<>>,<<>>,<<>>] when Direction == <<"Outbound">> orelse Direction == <<"C2Call">> ->
-            [Status2,Answer] = case cnd_utils:get_value(<<"create_client">>,Param) of
+            [Status2,Answer] = case kz_json:get_value(<<"create_client">>,Param) of
                                    1 -> send_to_driver(Domain,'add_client',[From,To,Direction,<<>>,<<>>]);
                                    _ -> [ok,<<>>]
                                end,
@@ -340,7 +340,7 @@ zconductor. ",[Domain,Status1,Answer1]);
                             ets:update_element(calls, UniqueId, Props_Calls),
                             ets:update_element(calls, LinkedId, Props_Calls)
                     end;
-                _ -> case cnd_utils:get_value(<<"debug">>,Param) of
+                _ -> case kz_json:get_value(<<"debug">>,Param) of
                          1 -> lager:info("
 zconductor_~p: Client Create Error:
 zconductor:\tStatus2: ~p,
@@ -356,7 +356,7 @@ zconductor. ",[Domain,Status2,Answer, From,To,Direction]);
             Props_Calls0 = [{#calls.crmasign, Asign}],
             ets:update_element(calls, LinkedId, Props_Calls0),
             Object = get_object_by_client_id(Domain,[<<>>,Id_Type,From]),
-            case cnd_utils:get_value(<<"debug">>,Param) of
+            case kz_json:get_value(<<"debug">>,Param) of
                 1 -> lager:info("
 zconductor_~p: Created Object:
 zconductor:\tOld_Id: ~p,
@@ -368,14 +368,14 @@ zconductor. ",[Domain,Old_Id,Id_Type, Object]);
             ets:update_element(calls, UniqueId, Props_Calls0),
             case Object of
                 _ when Object == <<>> -> % orelse Object =/= Old_Id -> % Непонятно, почему изначально было сделано orelse!!!
-                    [Status1,Answer1,Client1] = case cnd_utils:get_value(<<"create_lead">>,Param) of
+                    [Status1,Answer1,Client1] = case kz_json:get_value(<<"create_lead">>,Param) of
                                                     1 -> send_to_driver(Domain,'add_lead',[From,To,Direction,Line_Name,Line_Id,Source,<<>>,<<>>]);
                                                     _ -> [ok,<<>>,<<>>]
                                                 end,
                     case Status1 of
                                                 %   ok -> Asign_New = get_searchCrmEntities_phone(Domain,To),
                         ok -> Asign_New = get_searchCrmEntities_phone(Domain,From),
-                              Create_Client = cnd_utils:get_value(<<"create_client">>,Param),
+                              Create_Client = kz_json:get_value(<<"create_client">>,Param),
                               [Status2,Client2] = case Asign_New of
                                                       <<>> when Create_Client == 1 -> send_to_driver(Domain,'add_client',
                                                                                                      [From,To,Direction,Line_Name,Source]);
@@ -398,13 +398,13 @@ zconductor. ",[Domain,Old_Id,Id_Type, Object]);
                                               {#calls.source, Source},
                                                 %    {#calls.newclient,<<"1">>}],
                                               {#calls.newclient,
-                                               case cnd_utils:get_value(<<"assign_change">>,Param) of
+                                               case kz_json:get_value(<<"assign_change">>,Param) of
                                                    1 -> <<"1">>;
                                                    _ -> <<"0">>
                                                end
                                               }
                                              ],
-                              case cnd_utils:get_value(<<"debug">>,Param) of
+                              case kz_json:get_value(<<"debug">>,Param) of
                                   1 -> lager:info("
 zconductor_~p: Create Call Client:
 zconductor:\tLine_Name: ~p,
@@ -421,7 +421,7 @@ zconductor. ", [Domain,Line_Name,Line_Id,Status1,Answer1,Client1,Asign_New,Statu
                               end,
                               ets:update_element(calls, UniqueId, Props_Calls1),
                               ets:update_element(calls, LinkedId, Props_Calls1);
-                        _ -> case cnd_utils:get_value(<<"debug">>,Param) of
+                        _ -> case kz_json:get_value(<<"debug">>,Param) of
                                  1 -> lager:info("
 zconductor_~p: Lead Create Error:
 zconductor:\tStatus1: ~p,
@@ -430,7 +430,7 @@ zconductor. ",[Domain,Status1,Answer1]);
                                  _ -> ok
                              end
                     end;
-                _ -> [Status1,Answer1,Client1] = case cnd_utils:get_value(<<"create_repeat_lead">>,Param) of
+                _ -> [Status1,Answer1,Client1] = case kz_json:get_value(<<"create_repeat_lead">>,Param) of
                                                     1 -> send_to_driver(Domain,'add_lead',[From,To,Direction,Line_Name,Line_Id,Source,<<>>,<<>>]);
                                                     _ -> [ok,<<>>,<<>>]
                                                 end,
@@ -446,7 +446,7 @@ zconductor. ",[Domain,Status1,Answer1]);
                                                      {#calls.source_id, Source_Id},
                                                      {#calls.source, Source},
                                                      {#calls.newclient,<<"0">>}],
-                                            case cnd_utils:get_value(<<"debug">>,Param) of
+                                            case kz_json:get_value(<<"debug">>,Param) of
                                                 1 -> lager:info("
 zconductor_~p: Set Call Lead:
 zconductor:\tLine_Name: ~p,
@@ -468,12 +468,12 @@ zconductor. ",[Domain,Line_Name,Props]);
                                                   {#calls.source_id, Source_Id},
                                                   {#calls.source, Source},
                                                   {#calls.newclient,
-                                                  case cnd_utils:get_value(<<"assign_change">>,Param) of
+                                                  case kz_json:get_value(<<"assign_change">>,Param) of
                                                       1 -> <<"1">>;
                                                       _ -> <<"0">>
                                                   end
                                                   }],
-                                        case cnd_utils:get_value(<<"debug">>,Param) of
+                                        case kz_json:get_value(<<"debug">>,Param) of
                                             1 -> lager:info("
 zconductor_~p: Create Call Client:
 zconductor:\tLine_Name: ~p,
@@ -490,7 +490,7 @@ zconductor. ", [Domain,Line_Name,Line_Id,Status1,Answer1,Client1,Asign_New,Props
                                 end,
                             ets:update_element(calls, UniqueId, Props_Calls1),
                             ets:update_element(calls, LinkedId, Props_Calls1);
-                        _ -> case cnd_utils:get_value(<<"debug">>,Param) of
+                        _ -> case kz_json:get_value(<<"debug">>,Param) of
                                  1 -> lager:info("
 zconductor_~p: Repeat Lead Create Error:
 zconductor:\tStatus1: ~p,
@@ -507,7 +507,7 @@ zconductor. ",[Domain,Status1,Answer1]);
                                             {#calls.source_id, Source_Id},
                                             {#calls.source, Source},
                                             {#calls.newclient,<<"0">>}],
-                            case cnd_utils:get_value(<<"debug">>,Param) of
+                            case kz_json:get_value(<<"debug">>,Param) of
                                 1 -> lager:info("
 zconductor_~p: Set Call Lead:
 zconductor:\tLine_Name: ~p,
@@ -527,7 +527,7 @@ zconductor. ",[Domain,Line_Name,Props_Calls1]);
             Props_Calls0 = [{#calls.crmasign, Asign}],
             ets:update_element(calls, LinkedId, Props_Calls0),
             ets:update_element(calls, UniqueId, Props_Calls0),
-            case cnd_utils:get_value(<<"debug">>,Param) of
+            case kz_json:get_value(<<"debug">>,Param) of
                 1 -> lager:info("
 zconductor_~p: Client Already Created:
 zconductor:\tClient_Id: ~p
@@ -543,7 +543,7 @@ zconductor. ",[Domain,Client_Id]);
                                                end;
                                        _ -> [Object_Deal,<<"DEAL">>]
                                    end,
-            case cnd_utils:get_value(<<"debug">>,Param) of
+            case kz_json:get_value(<<"debug">>,Param) of
                 1 -> %lager:info("Get_Object: ~p ",[Object]),
                      lager:info("
 zconductor_~p: Lead Already Created:
@@ -555,7 +555,7 @@ zconductor. ",[Domain,Id_Type, Client_Id, Object]);
             end,
             case Object of
                 <<>> -> 
-                    [Status1,Answer1,Client1] = case cnd_utils:get_value(<<"create_lead">>,Param) of
+                    [Status1,Answer1,Client1] = case kz_json:get_value(<<"create_lead">>,Param) of
                                                     1 -> send_to_driver(Domain,'add_lead',[From,To,Direction,Line_Name,Line_Id,Source,Client_Id,Id_Type]);
                                                     _ -> [ok,<<>>,<<>>]
                                                 end,
@@ -572,12 +572,12 @@ zconductor. ",[Domain,Id_Type, Client_Id, Object]);
                                             {#calls.source, Source},
                                                 %    {#calls.newclient,<<"1">>}],
                                             {#calls.newclient,
-                                             case cnd_utils:get_value(<<"assign_change">>,Param) of
+                                             case kz_json:get_value(<<"assign_change">>,Param) of
                                                  1 -> <<"1">>;
                                                  _ -> <<"0">>
                                              end
                                             }],
-                            case cnd_utils:get_value(<<"debug">>,Param) of
+                            case kz_json:get_value(<<"debug">>,Param) of
                                 1 -> lager:info("
 zconductor_~p: Create Call Lead:
 zconductor:\tLine_Name: ~p,
@@ -600,7 +600,7 @@ zconductor:\tAnswer1: ~p
 zconductor. ",[Domain,Status1,Answer1])
                     end;
                 _ -> [Status1,Answer1,Client1] =
-                        case cnd_utils:get_value(<<"create_repeat_lead">>,Param) of
+                        case kz_json:get_value(<<"create_repeat_lead">>,Param) of
                             1 -> send_to_driver(Domain,'add_lead',[From,To,Direction,Line_Name,Line_Id,Source,Client_Id,Id_Type]);
                             _ -> [ok,<<>>,<<>>]
                         end,
@@ -619,7 +619,7 @@ zconductor. ",[Domain,Status1,Answer1])
                                                      {#calls.source_id, Source_Id},
                                                      {#calls.source, Source},
                                                      {#calls.newclient,<<"0">>}],
-                                            case cnd_utils:get_value(<<"debug">>,Param) of
+                                            case kz_json:get_value(<<"debug">>,Param) of
                                                 1 -> lager:info("
 zconductor_~p: Create Call Has Lead:
 zconductor:\tType: ~p,
@@ -639,12 +639,12 @@ zconductor. ", [Domain,Type,Object,Props]);
                                                     {#calls.source_id, Source_Id},
                                                     {#calls.source, Source},
                                                     {#calls.newclient,
-                                                    case cnd_utils:get_value(<<"assign_change">>,Param) of
+                                                    case kz_json:get_value(<<"assign_change">>,Param) of
                                                         1 -> <<"1">>;
                                                         _ -> <<"0">>
                                                     end
                                                     }],
-                                        case cnd_utils:get_value(<<"debug">>,Param) of
+                                        case kz_json:get_value(<<"debug">>,Param) of
                                             1 -> lager:info("
 zconductor_~p: Create Call Client:
 zconductor:\tLine_Name: ~p,
@@ -661,7 +661,7 @@ zconductor. ", [Domain,Line_Name,Line_Id,Status1,Answer1,Client1,Asign_New,Props
                                 end,
                             ets:update_element(calls, UniqueId, Props_Calls1),
                             ets:update_element(calls, LinkedId, Props_Calls1);
-                        _ -> case cnd_utils:get_value(<<"debug">>,Param) of
+                        _ -> case kz_json:get_value(<<"debug">>,Param) of
                                  1 -> lager:info("
 zconductor_~p: Repeat Lead Create Error:
 zconductor:\tStatus1: ~p,
@@ -680,7 +680,7 @@ zconductor. ",[Domain,Status1,Answer1]);
                                             {#calls.source_id, Source_Id},
                                             {#calls.source, Source},
                                             {#calls.newclient,<<"0">>}],
-                            case cnd_utils:get_value(<<"debug">>,Param) of
+                            case kz_json:get_value(<<"debug">>,Param) of
                                 1 -> lager:info("
 zconductor_~p: Create Call Has Lead:
 zconductor:\tType: ~p,
@@ -694,7 +694,7 @@ zconductor. ", [Domain,Type,Object,Props_Calls1]);
                     end
             end;
         [Client_Id,Id_Type,Client_Name,Asign] when Direction == <<"Outbound">> orelse Direction == <<"C2Call">> ->
-            case cnd_utils:get_value(<<"debug">>,Param) of
+            case kz_json:get_value(<<"debug">>,Param) of
                 1 -> lager:info("
 zconductor_~p: Create Call Outbound:
 zconductor:\tClient_Id: ~p,
@@ -724,7 +724,7 @@ zconductor. ", [Domain,Client_Id,Id_Type,Client_Name,Asign]);
                                {#calls.source_id, Source_Id},
                                {#calls.source, Source},
                                {#calls.newclient,<<"0">>}],
-            case cnd_utils:get_value(<<"debug">>,Param) of
+            case kz_json:get_value(<<"debug">>,Param) of
                 1 -> lager:info("
 zconductor_~p: Create Call Has Client or Lead:
 zconductor:\tType: ~p,
@@ -735,7 +735,7 @@ zconductor. ", [Domain,Type,Object,Props_Calls_Out]);
             end,
             ets:update_element(calls, UniqueId, Props_Calls_Out),
             ets:update_element(calls, LinkedId, Props_Calls_Out);
-        _ -> case cnd_utils:get_value(<<"debug">>,Param) of
+        _ -> case kz_json:get_value(<<"debug">>,Param) of
                  1 -> lager:info("
 zconductor_~p: Create Call Clent Error:
 zconductor:\tClient: ~p
@@ -752,7 +752,7 @@ zconductor. ",[Domain,Client,From,To,Direction,LinkedId]);
         <<"C2Call">> -> 
             case Driver of
                 <<"bitrix24">> ->
-                    case cnd_utils:get_value(<<"debug">>,Param) of
+                    case kz_json:get_value(<<"debug">>,Param) of
                         1 -> lager:info("
 zconductor_~p: Search C2Call:
 zconductor:\tDomain: ~p,
@@ -811,7 +811,7 @@ ringing_redirect(Domain,UniqueId) ->
                          }],
     [[From,To,With,With_Name1,Direction,LinkedId,First_Run]] = ets:select(calls,MatchSpec_calls_U),
     Param = cnd_utils:get_client_parameters(Domain),
-    case cnd_utils:get_value(<<"debug">>,Param) of
+    case kz_json:get_value(<<"debug">>,Param) of
         1 -> lager:info("
 zconductor_~p: ringing_redirect:
 zconductor:\tUniqueId: ~p,
@@ -842,10 +842,10 @@ zconductor. ",[Domain,UniqueId,LinkedId,From,To,With,With_Name1,Direction,First_
     [[CrmClientId,CrmClient_Name,CrmClientType,CrmCreateId,CrmCreateType,Asign,With_L,With_Name_L]] = ets:select(calls,MatchSpec_calls_L),
     {User,_} = cnd_utils:get_user_by_phone(Domain,To),
     User_Phone = case cnd_utils:get_user_by_id(Domain,User) of
-                     {<<"-1">>,_} -> cnd_utils:get_value(<<"def_number">>,Param);
+                     {<<"-1">>,_} -> kz_json:get_value(<<"def_number">>,Param);
                      {Us,_} -> Us
                  end,
-    case cnd_utils:get_value(<<"debug">>,Param) of
+    case kz_json:get_value(<<"debug">>,Param) of
         1 -> lager:info("
 zconductor_~p: ringing_redirect:
 zconductor:\tCrmClientId: ~p,
@@ -895,7 +895,7 @@ ringing(Domain,UniqueId,Acc) ->
                          ,[]
                          ,['$$']
                          }],
-    case cnd_utils:get_value(<<"debug">>,Param) of
+    case kz_json:get_value(<<"debug">>,Param) of
         1 -> lager:info("
 zconductor_~p: ringing:
 zconductor:\tUniqueId: ~p,
@@ -907,7 +907,7 @@ zconductor. ",[Domain,UniqueId,Acc,ets:select(calls,MatchSpec_calls_U)]);
     end,
     case ets:select(calls,MatchSpec_calls_U) of
         [[undefined,_,_,_,_,_]] ->
-            case cnd_utils:get_value(<<"debug">>,Param) of
+            case kz_json:get_value(<<"debug">>,Param) of
                 1 -> lager:info("
 zconductor_~p: Ringing ETS error From undefined:
 zconductor:\tUniqueId: ~p,
@@ -918,7 +918,7 @@ zconductor. ",[Domain,UniqueId,Acc,ets:select(calls,MatchSpec_calls_U)]);
                 _ -> ok
             end;
         [[_,undefined,_,_,_,_]] ->
-            case cnd_utils:get_value(<<"debug">>,Param) of
+            case kz_json:get_value(<<"debug">>,Param) of
                 1 -> lager:info("
 zconductor_~p: Ringing ETS error From undefined:
 zconductor:\tUniqueId: ~p,
@@ -976,7 +976,7 @@ zconductor. ",[Domain,UniqueId,Acc,ets:select(calls,MatchSpec_calls_U)]);
                                  true -> CrmClient_Name1;
                                  false -> <<>>
                              end,
-            case cnd_utils:get_value(<<"debug">>,Param) of
+            case kz_json:get_value(<<"debug">>,Param) of
                 1 -> lager:info("
 zconductor_~p: Client Data:
 zconductor:\tCrmClientId: ~p,
@@ -1000,7 +1000,7 @@ zconductor. ", [Domain,CrmClientId,CrmClient_Name,CrmClientType,CrmCreateId,CrmC
                                  ,['$$']
                                  }],
             C2Call_EventType = case ets:select(c2calls,MatchSpec_C2calls) of
-                                   [[Context]] -> cnd_utils:get_value(<<"event">>,Context);
+                                   [[Context]] -> kz_json:get_value(<<"event">>,Context);
                                    _ -> <<>>
                                end,
             [Type,Internal,External,Direct_Ru] = 
@@ -1014,7 +1014,7 @@ zconductor. ", [Domain,CrmClientId,CrmClient_Name,CrmClientType,CrmCreateId,CrmC
                     _ -> ["1",From,To,<<"Неизвестный"/utf8>>]
                 end,
             {User1,User_Param1} = cnd_utils:get_user_by_phone(Domain,Internal),
-            case cnd_utils:get_value(<<"debug">>,Param) of
+            case kz_json:get_value(<<"debug">>,Param) of
                 1 -> lager:info("
 zconductor_~p: Ringing User Search:
 zconductor:\tLinkedId: ~p,
@@ -1025,14 +1025,14 @@ zconductor. ", [Domain,LinkedId,Internal,External,User1]);
                 _ -> ok
             end,
             {User,User_Param} = case User1 of
-                        <<"-1">> -> Def_Phone = cnd_utils:get_value(<<"def_number">>,Param),
+                        <<"-1">> -> Def_Phone = kz_json:get_value(<<"def_number">>,Param),
                                     cnd_utils:get_user_by_phone(Domain,Def_Phone);
                         _ -> {User1,User_Param1}
                    end,
             Show = case User_Param of
                        <<"no_user">> -> 0;
                        _ when Acc >= 10 -> 0;
-                       [Params|_] -> cnd_utils:get_value(<<"show_notice">>,Params);
+                       [Params|_] -> kz_json:get_value(<<"show_notice">>,Params);
                        _ -> 1
                    end,
             [CrmClient,CrmClient_Type] =
@@ -1047,7 +1047,7 @@ zconductor. ", [Domain,LinkedId,Internal,External,User1]);
                                 case cnd_utils:get_user_by_id(Domain,Asign) of
                                     {Ent_Phone1,[_,_,_,Ent_Name1,Ent_SecName1,_]} -> [Ent_Phone1,Ent_Name1,Ent_SecName1];
                                     Ent_Ans ->
-                                        case cnd_utils:get_value(<<"debug">>,Param) of
+                                        case kz_json:get_value(<<"debug">>,Param) of
                                             1 -> lager:info("
 zconductor_~p: Ringing No Client:
 zconductor:\tLinkedId: ~p,
@@ -1086,7 +1086,7 @@ zconductor. ", [Domain,LinkedId,From,To,With,With_Name,Direction,First_Run,Asign
                                 case cnd_utils:get_user_by_id(Domain,Asign) of
                                     {Ent_Phone1,[_,_,_,Ent_Name1,Ent_SecName1,_]} -> [Ent_Phone1,Ent_Name1,Ent_SecName1];
                                     Ent_Ans ->
-                                        case cnd_utils:get_value(<<"debug">>,Param) of
+                                        case kz_json:get_value(<<"debug">>,Param) of
                                             1 -> lager:info("
 zconductor_~p: Ringing No Client:
 zconductor:LinkedId\t: ~p,
@@ -1172,7 +1172,7 @@ zconductor. ", [Domain,LinkedId,From,To,With,With_Name1,With_Name,Direction,Firs
                         _ -> <<>>
                     end,
                 Text = <<Text1/binary, Text2/binary>>,
-                Create_Client = cnd_utils:get_value(<<"create_client">>,cnd_utils:get_client_parameters(Domain)),
+                Create_Client = kz_json:get_value(<<"create_client">>,cnd_utils:get_client_parameters(Domain)),
                 case CrmClientId of
                     <<>> when Acc < 5 andalso Create_Client == 1 -> timer:sleep(400),
                         ringing(Domain,UniqueId,Acc + 1);
@@ -1199,7 +1199,7 @@ zconductor. ", [Domain,LinkedId,From,To,With,With_Name1,With_Name,Direction,Firs
                                                                            User,
                                                                            Text]),
                         Answer_Call_Id = 
-                            case cnd_utils:get_value(<<"CALL_ID">>,Answer) of
+                            case kz_json:get_value(<<"CALL_ID">>,Answer) of
                                 undefined -> <<>>;
                                 ACI -> ACI
                             end,
@@ -1215,13 +1215,13 @@ zconductor. ", [Domain,LinkedId,From,To,With,With_Name1,With_Name,Direction,Firs
                                     _ -> [{Internal,Answer_Call_Id}]
                                 end,
                                 case Status of
-                                    ok -> Props_Calls1 = [{#calls.crmcallid, cnd_utils:get_value(<<"CALL_ID">>,Answer)},
+                                    ok -> Props_Calls1 = [{#calls.crmcallid, kz_json:get_value(<<"CALL_ID">>,Answer)},
                                                 %{#calls.crmcreate, CrmCreateId)},
-                                                %  {#calls.crmcreatetype, cnd_utils:get_value(<<"CRM_ENTITY_TYPE">>,Answer)},
+                                                %  {#calls.crmcreatetype, kz_json:get_value(<<"CRM_ENTITY_TYPE">>,Answer)},
                                                           {#calls.with_name,With_Name},
                                                           {#calls.who_ring,WhoRing_New},
                                                           {#calls.crmuser_id, User}],
-                                          case cnd_utils:get_value(<<"debug">>,Param) of
+                                          case kz_json:get_value(<<"debug">>,Param) of
                                               1 -> lager:info("
 zconductor_~p: Ringing Ok Answer:
 zconductor:\tProps_Calls1: ~p,
@@ -1232,7 +1232,7 @@ zconductor. ",[Domain,Props_Calls1,With_Name]);
                                           ets:update_element(calls, UniqueId, Props_Calls1),
                                           Props_CallsL = [{#calls.with_name,With_Name},{#calls.who_ring,WhoRing_New}],
                                           ets:update_element(calls, LinkedId, Props_CallsL);
-                                    _ -> case cnd_utils:get_value(<<"debug">>,Param) of
+                                    _ -> case kz_json:get_value(<<"debug">>,Param) of
                                             1 -> lager:info("
 zconductor_~p: Ringing Error:
 zconductor:\tStatus: ~p,
@@ -1249,7 +1249,7 @@ zconductor. ",[Domain,Status,Answer,User]);
                         ets:update_element(calls, UniqueId, Props_Calls1);
                     _ -> <<"Internal">>
                 end;
-        _ -> case cnd_utils:get_value(<<"debug">>,Param) of
+        _ -> case kz_json:get_value(<<"debug">>,Param) of
                 1 -> lager:info("
 zconductor_~p: Ringing ETS error:
 zconductor:\tUniqueId: ~p,
@@ -1264,7 +1264,7 @@ zconductor. ",[Domain,UniqueId,Acc,ets:select(calls,MatchSpec_calls_U)]);
 -spec c2call_answer(any(), any()) -> any().
 c2call_answer(Domain,UniqueId) ->
     Param = cnd_utils:get_client_parameters(Domain),
-    case cnd_utils:get_value(<<"debug">>,Param) of
+    case kz_json:get_value(<<"debug">>,Param) of
         1 -> lager:info("
 zconductor_~p: c2call_answer: ~p
 zconductor. ",[Domain,UniqueId]);
@@ -1298,7 +1298,7 @@ zconductor. ",[Domain,UniqueId]);
                          ,[{'or',{'==','$99',To},{'==','$99',cnd_utils:number_change(To)}}]
                          ,['$$']
                          }],
-    case cnd_utils:get_value(<<"debug">>,Param) of
+    case kz_json:get_value(<<"debug">>,Param) of
         1 -> lager:info("
 zconductor_~p: C2call Answer:
 zconductor:\tFrom: ~p,
@@ -1310,7 +1310,7 @@ zconductor. ",[Domain,From,To,ets:select(c2calls,MatchSpec_C2calls)]);
     end,
     [[CallId,_Context,From_Id,_To]|_] = ets:select(c2calls,MatchSpec_C2calls),
     [[CallId_Base]] = ets:select(calls,MatchSpec_calls_L),
-    case cnd_utils:get_value(<<"debug">>,Param) of
+    case kz_json:get_value(<<"debug">>,Param) of
         1 -> lager:info("
 zconductor_~p: C2Call Answer2:
 zconductor:\tCallId_Base: ~p,
@@ -1341,7 +1341,7 @@ answer_redirect(Domain,UniqueId) ->
                    ,[]
                    ,['$$']
                    }],
-    case cnd_utils:get_value(<<"debug">>,Param) of
+    case kz_json:get_value(<<"debug">>,Param) of
         1 -> lager:info("
 zconductor_~p: answer_redirect: 
 zconductor:\tUniqueId: ~p,
@@ -1367,7 +1367,7 @@ voicemail(Domain,UniqueId) ->
                    ,[]
                    ,['$$']
                    }],
-    case cnd_utils:get_value(<<"debug">>,Param) of
+    case kz_json:get_value(<<"debug">>,Param) of
         1 -> lager:info("
 zconductor_~p: voicemail: 
 zconductor:\tUniqueId: ~p,
@@ -1384,7 +1384,7 @@ answer(Domain,UniqueId) ->
     answer(Domain,UniqueId,0).
 answer(Domain,UniqueId,Count) ->
     Param = cnd_utils:get_client_parameters(Domain),
-    case cnd_utils:get_value(<<"debug">>,Param) of
+    case kz_json:get_value(<<"debug">>,Param) of
         1 -> lager:info("
 zconductor_~p: answer:
 zconductor:\tUniqueId: ~p,
@@ -1403,7 +1403,7 @@ zconductor. ",[Domain,UniqueId,Count]);
                    ,['$$']
                    }],
     LinkedId = case ets:select(calls,MatchSpec_U) of
-                   [] -> case cnd_utils:get_value(<<"debug">>,Param) of
+                   [] -> case kz_json:get_value(<<"debug">>,Param) of
                              1 -> lager:info("
 zconductor_~p: No CrmCallId Answer Internal Number in Inbound Call:
 zconductor:\tDomain: ~p,
@@ -1430,7 +1430,7 @@ zconductor. ",[Domain,Domain,UniqueId]);
                                             ,[]
                                             ,['$$']
                                             }],
-                       case cnd_utils:get_value(<<"debug">>,Param) of
+                       case kz_json:get_value(<<"debug">>,Param) of
                            1 -> lager:info("
 zconductor_~p: Answer LinkedId:
 zconductor:\tLinkedId1: ~p,
@@ -1457,7 +1457,7 @@ zconductor. ",[Domain,LinkedId1,Driver,ets:select(calls,MatchSpec_calls_L)]);
                                LinkedId1
                        end;
                    Req_Answer ->
-                       case cnd_utils:get_value(<<"debug">>,Param) of
+                       case kz_json:get_value(<<"debug">>,Param) of
                            1 -> lager:info("
 zconductor_~p: Answer Call without CrmCallId:
 zconductor:\tUniqueId: ~p,
@@ -1494,7 +1494,7 @@ destroy(Domain,UniqueId) ->
                    ,[]
                    ,['$$']
                    }],
-    case cnd_utils:get_value(<<"debug">>,Param) of
+    case kz_json:get_value(<<"debug">>,Param) of
         1 -> lager:info("
 zconductor_~p: destroy:
 zconductor:\tUniqueId: ~p,
@@ -1520,7 +1520,7 @@ zconductor. ",[Domain,UniqueId,ets:select(calls,MatchSpec_U)]);
                                                 % destroy(Domain,User,CrmCallId),
                     case Status of
                         ok ->  ets:delete(calls, UniqueId);
-                        _ -> case cnd_utils:get_value(<<"debug">>,Param) of
+                        _ -> case kz_json:get_value(<<"debug">>,Param) of
                                 1 -> lager:info("
 zconductor_~p: Destroy Error:
 zconductor:\tStatus: ~p,
@@ -1568,7 +1568,7 @@ call_destroy_no_answer(Domain,UniqueId,Count) ->
                    ,['$$']
                    }],
     case ets:select(calls,CallsSpec_U) of
-        [] -> case cnd_utils:get_value(<<"debug">>,Param) of
+        [] -> case kz_json:get_value(<<"debug">>,Param) of
                   1 -> lager:info("
 zconductor_~p: No Calls table []:
 zconductor:\tDomain: ~p,
@@ -1591,7 +1591,7 @@ zconductor. ",[Domain,Domain,UniqueId,Count]);
                                           cnd_utils:check_binary_utf(Name2)
                                  end
                         end,
-            case cnd_utils:get_value(<<"debug">>,Param) of
+            case kz_json:get_value(<<"debug">>,Param) of
                 1 -> lager:info("
 zconductor_~p: call_destroy_no_answer:
 zconductor:\tCount: ~p,
@@ -1620,7 +1620,7 @@ zconductor. ",[Domain,Count,ets:select(calls,CallsSpec_U)]);
                                <<>> ->
                                    case WhoRing of
                                        WR when WR == <<>> orelse WR == [] ->
-                                           {cnd_utils:get_value(<<"def_number">>,Param),<<>>};
+                                           {kz_json:get_value(<<"def_number">>,Param),<<>>};
                                        _ -> lists:nth(rand:uniform(length(WhoRing)), WhoRing)
                                    end;
                                _ -> case cnd_utils:get_user_by_phone(Domain,HUSource) of
@@ -1628,7 +1628,7 @@ zconductor. ",[Domain,Count,ets:select(calls,CallsSpec_U)]);
                                                             {<<"-1">>,_} ->
                                                                 case WhoRing of
                                                                     WR when WR == <<>> orelse WR == [] ->
-                                                                        {cnd_utils:get_value(<<"def_number">>,Param),<<>>};
+                                                                        {kz_json:get_value(<<"def_number">>,Param),<<>>};
                                                                     _ -> lists:nth(rand:uniform(length(WhoRing)), WhoRing)
                                                                 end;
                                                             {HUID,_} -> {HUID1,_} = cnd_utils:get_user_by_id(Domain,HUID),
@@ -1638,7 +1638,7 @@ zconductor. ",[Domain,Count,ets:select(calls,CallsSpec_U)]);
                                                     {HUID1,<<>>}
                                     end
                            end;
-                       AsPhone -> case AsPhone == cnd_utils:get_value(<<"def_number">>,Param) of
+                       AsPhone -> case AsPhone == kz_json:get_value(<<"def_number">>,Param) of
                                       true -> case HUSource of
                                                   <<>> ->
                                                       case WhoRing of
@@ -1668,7 +1668,7 @@ zconductor. ",[Domain,Count,ets:select(calls,CallsSpec_U)]);
                                                 end
                                   end
                    end,
-            case cnd_utils:get_value(<<"debug">>,Param) of
+            case kz_json:get_value(<<"debug">>,Param) of
                 1 -> lager:info("
 zconductor_~p: call_destroy_no_answer:
 zconductor:\tUser_Phone: ~p,
@@ -1701,7 +1701,7 @@ zconductor. ",[Domain,User_Phone,Who_Call,User,Count,ets:select(calls,CallsSpec_
                                                         %                              Name2
                                                         %                     end
                                                         %            end,
-                                                        %    case cnd_utils:get_value(<<"debug">>,Param) of
+                                                        %    case kz_json:get_value(<<"debug">>,Param) of
                                                         %        1 ->  lager:info("Call Destroy No Answer: ~p  ~p  ~p  ~p ",[With_Name,With,Name,From]);
                                                         %        _ -> ok
                                                         %    end,
@@ -1758,7 +1758,7 @@ zconductor. ",[Domain,User_Phone,Who_Call,User,Count,ets:select(calls,CallsSpec_
                            <<"COMPANY">> -> 4;
                            <<"LEAD">> -> 1;
                            <<"DEAL">> -> 2;
-                           _ -> case cnd_utils:get_value(<<"debug">>,Param) of
+                           _ -> case kz_json:get_value(<<"debug">>,Param) of
                                     1 -> lager:info("
 zconductor_~p: Own_Type: ~p
 zconductor. ",[Domain,Own_Type1]);
@@ -1769,7 +1769,7 @@ zconductor. ",[Domain,Own_Type1]);
             Client_Type = case CrmClientType of
                               <<"CONTACT">> -> 3;
                               <<"COMPANY">> -> 4;
-                              _ -> case cnd_utils:get_value(<<"debug">>,Param) of
+                              _ -> case kz_json:get_value(<<"debug">>,Param) of
                                        1 -> lager:info("
 zconductor_~p: Client_Type: ~p
 zconductor. ",[Domain,CrmClientType]);
@@ -1806,7 +1806,7 @@ zconductor. ",[Domain,CrmClientType]);
                                                               <<>>,<<>>]),
                     case Status of
                         ok -> ok;
-                        _ -> case cnd_utils:get_value(<<"debug">>,Param) of
+                        _ -> case kz_json:get_value(<<"debug">>,Param) of
                                  1 -> lager:info("
 zconductor_~p: Add Call Error:
 zconductor:\tStatus: ~p,
@@ -1817,8 +1817,8 @@ zconductor. ",[Domain,Status,Answer]);
                     end;
                 _ -> ok
             end,
-            Reminder_Interval = z_convert:to_integer(cnd_utils:get_value(<<"reminder">>,cnd_utils:get_client_parameters(Domain))),
-            case cnd_utils:get_value(<<"debug">>,Param) of
+            Reminder_Interval = z_convert:to_integer(kz_json:get_value(<<"reminder">>,cnd_utils:get_client_parameters(Domain))),
+            case kz_json:get_value(<<"debug">>,Param) of
                 1 -> lager:info("
 zconductor_~p: Reminder: ~p
 zconductor. ",[Domain,Reminder_Interval]);
@@ -1851,7 +1851,7 @@ zconductor. ",[Domain,Reminder_Interval]);
                                   end,
                     case Own_Id of
                         <<>> ->
-                            case cnd_utils:get_value(<<"debug">>,Param) of
+                            case kz_json:get_value(<<"debug">>,Param) of
                                 1 -> lager:info("
 zconductor_~p: Add Reminder Error: ~p
 zconductor. ",[Domain,<<"no_own_id">>]);
@@ -1862,7 +1862,7 @@ zconductor. ",[Domain,<<"no_own_id">>]);
                                                                        Client_Type,Subject,Text,Date_Start,Date_End,Direct]),
                              case Status1 of
                                  ok -> timer:sleep(5000), ets:delete(calls, UniqueId);
-                                 _ -> case cnd_utils:get_value(<<"debug">>,Param) of
+                                 _ -> case kz_json:get_value(<<"debug">>,Param) of
                                         1 -> lager:info("
 zconductor_~p: Add Reminder Error:
 zconductor:\tStatus1: ~p,
@@ -1881,7 +1881,7 @@ call_destroy(Domain,UniqueId) ->
 
 call_destroy(Domain,UniqueId,Count) ->
     Param = cnd_utils:get_client_parameters(Domain),
-    case cnd_utils:get_value(<<"debug">>,Param) of
+    case kz_json:get_value(<<"debug">>,Param) of
         1 -> lager:info("
 zconductor_~p: call_destroy:
 zconductor:\tUniqueId: ~p,
@@ -1944,7 +1944,7 @@ zconductor. ",[Domain,UniqueId,Count]);
           CrmClient_Name,
           CrmAsign,
           _WhoRing]] -> 
-            case cnd_utils:get_value(<<"debug">>,Param) of
+            case kz_json:get_value(<<"debug">>,Param) of
                 1 -> lager:info("
 zconductor_~p: Call Destroy:
 zconductor:\tCalls: CrmCallId,CrmUser_Id1,Start,EndTime,Cause1,Cause_Txt1,Cause_Last,Duration,Record,HUSource,From,To,With,
@@ -1953,7 +1953,7 @@ zconductor:\t~p
 zconductor. ",[Domain,ets:select(calls,CallsSpec_U)]);
                 _ -> ok
             end,
-            _Def_Num = cnd_utils:get_value(<<"def_number">>,Param),
+            _Def_Num = kz_json:get_value(<<"def_number">>,Param),
             CrmUser_Id = case CrmAsign of
                              <<>> -> CrmUser_Id1;
                              [] -> CrmUser_Id1;
@@ -1969,7 +1969,7 @@ zconductor. ",[Domain,ets:select(calls,CallsSpec_U)]);
                 <<>> when Direction =/= <<"Internal">> andalso Driver == <<"bitrix24">> -> 
                     case Count of
                         _ when Count < 2 ->
-                            case cnd_utils:get_value(<<"debug">>,Param) of
+                            case kz_json:get_value(<<"debug">>,Param) of
                                 1 -> lager:info("
 zconductor_~p: Call Destroy but No CrmCallId:
 zconductor:\tCalls: CrmCallId,CrmUser_Id1,Start,EndTime,Cause1,Cause_Txt1,Cause_Last,Duration,Record,HUSource,From,To,With,
@@ -2006,7 +2006,7 @@ zconductor. ",[Domain,ets:select(calls,CallsSpec_U)]);
                                 end,
                     With_Full = case Direction of
                                     <<"Inbound">> when With =/= <<>> -> 
-                                                % case cnd_utils:get_value(<<"debug">>,Param) of
+                                                % case kz_json:get_value(<<"debug">>,Param) of
                                                 %     1 -> lager:info("Call Destroy: ~p  ~p  ~p  ~p ",[With_Name,With,With_Name1,From]);
                                                 %     _ -> ok
                                                 % end,
@@ -2043,7 +2043,7 @@ zconductor. ",[Domain,ets:select(calls,CallsSpec_U)]);
                                          {<<"-1">>,<<"no_user">>} -> [<<>>,<<>>]
                                      end,
                     Manager = <<Name/binary, " "/utf8, SurName/binary, "("/utf8, (z_convert:to_binary(CrmUser_Id))/binary, ")"/utf8>>,
-                    case cnd_utils:get_value(<<"debug">>,Param) of
+                    case kz_json:get_value(<<"debug">>,Param) of
                         1 -> lager:info("
 zconductor_~p: Set Custom Check:
 zconductor:\tDirection: ~p,
@@ -2071,7 +2071,7 @@ zconductor. ",[Domain,Direction, With]);
                                                                             AddToChat]),
                     case Status of
                         ok when Driver == <<"bitrix24">> ->
-                                                %          case Newclient orelse Manager == cnd_utils:get_value(<<"def_number">>,Param) of
+                                                %          case Newclient orelse Manager == kz_json:get_value(<<"def_number">>,Param) of
                             case Newclient of
                                 <<"1">> -> send_to_driver(Domain,'update_client_lead',[Crmclientid,Crmclienttype,Crmcreate,
                                                                                        Crmcreatetype,CrmUser_Id,With,With_Name]);
@@ -2081,7 +2081,7 @@ zconductor. ",[Domain,Direction, With]);
                                                 %             record_add(Domain,CrmCallId,Record,Url),
                             case Status of
                                 ok -> timer:sleep(5000), ets:delete(calls, UniqueId);
-                                _ -> case cnd_utils:get_value(<<"debug">>,Param) of
+                                _ -> case kz_json:get_value(<<"debug">>,Param) of
                                          1 -> lager:info("Add Record Error: ~p , Answer: ~p ",[Status1,Answer1]);
                                          _ -> ok
                                      end
@@ -2094,7 +2094,7 @@ zconductor. ",[Domain,Direction, With]);
                             end,
                             timer:sleep(5000), ets:delete(calls, UniqueId);
                         ok -> timer:sleep(5000), ets:delete(calls, UniqueId);
-                        _ -> case cnd_utils:get_value(<<"debug">>,Param) of
+                        _ -> case kz_json:get_value(<<"debug">>,Param) of
                                  1 -> lager:info("
 zconductor_~p: Destroy Call Error:
 zconductor:\tStatus: ~p,
@@ -2219,7 +2219,7 @@ get_driver(Domain) ->
     case ets:select(servers,Match) of
         [] -> <<"no_domain">>;
         [[Driver]] -> Driver;
-        [[Driver]|_] -> case cnd_utils:get_value(<<"debug">>,Param) of
+        [[Driver]|_] -> case kz_json:get_value(<<"debug">>,Param) of
                             1 -> lager:info("
 zconductor_~p: Some Domain in MySQL: Domain: ~p",[Domain,Domain]);
                             _ -> ok
@@ -2243,12 +2243,12 @@ registry(_Domain,_Data) -> ok.
 send_to_driver(Domain,Do,Data) ->
     Driver = get_driver(Domain),
     Param = cnd_utils:get_client_parameters(Domain),
-    case cnd_utils:get_value(<<"debug">>,Param) of
+    case kz_json:get_value(<<"debug">>,Param) of
         1 -> ok;%lager:info("Send to Driver CrmFlow: ~p  ~p  ~p  ~p ",[Domain,Do,Data,Driver]);
         _ -> ok
     end,
     case Driver of
-        <<"no_domain">> -> case cnd_utils:get_value(<<"debug">>,Param) of
+        <<"no_domain">> -> case kz_json:get_value(<<"debug">>,Param) of
                                1 -> lager:info("
 zconductor_~p: No Domain Found: Domain: ~p
 zconductor. ",[Domain,Domain]);

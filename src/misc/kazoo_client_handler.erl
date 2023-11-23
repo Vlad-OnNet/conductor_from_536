@@ -35,10 +35,10 @@ repeate(Frame,_WPID) ->
 ws_handler(Frame,_WPID) ->
     {text,Data1} = Frame,
     Data = jiffy:decode(Data1),
-    Action = cnd_utils:get_value([<<"action">>],Data),
+    Action = kz_json:get_value([<<"action">>],Data),
     [Subscr] = case Action of
-                   <<"reply">> -> cnd_utils:get_value([<<"data">>,<<"subscribed">>],Data);
-                   <<"event">> -> [cnd_utils:get_value([<<"subscription_key">>],Data)];
+                   <<"reply">> -> kz_json:get_value([<<"data">>,<<"subscribed">>],Data);
+                   <<"event">> -> [kz_json:get_value([<<"subscription_key">>],Data)];
                    _ -> io:fwrite("Data: ~p, ~p~n",[Action, Data]),
                         [<<"err.acc.id">>]
                end,
@@ -49,20 +49,20 @@ ws_handler(Frame,_WPID) ->
                 ++ z_convert:to_list(Server) ++ "\""),
                                                 %    gproc:send({p, l, Handler}, Frame),
     [{_,Ets_Account}] = ets:lookup(ws_kazoo,Server),
-    Devices = cnd_utils:get_value(devices,Ets_Account),
-    Routing_Key = cnd_utils:get_value([<<"routing_key">>],Data),
+    Devices = kz_json:get_value(devices,Ets_Account),
+    Routing_Key = kz_json:get_value([<<"routing_key">>],Data),
     case Action of
         <<"event">> ->
-            [Call_To1|_] = binary:split(cnd_utils:get_value([<<"data">>,<<"to">>],Data),<<"@">>),
-            [Call_From1|_] = binary:split(cnd_utils:get_value([<<"data">>,<<"from">>],Data),<<"@">>),
+            [Call_To1|_] = binary:split(kz_json:get_value([<<"data">>,<<"to">>],Data),<<"@">>),
+            [Call_From1|_] = binary:split(kz_json:get_value([<<"data">>,<<"from">>],Data),<<"@">>),
             Call_To = cnd_utils:number_change(binary:replace(Call_To1,<<"+">>,<<"">>)),
             Call_From = cnd_utils:number_change(binary:replace(Call_From1,<<"+">>,<<"">>)),
-            Ev_Name = cnd_utils:get_value([<<"name">>],Data),
-            Call_Id = cnd_utils:get_value([<<"data">>,<<"call_id">>],Data),
-                                                %    Realm = cnd_utils:get_value([<<"data">>,<<"custom_channel_vars">>,<<"realm">>],Data),
-            Other_Leg_Call_Id = cnd_utils:get_value([<<"data">>,<<"other_leg_call_id">>],Data),
-            Other_Leg_Destination_Number = cnd_utils:get_value([<<"data">>,<<"other_leg_destination_number">>],Data),
-            Other_Leg_Destination_Name = cnd_utils:get_value([<<"data">>,<<"other_leg_destination_name">>],Data),
+            Ev_Name = kz_json:get_value([<<"name">>],Data),
+            Call_Id = kz_json:get_value([<<"data">>,<<"call_id">>],Data),
+                                                %    Realm = kz_json:get_value([<<"data">>,<<"custom_channel_vars">>,<<"realm">>],Data),
+            Other_Leg_Call_Id = kz_json:get_value([<<"data">>,<<"other_leg_call_id">>],Data),
+            Other_Leg_Destination_Number = kz_json:get_value([<<"data">>,<<"other_leg_destination_number">>],Data),
+            Other_Leg_Destination_Name = kz_json:get_value([<<"data">>,<<"other_leg_destination_name">>],Data),
             Work = ets:lookup(ws_kazoo,Routing_Key),
             case Work of
                 [] -> ets:insert(ws_kazoo,{Routing_Key});
@@ -152,9 +152,9 @@ ws_handler(Frame,_WPID) ->
                                  andalso Call_To =/= Other_Leg_Destination_Number of
                                  true ->
                                      [{_,Ev_Call}] = ets:lookup(ws_kazoo,Other_Leg_Call_Id),
-                                     Who_Call = cnd_utils:get_value([who_call],Ev_Call),
-                                     Call_From_First = cnd_utils:get_value([call_from_first],Ev_Call),
-                                     With_Number = cnd_utils:get_value([with_number],Ev_Call),
+                                     Who_Call = kz_json:get_value([who_call],Ev_Call),
+                                     Call_From_First = kz_json:get_value([call_from_first],Ev_Call),
+                                     With_Number = kz_json:get_value([with_number],Ev_Call),
                                      case byte_size(Call_From) > 5
                                          andalso its_number(Call_From)
                                          andalso Other_Leg_Destination_Number =/= undefined of
@@ -207,12 +207,12 @@ ws_handler(Frame,_WPID) ->
                                             [Call_To,Call_From_First,With_Number,Call_Id,
                                              Other_Leg_Call_Id,Call_From_First,With_Number]),
                                              ets:insert(ws_kazoo,{Other_Leg_Call_Id,{[{call_id,Other_Leg_Call_Id}
-                                                                                     ,{direction, cnd_utils:get_value([direction],Ev_Call)}
+                                                                                     ,{direction, kz_json:get_value([direction],Ev_Call)}
                                                                                      ,{who_call,lists:append(lists:delete(Call_From,Who_Call),
                                                                                                              [Call_To])}
-                                                                                     ,{with_number, cnd_utils:get_value([with_number],Ev_Call)}
+                                                                                     ,{with_number, kz_json:get_value([with_number],Ev_Call)}
                                                                                      ,{call_from_first,Call_From_First}
-                                                                                     ,{call_from,cnd_utils:get_value([call_from],Ev_Call)}]}}),
+                                                                                     ,{call_from,kz_json:get_value([call_from],Ev_Call)}]}}),
                                              Create_Inbound_Redirect = {[{<<"action">>,<<"create_inbound_redirect">>},
                                                                          {<<"to">>, Call_To},
                                                                          {<<"from">>, Call_From_First},
@@ -291,11 +291,11 @@ ws_handler(Frame,_WPID) ->
                                                             end;
                                                       A1 -> A1
                                                   end,
-                    Direction = cnd_utils:get_value([direction],Ev_Call_Data),
-                    Call_From_First = cnd_utils:get_value([call_from_first],Ev_Call_Data),
-                    With_Number = cnd_utils:get_value([with_number],Ev_Call_Data),
-                    Main = cnd_utils:get_value([main],Ev_Call_Data),
-                    Caller_Id_Number = case cnd_utils:get_value([<<"data">>,<<"other_leg_caller_id_number">>],Data) of
+                    Direction = kz_json:get_value([direction],Ev_Call_Data),
+                    Call_From_First = kz_json:get_value([call_from_first],Ev_Call_Data),
+                    With_Number = kz_json:get_value([with_number],Ev_Call_Data),
+                    Main = kz_json:get_value([main],Ev_Call_Data),
+                    Caller_Id_Number = case kz_json:get_value([<<"data">>,<<"other_leg_caller_id_number">>],Data) of
                                            undefined -> undefined;
                                            C -> cnd_utils:number_change(binary:replace(C,<<"+">>,<<"">>))
                                        end,
@@ -381,21 +381,21 @@ ws_handler(Frame,_WPID) ->
                     ets:delete(ws_kazoo,Routing_Key);
                 <<"CHANNEL_DESTROY">> when Work == [] ->
                                                 %      lager:info("Frame Destroy: ~p ~p",[Server,Data]),
-                    Hangup_Code = cnd_utils:get_value([<<"data">>,<<"hangup_code">>],Data),
+                    Hangup_Code = kz_json:get_value([<<"data">>,<<"hangup_code">>],Data),
                                                 %         Hangup_Code = case length(binary:split(Hangup_Code1,<<":">>)) of
                                                 %                           1 -> Hangup_Code1;
                                                 %                           2 -> [_,Code1] = binary:split(Hangup_Code1,<<":">>),
                                                 %                                Code1;
                                                 %                           _ -> lager:info("Hangup Code non standard: ~p",[Hangup_Code1])
                                                 %                       end,
-                    Hangup_Cause = cnd_utils:get_value([<<"data">>,<<"hangup_cause">>],Data),
-                    Media_Id = cnd_utils:get_value([<<"data">>,<<"custom_channel_vars">>,<<"media_recording_id">>],Data),
-                    Billing_Seconds = cnd_utils:get_value([<<"data">>,<<"billing_seconds">>],Data),
-                    Callee_Id_Number = case cnd_utils:get_value([<<"data">>,<<"callee_id_number">>],Data) of
+                    Hangup_Cause = kz_json:get_value([<<"data">>,<<"hangup_cause">>],Data),
+                    Media_Id = kz_json:get_value([<<"data">>,<<"custom_channel_vars">>,<<"media_recording_id">>],Data),
+                    Billing_Seconds = kz_json:get_value([<<"data">>,<<"billing_seconds">>],Data),
+                    Callee_Id_Number = case kz_json:get_value([<<"data">>,<<"callee_id_number">>],Data) of
                                            undefined -> undefined;
                                            C -> cnd_utils:number_change(binary:replace(C,<<"+">>,<<"">>))
                                        end,
-                    Call_End_Time = cnd_utils:get_value([<<"data">>,<<"timestamp">>],Data),
+                    Call_End_Time = kz_json:get_value([<<"data">>,<<"timestamp">>],Data),
                     [{Ev_Call_Id,Ev_Call_Data}] = case ets:lookup(ws_kazoo,Call_Id) of
                                                       [] -> case ets:lookup(ws_kazoo,Other_Leg_Call_Id) of
                                                                 [] -> [{[],[]}];
@@ -406,8 +406,8 @@ ws_handler(Frame,_WPID) ->
                                                 %              case Ev_Call_Id == Call_Id of
                                                 %                  true ->
                                                 %                      [{_,File}] = ets:lookup(ws_kazoo,Server),
-                                                %                      Account_Id  = cnd_utils:get_value([account_id],File),
-                                                %                      Auth_Token  = cnd_utils:get_value([access_token],File),
+                                                %                      Account_Id  = kz_json:get_value([account_id],File),
+                                                %                      Auth_Token  = kz_json:get_value([access_token],File),
                                                 %                      Link = "https://kz533.onnet.su:8443/v2/accounts/"
                                                 %                          ++ z_convert:to_list(Account_Id) ++ "/recordings/"
                                                 %                          ++ z_convert:to_list(Media_C2Call1) ++ "?auth_token="
@@ -422,7 +422,7 @@ ws_handler(Frame,_WPID) ->
                     EndTime = <<(z_convert:to_binary(EY))/binary, "-", (z_convert:to_binary(EM))/binary, "-", (z_convert:to_binary(ED))/binary, " ", (z_convert:to_binary(EH))/binary, ":", (z_convert:to_binary(EMin))/binary, ":", (z_convert:to_binary(ES))/binary>>,
                     {{SY,SM,SD},{SH,SMin,SS}} = calendar:gregorian_seconds_to_datetime(Call_End_Time - Billing_Seconds),
                     StartTime = <<(z_convert:to_binary(SY))/binary, "-", (z_convert:to_binary(SM))/binary, "-", (z_convert:to_binary(SD))/binary, " ", (z_convert:to_binary(SH))/binary, ":", (z_convert:to_binary(SMin))/binary, ":", (z_convert:to_binary(SS))/binary>>,
-                    Direction = cnd_utils:get_value([direction],Ev_Call_Data),
+                    Direction = kz_json:get_value([direction],Ev_Call_Data),
                     lager:info("Destroy EV_Call_Data: ~p",[Ev_Call_Data]),
                     case (ets:lookup(ws_kazoo,Call_Id) =/= [] 
                           orelse ets:lookup(ws_kazoo,Other_Leg_Call_Id) =/= [])
@@ -434,8 +434,8 @@ ws_handler(Frame,_WPID) ->
                                 true -> lager:info("Destroy Outbound: To: ~p, From: ~p, Media: ~p,
                                                     Bill_Sec: ~p, Hangup_Cause: ~p, ~p",
                                             [Call_To,Call_From,Media_Id,Billing_Seconds,Hangup_Code,
-                                             cnd_utils:get_value([call_id],Ev_Call_Data)]),
-                                        ets:delete(ws_kazoo,cnd_utils:get_value([<<"Call_Id">>],Ev_Call_Data)),
+                                             kz_json:get_value([call_id],Ev_Call_Data)]),
+                                        ets:delete(ws_kazoo,kz_json:get_value([<<"Call_Id">>],Ev_Call_Data)),
                                         Dest_Outbound_Frame = {[{<<"action">>,<<"destroy_outbound">>},
                                                                 {<<"to">>, Call_To},
                                                                 {<<"from">>, Call_From},
@@ -456,12 +456,12 @@ ws_handler(Frame,_WPID) ->
                                             true -> lager:info("Destroy Internal Leg Outbound: To: ~p, From: ~p, Media: ~p,
                                                                 Bill_Sec: ~p, Hangup_Cause: ~p, ~p",
                                                         [Call_To,Call_From,Media_Id,Billing_Seconds,Hangup_Cause,
-                                                         cnd_utils:get_value([call_id],Ev_Call_Data)]),
+                                                         kz_json:get_value([call_id],Ev_Call_Data)]),
                                                     spawn('kazoo_client_handler','send_to_driver',[Server,'destroy',Call_Id]);
                                             false -> lager:info("Destroy Outbound Call: To: ~p, From: ~p, Media: ~p,
                                                                   Bill_Sec: ~p, Hangup_Cause: ~p, ~p",
                                                           [Call_To,Call_From,Media_Id,Billing_Seconds,Hangup_Cause,
-                                                           cnd_utils:get_value([call_id],Ev_Call_Data)]),
+                                                           kz_json:get_value([call_id],Ev_Call_Data)]),
                                                      spawn('kazoo_client_handler','send_to_driver',[Server,'destroy',Call_Id]),
                                                      spawn('kazoo_client_handler','send_to_driver',[Server,'call_destroy',Call_Id])
                                         end,
@@ -474,24 +474,24 @@ ws_handler(Frame,_WPID) ->
                                     case Media_Id =/= undefined of
                                         true ->
                                             [Hangup,Last_Answer,Bill_Seconds] =
-                                                case cnd_utils:get_value([hangup_cause],Ev_Call_Data) of
+                                                case kz_json:get_value([hangup_cause],Ev_Call_Data) of
                                                     undefined ->
                                                         timer:sleep(1000),
-                                                        case cnd_utils:get_value([hangup_cause],Ev_Call_Data) of
+                                                        case kz_json:get_value([hangup_cause],Ev_Call_Data) of
                                                             undefined ->
-                                                                [undefined,cnd_utils:get_value([hangup_cause],Ev_Call_Data),
+                                                                [undefined,kz_json:get_value([hangup_cause],Ev_Call_Data),
                                                                  Billing_Seconds];
-                                                            H1 -> [H1,cnd_utils:get_value([last_answer],Ev_Call_Data),
-                                                                   cnd_utils:get_value([billing_seconds],Ev_Call_Data)]
+                                                            H1 -> [H1,kz_json:get_value([last_answer],Ev_Call_Data),
+                                                                   kz_json:get_value([billing_seconds],Ev_Call_Data)]
                                                         end;
-                                                    H -> [H,cnd_utils:get_value([last_answer],Ev_Call_Data),
-                                                          cnd_utils:get_value([billing_seconds],Ev_Call_Data)]
+                                                    H -> [H,kz_json:get_value([last_answer],Ev_Call_Data),
+                                                          kz_json:get_value([billing_seconds],Ev_Call_Data)]
                                                 end,
                                             lager:info("Destroy All Inbound Call With Media_Id: From: ~p, To: ~p,
                                                              With: ~p, Media: ~p, Bill_Sec: ~p, Hangup_Code: ~p, ~p",
                                                         [Call_From,Last_Answer,Call_To,Media_Id,Bill_Seconds,Hangup,
-                                                         cnd_utils:get_value([call_id],Ev_Call_Data)]),
-                                            ets:delete(ws_kazoo,cnd_utils:get_value([call_id],Ev_Call_Data)),
+                                                         kz_json:get_value([call_id],Ev_Call_Data)]),
+                                            ets:delete(ws_kazoo,kz_json:get_value([call_id],Ev_Call_Data)),
                                             Dest_Inbound_Frame = {[{<<"action">>,<<"destroy_call_inbound">>},
                                                                    {<<"to">>,Last_Answer},
                                                                    {<<"with_number">>, Call_To},
@@ -516,10 +516,10 @@ ws_handler(Frame,_WPID) ->
                                         false -> lager:info("Destroy Inbound Without Media_Id: From: ~p, To: ~p,
                                                              Hangup_Cause: ~p, Bill_Sec: ~p, ~p",
                                                             [Call_From,Call_To,Hangup_Cause,Billing_Seconds,
-                                                             cnd_utils:get_value([call_id],Ev_Call_Data)]),
-                                                 Set1 = cnd_utils:set_value(hangup_cause,Hangup_Cause,Ev_Call_Data),
-                                                 Set2 = cnd_utils:set_value(last_answer,Call_To,Set1),
-                                                 Set3 = cnd_utils:set_value(billing_seconds,Billing_Seconds,Set2),
+                                                             kz_json:get_value([call_id],Ev_Call_Data)]),
+                                                 Set1 = kz_json:set_value(hangup_cause,Hangup_Cause,Ev_Call_Data),
+                                                 Set2 = kz_json:set_value(last_answer,Call_To,Set1),
+                                                 Set3 = kz_json:set_value(billing_seconds,Billing_Seconds,Set2),
                                                  ets:insert(ws_kazoo,{Other_Leg_Call_Id,Set3}),
                                                  Hangup_Code_Check1 = case Hangup_Code of
                                                                           undefined -> <<"sip:200">>;
@@ -564,20 +564,20 @@ ws_handler(Frame,_WPID) ->
                                                 end,
                                     lager:info("Destroy Redirect Inbound: From: ~p, To: ~p, With: ~p,
                                                 Hangup_Cause: ~p, Bill_Sec: ~p, ~p",
-                                                [cnd_utils:get_value([call_from_first],Ev_Call_Data),R_Call_To,
-                                                 cnd_utils:get_value([with_number],Ev_Call_Data),Hangup_Cause,
-                                                 Billing_Seconds,cnd_utils:get_value([call_id],Ev_Call_Data)]),
-                                    Set_1 = cnd_utils:set_value(hangup_cause,Hangup_Cause,Ev_Call_Data),
-                                    Set_2 = cnd_utils:set_value(last_answer,R_Call_To,Set_1),
-                                    Set_3 = cnd_utils:set_value(billing_seconds,Billing_Seconds,Set_2),
+                                                [kz_json:get_value([call_from_first],Ev_Call_Data),R_Call_To,
+                                                 kz_json:get_value([with_number],Ev_Call_Data),Hangup_Cause,
+                                                 Billing_Seconds,kz_json:get_value([call_id],Ev_Call_Data)]),
+                                    Set_1 = kz_json:set_value(hangup_cause,Hangup_Cause,Ev_Call_Data),
+                                    Set_2 = kz_json:set_value(last_answer,R_Call_To,Set_1),
+                                    Set_3 = kz_json:set_value(billing_seconds,Billing_Seconds,Set_2),
                                     ets:insert(ws_kazoo,{Other_Leg_Call_Id,Set_3}),
                                     Dest_Red_Inbound_Frame = {[{<<"action">>,<<"destroy_redirect_inbound">>},
                                                                {<<"to">>, R_Call_To},
-                                                               {<<"from">>, cnd_utils:get_value([call_from_first],
+                                                               {<<"from">>, kz_json:get_value([call_from_first],
                                                                                                 Ev_Call_Data)},
                                                                {<<"hangup_code">>,Hangup_Cause},
                                                                {<<"billing_seconds">>,Billing_Seconds},
-                                                               {<<"with_number">>,cnd_utils:get_value([with_number],
+                                                               {<<"with_number">>,kz_json:get_value([with_number],
                                                                                                       Ev_Call_Data)},
                                                                {call_id,Other_Leg_Call_Id}]},
                                     Handler3 = z_convert:to_atom(<<Server/binary, "_", R_Call_To/binary, "_handler">>),
@@ -592,11 +592,11 @@ ws_handler(Frame,_WPID) ->
                                     lager:info("Destroy Inbound: From: ~p, To: ~p, With: ~p, Hangup_Cause: ~p,
                                                                  Bill_Sec: ~p, ~p",
                                                 [Call_From,Call_To,Callee_Id_Number,Hangup_Cause,Billing_Seconds,
-                                                 cnd_utils:get_value([call_id],Ev_Call_Data)]),
-                                    Set_11 = cnd_utils:set_value(hangup_cause,Hangup_Cause,Ev_Call_Data),
-                                    Set_21 = cnd_utils:set_value(last_answer,Call_To,Set_11),
-                                    Set_31 = cnd_utils:set_value(billing_seconds,Billing_Seconds,Set_21),
-                                    Set_41 = cnd_utils:set_value(media,Media_Id,Set_31),
+                                                 kz_json:get_value([call_id],Ev_Call_Data)]),
+                                    Set_11 = kz_json:set_value(hangup_cause,Hangup_Cause,Ev_Call_Data),
+                                    Set_21 = kz_json:set_value(last_answer,Call_To,Set_11),
+                                    Set_31 = kz_json:set_value(billing_seconds,Billing_Seconds,Set_21),
+                                    Set_41 = kz_json:set_value(media,Media_Id,Set_31),
                                     ets:insert(ws_kazoo,{Other_Leg_Call_Id,Set_41}),
                                     Dest_Int_Inbound_Frame = {[{<<"action">>,<<"destroy_inbound">>},
                                                                {<<"to">>, Call_To},
@@ -627,14 +627,14 @@ ws_handler(Frame,_WPID) ->
                         end,
                     lager:info("Ec_C2Call_Id: ~p",[Ev_C2Call_Id]),
                     case Media_Id =/= undefined
-                        andalso cnd_utils:get_value([direction],Ev_C2Call_Id) == <<"C2Call">>
+                        andalso kz_json:get_value([direction],Ev_C2Call_Id) == <<"C2Call">>
                         andalso Call_To =/= <<"nouser">> andalso Call_From =/= <<"nouser">> of
                         true ->
                             case Call_From == Call_To of
                                 true when length(UCf) >= 1 ->
                                     lager:info("Destroy C2Call Media1: From: ~p, Media: ~p, ~p",
                                                [Call_From,Media_Id,Call_Id_C2Call]),
-                                    ets:insert(ws_kazoo,{Call_Id_C2Call,cnd_utils:set_value(media1,Media_Id,Ev_C2Call_Id)}),
+                                    ets:insert(ws_kazoo,{Call_Id_C2Call,kz_json:set_value(media1,Media_Id,Ev_C2Call_Id)}),
                                     timer:sleep(5000),
                                     [{_,Ev_C2Call_Id2}] =
                                         case ets:lookup(ws_kazoo,Call_Id_C2Call) of
@@ -645,7 +645,7 @@ ws_handler(Frame,_WPID) ->
                                             A11 -> A11
                                         end,
                                     lager:info("Ec_C2Call_Id2: ~p",[Ev_C2Call_Id2]),
-                                    case cnd_utils:get_value([media2],Ev_C2Call_Id2) of
+                                    case kz_json:get_value([media2],Ev_C2Call_Id2) of
                                         undefined -> 
                                             Props_C2Call1 = [{#calls.answer_internal, Call_To},
                                                              {#calls.cause, Hangup_Code}, %Check Code Format
@@ -657,8 +657,8 @@ ws_handler(Frame,_WPID) ->
                                                              {#calls.record, Media_Id}],
                                             ets:update_element(calls, Call_Id_C2Call, Props_C2Call1),
                                             Dest_C2Call_Frame1 = {[{<<"action">>,<<"destroy_c2call">>},
-                                                                   {<<"to">>, cnd_utils:get_value([c2call_to],Ev_C2Call_Id2)},
-                                                                   {<<"from">>, cnd_utils:get_value([c2call_from],Ev_C2Call_Id2)},
+                                                                   {<<"to">>, kz_json:get_value([c2call_to],Ev_C2Call_Id2)},
+                                                                   {<<"from">>, kz_json:get_value([c2call_from],Ev_C2Call_Id2)},
                                                                    {<<"with_number">>,Callee_Id_Number},
                                                                    {<<"media">>,Media_Id},
                                                                    {<<"hangup_code">>,Hangup_Cause},
@@ -668,8 +668,8 @@ ws_handler(Frame,_WPID) ->
                                             spawn('kazoo_client_handler','send_to_driver',[Server,'destroy',Call_Id_C2Call]),
                                             spawn('kazoo_client_handler','send_to_driver',[Server,'call_destroy',Call_Id_C2Call]),
                                             ets:delete(c2calls,<<Domain/binary, "_",
-                                                                 (cnd_utils:get_value([c2call_from],Ev_C2Call_Id2))/binary, "_",
-                                                                 (cnd_utils:get_value([c2call_to],Ev_C2Call_Id2))/binary>>),
+                                                                 (kz_json:get_value([c2call_from],Ev_C2Call_Id2))/binary, "_",
+                                                                 (kz_json:get_value([c2call_to],Ev_C2Call_Id2))/binary>>),
                                             ets:delete(ws_kazoo,Call_Id_C2Call),
                                             gproc:send({p, l, Handler51},  {text, jiffy:encode(Dest_C2Call_Frame1)});
                                         _ -> ok
@@ -678,59 +678,59 @@ ws_handler(Frame,_WPID) ->
                                 true when length(C2cTo) >= 1 ->
                                     lager:info("Destroy C2Call Media2: From: ~p, Media: ~p, ~p",
                                                [Call_From,Media_Id,Call_Id_C2Call]),
-                                    ets:insert(ws_kazoo,{Call_Id_C2Call,cnd_utils:set_value(media2,Media_Id,Ev_C2Call_Id)});
+                                    ets:insert(ws_kazoo,{Call_Id_C2Call,kz_json:set_value(media2,Media_Id,Ev_C2Call_Id)});
                                 false -> ok
                             end;
                         false ->
                             case Call_From == Call_To of
                                 true when UCf == [] andalso C2cTo == [] ->
                                     lager:info("Destroy C2Call Billing Second: ~p ~p",[Billing_Seconds,Call_Id_C2Call]),
-                                    ets:insert(ws_kazoo,{Call_Id_C2Call,cnd_utils:set_value(billing_seconds,Billing_Seconds,Ev_C2Call_Id)});
+                                    ets:insert(ws_kazoo,{Call_Id_C2Call,kz_json:set_value(billing_seconds,Billing_Seconds,Ev_C2Call_Id)});
                                 _ -> ok
                             end
                     end,
-                    case cnd_utils:get_value([c2call_id],Ev_C2Call_Id) == Call_Id_C2Call
-                        andalso Call_To =/= Call_From andalso cnd_utils:get_value([direction],Ev_C2Call_Id) == <<"C2Call">>
+                    case kz_json:get_value([c2call_id],Ev_C2Call_Id) == Call_Id_C2Call
+                        andalso Call_To =/= Call_From andalso kz_json:get_value([direction],Ev_C2Call_Id) == <<"C2Call">>
                         andalso Call_To =/= <<"nouser">> andalso Call_From =/= <<"nouser">> of
                         true ->
-                            case cnd_utils:get_value([media1],Ev_C2Call_Id) == undefined 
-                                andalso cnd_utils:get_value([media2],Ev_C2Call_Id) == undefined of
+                            case kz_json:get_value([media1],Ev_C2Call_Id) == undefined 
+                                andalso kz_json:get_value([media2],Ev_C2Call_Id) == undefined of
                                 true -> 
                                     ets:delete(ws_kazoo,Routing_Key),
                                     timer:sleep(500),
                                     repeate(Frame,_WPID); 
-                                _ -> Media_C2Call1 = cnd_utils:get_value([media1],Ev_C2Call_Id),
+                                _ -> Media_C2Call1 = kz_json:get_value([media1],Ev_C2Call_Id),
                                      MediaId =
-                                         case cnd_utils:get_value([media1],Ev_C2Call_Id) =/= undefined
-                                             andalso cnd_utils:get_value([media2],Ev_C2Call_Id) =/= undefined of
+                                         case kz_json:get_value([media1],Ev_C2Call_Id) =/= undefined
+                                             andalso kz_json:get_value([media2],Ev_C2Call_Id) =/= undefined of
                                              true -> 
                                                  [{_,File}] = ets:lookup(ws_kazoo,Server),
-                                                 Account_Id  = cnd_utils:get_value([account_id],File),
-                                                 Auth_Token  = cnd_utils:get_value([access_token],File),
+                                                 Account_Id  = kz_json:get_value([account_id],File),
+                                                 Auth_Token  = kz_json:get_value([access_token],File),
                                                  Link = "https://kz533.onnet.su:8443/v2/accounts/"
                                                      ++ z_convert:to_list(Account_Id) ++ "/recordings/"
                                                      ++ z_convert:to_list(Media_C2Call1) ++ "?auth_token="
                                                      ++ z_convert:to_list(Auth_Token),
                                                  {_,{_,_,Answer1}} = httpc:request(get, {Link, []}, [{ssl,[{verify,0}]}], []),
                                                  Answer = jiffy:decode(Answer1),
-                                                 Ans_Status = cnd_utils:get_value([<<"status">>],Answer),
+                                                 Ans_Status = kz_json:get_value([<<"status">>],Answer),
                                                  Media_C2Call = case Ans_Status of
                                                                     <<"success">> -> Media_C2Call1;
-                                                                    _ -> cnd_utils:get_value([media2],Ev_C2Call_Id)
+                                                                    _ -> kz_json:get_value([media2],Ev_C2Call_Id)
                                                                 end,
                                                  Media_C2Call;
                                              false -> <<"no_media">>
                                          end,
                                      Bill_Sec =
-                                         case cnd_utils:get_value([billing_seconds],Ev_C2Call_Id) of
+                                         case kz_json:get_value([billing_seconds],Ev_C2Call_Id) of
                                              undefined -> Billing_Seconds;
                                              BSec -> BSec
                                          end, 
                                      case ets:lookup(c2calls,<<Domain/binary, "_", Call_To/binary, "_", Call_From/binary>>) of
                                          [] -> timer:sleep(5000),
                                                case ets:lookup(c2calls,<<Domain/binary, "_",
-                                                                         (cnd_utils:get_value([c2call_from],Ev_C2Call_Id))/binary, "_",
-                                                                         (cnd_utils:get_value([c2call_to],Ev_C2Call_Id))/binary>>) of
+                                                                         (kz_json:get_value([c2call_from],Ev_C2Call_Id))/binary, "_",
+                                                                         (kz_json:get_value([c2call_to],Ev_C2Call_Id))/binary>>) of
                                                    [] -> ok;
                                                    _ -> Hangup_Code_Check = case Hangup_Code of
                                                                                 undefined -> <<"sip:200">>;
@@ -746,8 +746,8 @@ ws_handler(Frame,_WPID) ->
                                                                          {#calls.record, MediaId}],
                                                         ets:update_element(calls, Call_Id_C2Call, Props_C2Call2),
                                                         Dest_C2Call_Frame12 = {[{<<"action">>,<<"destroy_c2call">>},
-                                                                                {<<"to">>, cnd_utils:get_value([c2call_to],Ev_C2Call_Id)},
-                                                                                {<<"from">>, cnd_utils:get_value([c2call_from],Ev_C2Call_Id)},
+                                                                                {<<"to">>, kz_json:get_value([c2call_to],Ev_C2Call_Id)},
+                                                                                {<<"from">>, kz_json:get_value([c2call_from],Ev_C2Call_Id)},
                                                                                 {<<"with_number">>,Callee_Id_Number},
                                                                                 {<<"media">>,Media_Id},
                                                                                 {<<"hangup_code">>,Hangup_Cause},
@@ -760,8 +760,8 @@ ws_handler(Frame,_WPID) ->
                                                         spawn('kazoo_client_handler','send_to_driver',
                                                               [Server,'call_destroy',Call_Id_C2Call]),
                                                         ets:delete(c2calls,<<Domain/binary, "_",
-                                                                             (cnd_utils:get_value([c2call_from],Ev_C2Call_Id))/binary, "_",
-                                                                             (cnd_utils:get_value([c2call_to],Ev_C2Call_Id))/binary>>),
+                                                                             (kz_json:get_value([c2call_from],Ev_C2Call_Id))/binary, "_",
+                                                                             (kz_json:get_value([c2call_to],Ev_C2Call_Id))/binary>>),
                                                         ets:delete(ws_kazoo,Call_Id_C2Call),
                                                         gproc:send({p, l, Handler52},  {text,
                                                                                         jiffy:encode(Dest_C2Call_Frame12)})
@@ -773,7 +773,7 @@ ws_handler(Frame,_WPID) ->
                                              lager:info("Destroy C2Call 2: FromCall_Id_C2Call: ~p, To: ~p,
                                                        Media: ~p, Bill_Sec: ~p, ~p",
                                                        [Call_To,Call_From,MediaId,Bill_Sec,
-                                                        cnd_utils:get_value([call_id],Ev_C2Call_Id)]),
+                                                        kz_json:get_value([call_id],Ev_C2Call_Id)]),
                                              Dest_C2Call_Frame = {[{<<"action">>,<<"destroy_c2call">>},
                                                                    {<<"to">>, Call_From},
                                                                    {<<"from">>, Call_To},

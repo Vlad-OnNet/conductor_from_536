@@ -48,7 +48,7 @@ refresh_token(Domain) ->
                       },[],['$$']}],
     [[File]] = ets:select(z_convert:to_atom(Domain),Match),
     Data = jiffy:decode(File),
-    Refresh_Token = cnd_utils:get_value([Domain,<<"refresh_token">>],Data),
+    Refresh_Token = kz_json:get_value([Domain,<<"refresh_token">>],Data),
     DataBag = {[{<<"client_id">>,?APP_ID},
                 {<<"grant_type">>,<<"refresh_token">>},
                 {<<"refresh_token">>,Refresh_Token},
@@ -59,13 +59,13 @@ refresh_token(Domain) ->
     {_,{_,_,Answer1}} = httpc:request(post, {Link1, [], "application/json",
                                              jiffy:encode(DataBag)}, [{ssl,[{verify,0}]}], []),
     Answer = jiffy:decode(Answer1),
-    Access_Token = cnd_utils:get_value([<<"access_token">>],Answer),
-    Refresh_Token_New = cnd_utils:get_value([<<"refresh_token">>],Answer),
+    Access_Token = kz_json:get_value([<<"access_token">>],Answer),
+    Refresh_Token_New = kz_json:get_value([<<"refresh_token">>],Answer),
     lager:info("Answer: ~p",[Answer]),
-    Token_Expires = os:system_time(second) + z_convert:to_integer(cnd_utils:get_value([<<"expires_in">>],Answer,0)) - 600,
-    Data1 = cnd_utils:set_value([Domain,<<"access_token">>],Access_Token,Data),
-    Data2 = cnd_utils:set_value([Domain,<<"refresh_token">>],Refresh_Token_New,Data1),
-    Data3 = cnd_utils:set_value([Domain,<<"token_expires">>],Token_Expires,Data2),
+    Token_Expires = os:system_time(second) + z_convert:to_integer(kz_json:get_value([<<"expires_in">>],Answer,0)) - 600,
+    Data1 = kz_json:set_value([Domain,<<"access_token">>],Access_Token,Data),
+    Data2 = kz_json:set_value([Domain,<<"refresh_token">>],Refresh_Token_New,Data1),
+    Data3 = kz_json:set_value([Domain,<<"token_expires">>],Token_Expires,Data2),
                                                 % Пишем в SQL
                                                 %  lager:info("Access Token: ~p",[Access_Token]),
     case Access_Token =/= "" andalso Access_Token =/= undefined  of
@@ -98,7 +98,7 @@ check_token(Domain) ->
                       },[],['$$']}],
     [[File]] = ets:select(z_convert:to_atom(Domain),Match),
     Data = jiffy:decode(File),
-    Token_Expires = cnd_utils:get_value([Domain,<<"token_expires">>],Data),
+    Token_Expires = kz_json:get_value([Domain,<<"token_expires">>],Data),
     Now = os:system_time(second),
     case Now >= Token_Expires of
         true -> refresh_token(z_convert:to_binary(Domain)),
@@ -181,24 +181,24 @@ get_users(Domain,Check) ->
         {[],_} -> Link1 = "https://api.u-on.ru/"
                       ++ binary:bin_to_list(Access_Token) ++ "/manager.json",
                   {_,{_,_,Answer1}} = httpc:request(get, {Link1, []}, [{ssl,[{verify,0}]}], []),
-                  Answer = cnd_utils:get_value([<<"users">>],jiffy:decode(Answer1)),
+                  Answer = kz_json:get_value([<<"users">>],jiffy:decode(Answer1)),
                   case Answer of
-                      undefined -> Err = cnd_utils:get_value([<<"error">>],jiffy:decode(Answer1)),
-                                   Err_Desc = cnd_utils:get_value([<<"error_description">>],jiffy:decode(Answer1)),
+                      undefined -> Err = kz_json:get_value([<<"error">>],jiffy:decode(Answer1)),
+                                   Err_Desc = kz_json:get_value([<<"error_description">>],jiffy:decode(Answer1)),
                                    lager:info("uon:get_users/2 Get_Users Anwer: ~p",
                                               [<<Err/binary, ";", Err_Desc/binary>>]),
                                    [];
                       %% Выключить Bitrix и AMI connect. В БД добавить статус "отключен"
                       _ ->  lists:map(fun(X) ->
-                                              Record = #drivers{id = cnd_utils:get_value([<<"u_id">>],X)
-                                                               ,active = cnd_utils:get_value([<<"active">>],X)
-                                                               ,email = cnd_utils:get_value([<<"u_email">>],X)
-                                                               ,name = cnd_utils:get_value([<<"u_name">>],X)
-                                                               ,last_name = cnd_utils:get_value([<<"u_surname">>],X)
-                                                               ,office_id = cnd_utils:get_value([<<"office_id">>],X)
-                                                               ,phone_mobile = cnd_utils:get_value([<<"u_phone_mobile">>],X)
-                                                               ,phone = cnd_utils:get_value([<<"u_phone">>],X)
-                                                               ,ip_internal_number = cnd_utils:get_value([<<"ip_internal_number">>],X)
+                                              Record = #drivers{id = kz_json:get_value([<<"u_id">>],X)
+                                                               ,active = kz_json:get_value([<<"active">>],X)
+                                                               ,email = kz_json:get_value([<<"u_email">>],X)
+                                                               ,name = kz_json:get_value([<<"u_name">>],X)
+                                                               ,last_name = kz_json:get_value([<<"u_surname">>],X)
+                                                               ,office_id = kz_json:get_value([<<"office_id">>],X)
+                                                               ,phone_mobile = kz_json:get_value([<<"u_phone_mobile">>],X)
+                                                               ,phone = kz_json:get_value([<<"u_phone">>],X)
+                                                               ,ip_internal_number = kz_json:get_value([<<"ip_internal_number">>],X)
                                                                },
                                               ets:insert_new(z_convert:to_atom(Domain), Record)
                                       end, Answer),
@@ -209,25 +209,25 @@ get_users(Domain,Check) ->
                           ++ binary:bin_to_list(Access_Token) ++ "/manager.json",
                       {_,{_,_,Answer1}} = httpc:request(get, {Link1, []}, [{ssl,[{verify,0}]}], []),
                                                 %lager:info("Users: ~p",[Answer1]),
-                      Answer = cnd_utils:get_value([<<"users">>],jiffy:decode(Answer1)),
+                      Answer = kz_json:get_value([<<"users">>],jiffy:decode(Answer1)),
                       case Answer of
-                          undefined -> Err = cnd_utils:get_value([<<"error">>],jiffy:decode(Answer1)),
-                                       Err_Desc = cnd_utils:get_value([<<"error_description">>],jiffy:decode(Answer1)),
+                          undefined -> Err = kz_json:get_value([<<"error">>],jiffy:decode(Answer1)),
+                                       Err_Desc = kz_json:get_value([<<"error_description">>],jiffy:decode(Answer1)),
                                        lager:info("uon:get_users/2 Get_Users Anwer: ~p",
                                                   [<<Err/binary, ";", Err_Desc/binary>>]),
                                        [];
                           %% Выключить Bitrix и AMI connect. В БД добавить статус "отключен"
                           _ -> lists:map(fun(X) ->
-                                                 Props = [{#drivers.active, cnd_utils:get_value([<<"active">>],X)}
-                                                         ,{#drivers.email, cnd_utils:get_value([<<"u_email">>],X)}
-                                                         ,{#drivers.name, cnd_utils:get_value([<<"u_name">>],X)}
-                                                         ,{#drivers.last_name, cnd_utils:get_value([<<"u_surname">>],X)}
-                                                         ,{#drivers.office_id, cnd_utils:get_value([<<"office_id">>],X)}
-                                                         ,{#drivers.phone_mobile, cnd_utils:get_value([<<"u_phone_mobile">>],X)}
-                                                         ,{#drivers.phone, cnd_utils:get_value([<<"u_phone">>],X)}
-                                                         ,{#drivers.ip_internal_number, cnd_utils:get_value([<<"ip_internal_number">>],X)}
+                                                 Props = [{#drivers.active, kz_json:get_value([<<"active">>],X)}
+                                                         ,{#drivers.email, kz_json:get_value([<<"u_email">>],X)}
+                                                         ,{#drivers.name, kz_json:get_value([<<"u_name">>],X)}
+                                                         ,{#drivers.last_name, kz_json:get_value([<<"u_surname">>],X)}
+                                                         ,{#drivers.office_id, kz_json:get_value([<<"office_id">>],X)}
+                                                         ,{#drivers.phone_mobile, kz_json:get_value([<<"u_phone_mobile">>],X)}
+                                                         ,{#drivers.phone, kz_json:get_value([<<"u_phone">>],X)}
+                                                         ,{#drivers.ip_internal_number, kz_json:get_value([<<"ip_internal_number">>],X)}
                                                          ],
-                                                 ets:update_element(z_convert:to_atom(Domain), cnd_utils:get_value([<<"u_id">>],X), Props)
+                                                 ets:update_element(z_convert:to_atom(Domain), kz_json:get_value([<<"u_id">>],X), Props)
                                          end, Answer),
                                Users = ets:select(z_convert:to_atom(Domain),Match),
                                Users
@@ -241,11 +241,11 @@ get_searchCrmEntities(Domain,Phone) ->
     Link = "https://api.u-on.ru/" ++ z_convert:to_list(Access_Token)
         ++ "/user/phone/" ++ z_convert:to_list(Phone) ++ ".json",
     {_,{_,_,Answer1}} = httpc:request(get, {Link, []}, [{ssl,[{verify,0}]}], []),
-    lager:info("get_searchCrmEntities: ~p",[cnd_utils:get_value([<<"users">>],jiffy:decode(Answer1))]),
-    case cnd_utils:get_value([<<"users">>],jiffy:decode(Answer1)) of
+    lager:info("get_searchCrmEntities: ~p",[kz_json:get_value([<<"users">>],jiffy:decode(Answer1))]),
+    case kz_json:get_value([<<"users">>],jiffy:decode(Answer1)) of
         [Answer|_] -> 
                                                 %                    lager:info("get_searchCrmEntities: ~p",[Answer]),
-            cnd_utils:get_value(<<"manager_id">>,Answer);
+            kz_json:get_value(<<"manager_id">>,Answer);
         [] -> []
     end.
 
@@ -255,14 +255,14 @@ get_searchCrmClientId(Domain,Phone) ->
     Link = "https://api.u-on.ru/" ++ z_convert:to_list(Access_Token)
         ++ "/user/phone/" ++ z_convert:to_list(Phone) ++ ".json",
     {_,{_,_,Answer1}} = httpc:request(get, {Link, []}, [{ssl,[{verify,0}]}], []),
-    lager:info("get_searchCrmClientId: ~p",[cnd_utils:get_value([<<"users">>],jiffy:decode(Answer1))]),
-    case cnd_utils:get_value([<<"users">>],jiffy:decode(Answer1)) of
+    lager:info("get_searchCrmClientId: ~p",[kz_json:get_value([<<"users">>],jiffy:decode(Answer1))]),
+    case kz_json:get_value([<<"users">>],jiffy:decode(Answer1)) of
         [Answer|_] -> 
-            U_name = cnd_utils:get_value(<<"u_name">>,Answer),
-            U_sname = cnd_utils:get_value(<<"u_sname">>,Answer),
-            U_surname = cnd_utils:get_value(<<"u_surname">>,Answer),
+            U_name = kz_json:get_value(<<"u_name">>,Answer),
+            U_sname = kz_json:get_value(<<"u_sname">>,Answer),
+            U_surname = kz_json:get_value(<<"u_surname">>,Answer),
             Client_Name = <<U_surname/binary, " ", U_name/binary, " ", U_sname/binary>>,
-            [cnd_utils:get_value(<<"u_id">>,Answer),<<"CONTACT">>,Client_Name];
+            [kz_json:get_value(<<"u_id">>,Answer),<<"CONTACT">>,Client_Name];
         [] -> []
     end.
 
@@ -279,14 +279,14 @@ get_lines(Domain) ->
              }],
     Link1 = "https://api.u-on.ru/" ++ binary:bin_to_list(Access_Token) ++ "/source.json",
     {_,{_,_,Answer1}} = httpc:request(get, {Link1, []}, [{ssl,[{verify,0}]}], []),
-    Answer = cnd_utils:get_value([<<"items">>],jiffy:decode(Answer1)),
+    Answer = kz_json:get_value([<<"items">>],jiffy:decode(Answer1)),
     case ets:select(z_convert:to_atom(Domain),Match) of
         [] ->
             lists:map(fun(X) -> 
-                              case binary:split(cnd_utils:get_value([<<"rs_name">>],X),<<" ">>) of
+                              case binary:split(kz_json:get_value([<<"rs_name">>],X),<<" ">>) of
                                   [] ->ok;
                                   [Number|Name] ->
-                                      Record = #drivers{id = <<"line_", (z_convert:to_binary(cnd_utils:get_value([<<"rs_id">>],X)))/binary>>
+                                      Record = #drivers{id = <<"line_", (z_convert:to_binary(kz_json:get_value([<<"rs_id">>],X)))/binary>>
                                                        ,line = Number
                                                        ,name = Name
                                                        },
@@ -295,10 +295,10 @@ get_lines(Domain) ->
                       end, Answer);
         _ -> 
             lists:map(fun(X) -> 
-                              case binary:split(cnd_utils:get_value([<<"rs_name">>],X),<<" ">>) of
+                              case binary:split(kz_json:get_value([<<"rs_name">>],X),<<" ">>) of
                                   [] ->ok;
                                   [_Number|Name] ->
-                                      Match1 = [{#drivers{id = <<"line_", (z_convert:to_binary(cnd_utils:get_value([<<"rs_id">>],X)))/binary>>
+                                      Match1 = [{#drivers{id = <<"line_", (z_convert:to_binary(kz_json:get_value([<<"rs_id">>],X)))/binary>>
                                                          ,name = '$1'
                                                          ,_='_'
                                                          }
@@ -308,7 +308,7 @@ get_lines(Domain) ->
                                       case ets:select(z_convert:to_atom(Domain),Match1) of
                                           [] ->
                                               Record = #drivers{id = <<"line_",
-                                                                       (z_convert:to_binary(cnd_utils:get_value([<<"rs_id">>],X)))/binary>>
+                                                                       (z_convert:to_binary(kz_json:get_value([<<"rs_id">>],X)))/binary>>
                                                                ,name = Name
                                                                },
                                               ets:insert_new(z_convert:to_atom(Domain), Record);
@@ -316,7 +316,7 @@ get_lines(Domain) ->
                                               Props = [{#drivers.name, Name}],
                                               ets:update_element(z_convert:to_atom(Domain),
                                                                  <<"line_",
-                                                                   (z_convert:to_binary(cnd_utils:get_value([<<"rs_id">>],X)))/binary>>, Props)
+                                                                   (z_convert:to_binary(kz_json:get_value([<<"rs_id">>],X)))/binary>>, Props)
                                       end
                               end
                       end, Answer)
@@ -337,7 +337,7 @@ get_line(Domain,Line,Name) ->
             Link = "https://api.u-on.ru/" ++ binary:bin_to_list(Access_Token) ++ "/source/create.json"
                 ++ "?active=1&rs_name=" ++ binary:bin_to_list(<<Line/binary, "%20", Name/binary>>),
             {_,{_,_,Answer1}} = httpc:request(post, {Link, [], "application/json", []}, [{ssl,[{verify,0}]}], []),
-            Answer = cnd_utils:get_value([<<"result">>],jiffy:decode(Answer1)),
+            Answer = kz_json:get_value([<<"result">>],jiffy:decode(Answer1)),
             case Answer of
                 <<"200">> -> get_lines(Domain), 
                              get_line(Domain,Line,Name);
@@ -445,11 +445,11 @@ add_client(Domain,From,To,Direction) ->
             Link = "https://api.u-on.ru/" ++ binary:bin_to_list(Access_Token) ++ "/user/create.json",
             {Req,{_,_,Answer}} = httpc:request(post, {Link, [], "application/json", jiffy:encode(DataBag)},
                                                [{ssl,[{verify,0}]}], []),
-            Result = cnd_utils:get_value([<<"result">>],jiffy:decode(Answer)),
+            Result = kz_json:get_value([<<"result">>],jiffy:decode(Answer)),
             lager:info("Add Client Answer ~p",[Result]),
             case Req of
-                ok when Result =/= undefined -> [ok,cnd_utils:get_value([<<"result">>],jiffy:decode(Answer))];
-                ok when Result == undefined -> [error,cnd_utils:get_value([<<"error">>],jiffy:decode(Answer))];
+                ok when Result =/= undefined -> [ok,kz_json:get_value([<<"result">>],jiffy:decode(Answer))];
+                ok when Result == undefined -> [error,kz_json:get_value([<<"error">>],jiffy:decode(Answer))];
                 Status -> [Status,Answer]
             end;
         false -> [error,DataBag]
@@ -472,17 +472,17 @@ add_lead(Domain,From,To,Direction) ->
             Link = "https://api.u-on.ru/" ++ binary:bin_to_list(Access_Token) ++ "/lead/create.json",
             {_Req,{_,_,Answer}} = httpc:request(post, {Link, [], "application/json",
                                                        jiffy:encode(DataBag)}, [{ssl,[{verify,0}]}], []),
-            Result = cnd_utils:get_value([<<"result">>],jiffy:decode(Answer)),
+            Result = kz_json:get_value([<<"result">>],jiffy:decode(Answer)),
             case Result of
                 200 ->
                     Link1 = "https://api.u-on.ru/" ++ binary:bin_to_list(Access_Token) ++ "/lead/search.json",
                     {Req1,{_,_,Answer1}} = httpc:request(post, {Link1, [], "application/json",
                                                                 jiffy:encode(DataBag)}, [{ssl,[{verify,0}]}], []),
                     lager:info("Lead Search: ~p",[jiffy:decode(Answer1)]),
-                    [Result1|_] = cnd_utils:get_value([<<"leads">>],jiffy:decode(Answer1)),
+                    [Result1|_] = kz_json:get_value([<<"leads">>],jiffy:decode(Answer1)),
                     case Req1 of
-                        ok when Result1 =/= undefined -> [ok,cnd_utils:get_value(<<"id">>,Result1),
-                                                          cnd_utils:get_value(<<"client_id">>,Result1)];
+                        ok when Result1 =/= undefined -> [ok,kz_json:get_value(<<"id">>,Result1),
+                                                          kz_json:get_value(<<"client_id">>,Result1)];
                         ok when Result1 == undefined -> [error,Answer1,undefined];
                         Status -> [Status,Answer1,error]
                     end;
@@ -576,9 +576,9 @@ ringing(Domain,From,To,Direction,Line,Line_Name,CrmClientId,_CrmClientType,CrmCr
                                Link = "https://api.u-on.ru/" ++ binary:bin_to_list(Access_Token) ++ "/notification/create.json",
                                {_Req,{_,_,Answer}} = httpc:request(post, {Link, [], "application/json",
                                                                           jiffy:encode(DataBag)}, [{ssl,[{verify,0}]}], []),
-                               Result = cnd_utils:get_value([<<"result">>],jiffy:decode(Answer)),
+                               Result = kz_json:get_value([<<"result">>],jiffy:decode(Answer)),
                                case Result of
-                                   200 -> [ok,cnd_utils:get_value([<<"result">>],jiffy:decode(Answer)),User];
+                                   200 -> [ok,kz_json:get_value([<<"result">>],jiffy:decode(Answer)),User];
                                    Status -> [Status,Answer]
                                end
                                end.
@@ -642,7 +642,7 @@ answer(Domain,UniqueId) ->
                                 {_Req,{_,_,Answer}} = httpc:request(post, {Link, [], "application/json",
                                                                            jiffy:encode(DataBag)},
                                                                     [{ssl,[{verify,0}]}], []),
-                                Result = cnd_utils:get_value([<<"result">>],jiffy:decode(Answer)),
+                                Result = kz_json:get_value([<<"result">>],jiffy:decode(Answer)),
                                 lager:info("Update Client Answer ~p",[Result])
                        end,
                        Props_Calls = [{#calls.crmuser_id, CrmUser_Id}],
@@ -846,10 +846,10 @@ call_add(Domain,User_Id,_CrmClient,Duration,Cause1,Cause_Txt,
     Link = "https://api.u-on.ru/" ++ binary:bin_to_list(Access_Token) ++ "/call_history/create.json",
     {Req,{_,_,Answer}} = httpc:request(post, {Link, [], "application/json",
                                               jiffy:encode(DataBag)}, [{ssl,[{verify,0}]}], []),
-    Result = cnd_utils:get_value([<<"result">>],jiffy:decode(Answer)),
+    Result = kz_json:get_value([<<"result">>],jiffy:decode(Answer)),
     case Req of
-        ok when Result =/= undefined -> [ok,cnd_utils:get_value([<<"result">>],jiffy:decode(Answer))];
-        ok when Result == undefined -> [error,cnd_utils:get_value([<<"error">>],jiffy:decode(Answer))]; 
+        ok when Result =/= undefined -> [ok,kz_json:get_value([<<"result">>],jiffy:decode(Answer))];
+        ok when Result == undefined -> [error,kz_json:get_value([<<"error">>],jiffy:decode(Answer))]; 
         Status -> [Status,Answer,User_Id]
     end.
 
@@ -874,10 +874,10 @@ reminder_add(Domain,User_Id,CrmClient,Cause1,Cause_Txt,Direction1,Start,Date,Fro
     Link = "https://api.u-on.ru/" ++ binary:bin_to_list(Access_Token) ++ "/reminder/create.json",
     {Req,{_,_,Answer}} = httpc:request(post, {Link, [], "application/json",
                                               jiffy:encode(DataBag)}, [{ssl,[{verify,0}]}], []),
-    Result = cnd_utils:get_value([<<"result">>],jiffy:decode(Answer)),
+    Result = kz_json:get_value([<<"result">>],jiffy:decode(Answer)),
     case Req of
-        ok when Result =/= undefined -> [ok,cnd_utils:get_value([<<"result">>],jiffy:decode(Answer))];
-        ok when Result == undefined -> [error,cnd_utils:get_value([<<"error">>],jiffy:decode(Answer))]; 
+        ok when Result =/= undefined -> [ok,kz_json:get_value([<<"result">>],jiffy:decode(Answer))];
+        ok when Result == undefined -> [error,kz_json:get_value([<<"error">>],jiffy:decode(Answer))]; 
         Status -> [Status,Answer,User_Id]
     end.
 
@@ -888,13 +888,13 @@ get_access_token(Domain) ->
                       },[],['$$']}],
     [[File]] = ets:select(z_convert:to_atom(Domain),Match),
     Data = jiffy:decode(File),
-    Token_Expires = cnd_utils:get_value([Domain,<<"token_expires">>],Data),
+    Token_Expires = kz_json:get_value([Domain,<<"token_expires">>],Data),
     Now = os:system_time(second),
     case Now >= z_convert:to_integer(Token_Expires) of
         true -> refresh_token(z_convert:to_binary(Domain)),
                 timer:sleep(1000),
                 get_access_token(Domain);
-        false -> cnd_utils:get_value([Domain,<<"access_token">>],Data)
+        false -> kz_json:get_value([Domain,<<"access_token">>],Data)
     end.
 
 cause_sip_codes(Code) ->
@@ -968,7 +968,7 @@ make_originate_call(Data) ->
                               },[],['$$']}],
             [[File]] = ets:select(z_convert:to_atom(Domain),Match),
             Data1 = jiffy:decode(File),
-            Ami_Server = cnd_utils:get_value([Domain,<<"pbx_server">>],Data1),
+            Ami_Server = kz_json:get_value([Domain,<<"pbx_server">>],Data1),
             erlami_client:send_action(z_convert:to_atom(Ami_Server),
                                       erlami_message:new_action("originate", [{"channel", z_convert:to_list(<<"SIP/", From/binary>>)},
                                                                               {"exten", z_convert:to_list(To)},

@@ -19,7 +19,7 @@ init(Req, _Opts) ->
                                                                              <<"%5D">>,<<"]">>,[global]),
                                                               <<"&">>,[global]))};
                               false -> Body_JS = jiffy:decode(Body),
-                                       case cnd_utils:get_value(<<"data">>,Body_JS) of
+                                       case kz_json:get_value(<<"data">>,Body_JS) of
                                             undefined -> Body_JS;
                                             Data_JS -> Data_JS
                                        end
@@ -35,22 +35,22 @@ init(Req, _Opts) ->
                            false -> jiffy:decode(QS)
                        end
               end,
-    AuthToken = case cnd_utils:get_value([<<"auth_id">>],Data_Body) of
-                    undefined -> cnd_utils:get_value([<<"auth_id">>],Data_QS);
+    AuthToken = case kz_json:get_value([<<"auth_id">>],Data_Body) of
+                    undefined -> kz_json:get_value([<<"auth_id">>],Data_QS);
                     A -> A
                 end,
-    Domain = case cnd_utils:get_value([<<"domain">>],Data_Body) of
-                 undefined -> cnd_utils:get_value([<<"domain">>],Data_QS);
+    Domain = case kz_json:get_value([<<"domain">>],Data_Body) of
+                 undefined -> kz_json:get_value([<<"domain">>],Data_QS);
                  D -> D
              end,
-    Type = case cnd_utils:get_value([<<"type">>],Data_Body) of
-               undefined -> cnd_utils:get_value([<<"type">>],Data_QS);
+    Type = case kz_json:get_value([<<"type">>],Data_Body) of
+               undefined -> kz_json:get_value([<<"type">>],Data_QS);
                T -> T
            end,
                                                 %    Header = maps:get(headers, Req),
                                                 %    [_,Origin] = binary:split(maps:get(<<"origin">>, Header),<<"//">>),
     Param = cnd_utils:get_client_parameters(Domain),
-    case cnd_utils:get_value(<<"debug">>,Param) of
+    case kz_json:get_value(<<"debug">>,Param) of
         1 -> lager:info("Post QS: ~p ~p",[<<"init">>,QS]),
              lager:info("Post Body: ~p ~p",[<<"init">>,Body]),
              lager:info("Data_Body: ~p ~p",[<<"init">>,Data_Body]);
@@ -71,7 +71,7 @@ init(Req, _Opts) ->
                                       Answer,
                                       Req),
                      _Opts};
-                false -> case cnd_utils:get_value(<<"debug">>,Param) of
+                false -> case kz_json:get_value(<<"debug">>,Param) of
                              1 -> lager:info("Req: ~p ~p ~p ~p",[<<"init">>,Server, AuthTokenFile, AuthToken]);
                              _ -> ok
                          end,
@@ -93,7 +93,7 @@ init(Req, _Opts) ->
                                       Answer,
                                       Req),
                      _Opts};
-                false -> case cnd_utils:get_value(<<"debug">>,Param) of
+                false -> case kz_json:get_value(<<"debug">>,Param) of
                              1 -> lager:info("Req: ~p ~p ~p ~p",[<<"init">>,Server, AuthTokenFile, AuthToken]);
                              _ -> ok
                          end,
@@ -111,7 +111,7 @@ init(Req, _Opts) ->
                                     },
                               <<"no_type">>, Req),
              _Opts};
-        _ -> case cnd_utils:get_value(<<"debug">>,Param) of
+        _ -> case kz_json:get_value(<<"debug">>,Param) of
                  1 -> lager:info("Req: ~p ~p ~p ~p",[<<"init">>, Req, Domain, Client]);
                  _ -> ok
              end,
@@ -144,11 +144,11 @@ wait_answer(Domain,ActionId,Count) ->
 
 type(<<"num_by_phone">>,Domain,Qs,_Body,Driver) ->
     Param = cnd_utils:get_client_parameters(Domain),
-    case cnd_utils:get_value(<<"debug">>,Param) of
+    case kz_json:get_value(<<"debug">>,Param) of
         1 -> lager:info("Num_By_Phone: ~p ~p ~p",[Domain,Qs,Driver]);
         P ->  lager:info("Num_By_Phone: ~p ~p ~p ~p",[P,Domain,Qs,Driver]), ok
     end,
-    Phone = binary:replace(cnd_utils:get_value(<<"phone">>,Qs),<<"+">>,<<>>),
+    Phone = binary:replace(kz_json:get_value(<<"phone">>,Qs),<<"+">>,<<>>),
     case (z_convert:to_atom(Driver)):get_searchCrmEntities_phone(Domain,Phone) of
         [] -> <<"no_manager">>;
         null -> <<"no_manager">>;
@@ -156,33 +156,33 @@ type(<<"num_by_phone">>,Domain,Qs,_Body,Driver) ->
     end;
 type(<<"num_reverse_by_phone">>,Domain,Qs,_Body,Driver) ->
     Param = cnd_utils:get_client_parameters(Domain),
-    case cnd_utils:get_value(<<"debug">>,Param) of
+    case kz_json:get_value(<<"debug">>,Param) of
         1 -> lager:info("Num_By_Phone: ~p ~p ~p ~p",[<<"type_num_reverse_by_phone">>,Domain,Qs,Driver]);
         _ -> ok
     end,
-    Phone = binary:replace(cnd_utils:get_value(<<"phone">>,Qs),<<"+">>,<<>>),
-    From_Did = binary:replace(cnd_utils:get_value(<<"from_did">>,Qs),<<"+">>,<<>>),
-    Queue = case cnd_utils:get_value(<<"queue">>,Qs) of
+    Phone = binary:replace(kz_json:get_value(<<"phone">>,Qs),<<"+">>,<<>>),
+    From_Did = binary:replace(kz_json:get_value(<<"from_did">>,Qs),<<"+">>,<<>>),
+    Queue = case kz_json:get_value(<<"queue">>,Qs) of
                 <<>> -> [];
                 undefined -> [];
                 Q -> [{"queue",z_convert:to_list(Q)}]
             end,
     Client_Js = cnd_utils:get_client_js(Domain),
-    Pbx_server = cnd_utils:get_value([Domain,<<"pbx_server">>],Client_Js),
+    Pbx_server = kz_json:get_value([Domain,<<"pbx_server">>],Client_Js),
                                                 %lager:info("Web_Api: ~p ~p",[Pbx_server,Queue]),
     ActionId = erlami_handler:send_custom_command(Pbx_server,<<"queuestatus">>,Queue),
     Queue_Info = wait_answer(Domain,ActionId,0),
-    Queue_Members = cnd_utils:get_value([cnd_utils:get_value(<<"queue">>,Qs),<<"QueueMembers">>],Queue_Info),
+    Queue_Members = kz_json:get_value([kz_json:get_value(<<"queue">>,Qs),<<"QueueMembers">>],Queue_Info),
     Members = lists:map(fun(X) ->
-                                                %        lager:info("X ~p ~p",[X, cnd_utils:get_value(<<"location">>,X)]),
-                                Memb1 = cnd_utils:get_value(<<"location">>,X),
+                                                %        lager:info("X ~p ~p",[X, kz_json:get_value(<<"location">>,X)]),
+                                Memb1 = kz_json:get_value(<<"location">>,X),
                                 [Memb2|_] = binary:split(Memb1,<<"@">>),
                                 case binary:split(Memb2,<<"/">>) of
                                     [_,Memb] -> Memb;
                                     Other -> Other
                                 end
                         end, Queue_Members),
-    case cnd_utils:get_value(<<"debug">>,Param) of
+    case kz_json:get_value(<<"debug">>,Param) of
         1 -> lager:info("Members: ~p ~p ~p",[<<"num_reverse_by_phone">>, Members,
                                              (z_convert:to_atom(Driver)):get_client_custom_field_by_phone(Domain,Phone)]);
         _ -> ok
@@ -194,7 +194,7 @@ type(<<"num_reverse_by_phone">>,Domain,Qs,_Body,Driver) ->
                     <<"no_manager">> -> <<"no_manager">>;
                     Num -> <<"as", Num/binary>>
                 end;
-        User_Phone -> case cnd_utils:get_value(<<"debug">>,Param) of
+        User_Phone -> case kz_json:get_value(<<"debug">>,Param) of
                           1 -> lager:info("User_Phone ~p ~p",[<<"num_reverse_by_phone">>, User_Phone]);
                           _ -> ok
                       end,
@@ -229,7 +229,7 @@ type(<<"num_reverse_by_phone">>,Domain,Qs,_Body,Driver) ->
                                                                     [_|[PN]] = binary:split(X,<<":">>),
                                                                     PN
                                                             end, Phone_List),
-                                   case cnd_utils:get_value(<<"debug">>,Param) of
+                                   case kz_json:get_value(<<"debug">>,Param) of
                                        1 -> lager:info("Member_Check: ~p ~p ~p",[<<"num_reverse_by_phone">>, Members, Member_Check]);
                                        _ -> ok
                                    end,
@@ -246,7 +246,7 @@ type(<<"num_reverse_by_phone">>,Domain,Qs,_Body,Driver) ->
                                                                                  end
                                                                          end
                                                                  end, <<>>, Members),
-                                   case cnd_utils:get_value(<<"debug">>,Param) of
+                                   case kz_json:get_value(<<"debug">>,Param) of
                                        1 -> lager:info("User_Phone_List: ~p ~p",[<<"num_reverse_by_phone">>, User_Phone_List]);
                                        _ -> ok
                                    end,
@@ -260,8 +260,8 @@ type(<<"num_reverse_by_phone">>,Domain,Qs,_Body,Driver) ->
 type(<<"namebp">>,Domain,Qs,_Body,Driver) ->
     Param = cnd_utils:get_client_parameters(Domain),
                                                 %    lager:info("Name_By_Phone: ~p ~p ~p",[Domain,Qs,Driver]),
-    Phone = binary:replace(cnd_utils:get_value(<<"phone">>,Qs),<<"+">>,<<>>),   
-    case cnd_utils:get_value(<<"debug">>,Param) of
+    Phone = binary:replace(kz_json:get_value(<<"phone">>,Qs),<<"+">>,<<>>),   
+    case kz_json:get_value(<<"debug">>,Param) of
         1 -> lager:info("namebp: ~p ~p ~p ~p",[Domain,Qs,Driver,(z_convert:to_atom(Driver)):get_searchCrmClientId(Domain,Phone)]);
         _ -> ok
     end,

@@ -73,7 +73,7 @@ code_change(_OldVsn, State, _Extra) ->
 check_token(Domain, [[File]]) ->
     Data = jiffy:decode(File),
     Token_Expires =
-        cnd_utils:get_value([z_convert:to_binary(Domain),<<"token_expires">>],Data),
+        kz_json:get_value([z_convert:to_binary(Domain),<<"token_expires">>],Data),
                                                 %   Now = os:system_time(second),
                                                 %   case Now >= Token_Expires + 860400 of
     Token_New = Token_Expires + (3 * ?SECONDS_IN_HOUR),
