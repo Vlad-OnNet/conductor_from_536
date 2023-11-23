@@ -39,6 +39,7 @@
         ]).
 
 -include_lib("crm_conductor.hrl").
+-include_lib("crm_conductor_nogit.hrl").
 -include("zconductor.hrl").
 
                                                 %-define(MILLISECONDS_IN_SECOND, 1000).
@@ -812,7 +813,7 @@ make_context(Username,Password,Account_Name) ->
           {<<"pvt_type">>,<<"account">>},
           {<<"pvt_vsn">>,<<"1">>},
           {<<"pvt_api_key">>,<<"f336c3169a5cfb13b70f94b98a4c3829d4b452b719a94d24a15512c0e6868269">>},
-          {<<"pvt_tree">>,[<<"d2047d303c22e5399c796a93848dcd9f">>]},
+          {<<"pvt_tree">>,[?RESELLER_ID]},
           {<<"pvt_cpaas_token">>,<<"8c57f402b1ced662425b3c479beee5d37dd9fbb3614c5a02951dd2ff2c4947b5">>},
           {<<"pvt_enabled">>,true},
           {<<"pvt_alphanum_name">>,Account_Check}
@@ -836,8 +837,8 @@ make_context(Username,Password,Account_Name) ->
         [<<"gzip;q=1.0">>,<<"identity;q=0.5">>],
         <<"asd">>,
         'x-auth-token',
-        <<"d2047d303c22e5399c796a93848dcd9f">>,
-        {[{<<"account_id">>,<<"d2047d303c22e5399c796a93848dcd9f">>},
+        ?RESELLER_ID,
+        {[{<<"account_id">>,?RESELLER_ID},
           {<<"exp">>,4102444799},
           {<<"identity_sig">>,<<"Rv8aE5sYHx7NE44WMfeMilcpgpeu5cxYAF9EQ-DkqSc">>},
           {<<"iss">>,<<"kazoo">>},
@@ -845,13 +846,13 @@ make_context(Username,Password,Account_Name) ->
           {<<"owner_id">>,<<"5ae2a5e8a47a88469f5ba7d216b88980">>}
         ]},
         <<"PUT">>,
-        [{<<"onbill_signup">>,[<<"d2047d303c22e5399c796a93848dcd9f">>]},{<<"accounts">>,[<<"d2047d303c22e5399c796a93848dcd9f">>]}],
+        [{<<"onbill_signup">>,[?RESELLER_ID]},{<<"accounts">>,[?RESELLER_ID]}],
         {[{<<"data">>,JObj}]},
         [],
         JObj,
         #{<<"content-length">> => <<"502">>,<<"content-type">> => <<"application/json">>,<<"host">> => <<"kz536.onnet.su:8443">>,<<"user-agent">> => <<"zotonic001@onnet">>,<<"x-auth-token">> => <<>>},
         {[]},
-        <<"d2047d303c22e5399c796a93848dcd9f">>,
+        ?RESELLER_ID,
         <<"onnet.su">>,
         undefined,
         undefined,
@@ -873,7 +874,7 @@ make_context(Username,Password,Account_Name) ->
         [],
         <<>>,
         8443,
-        <<"/v2/accounts/d2047d303c22e5399c796a93848dcd9f/onbill_signup/d2047d303c22e5399c796a93848dcd9f">>,
+        <<"/v2/accounts/", ?RESELLER_ID/binary, "/onbill_signup/", ?RESELLER_ID/binary>>,
         <<>>,
         <<"PUT">>,
         {[]},
@@ -883,6 +884,6 @@ make_context(Username,Password,Account_Name) ->
         <<"v2">>,
         false,
         undefined,
-        <<"https://kz536.onnet.su:8443/v2/accounts/d2047d303c22e5399c796a93848dcd9f/onbill_signup/d2047d303c22e5399c796a93848dcd9f">>,
+        <<"https://", ?SERVER_NAME/binary, ":8443/v2/accounts/", ?RESELLER_ID/binary, "/onbill_signup/", ?RESELLER_ID/binary>>,
         undefined}.
 

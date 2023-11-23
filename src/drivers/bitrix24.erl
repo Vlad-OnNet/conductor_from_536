@@ -67,8 +67,13 @@ zconductor_~p: refresh_token: ~p ",[Domain, Domain]);
     end,
     Data = cnd_utils:get_client_js(Domain),
     Refresh_Token = cnd_utils:get_value([Domain,<<"refresh_token">>],Data),
-    Link1 = "https://oauth.bitrix.info/oauth/token/?client_id=" ++ ?APP_ID
-        ++ "&grant_type=refresh_token&client_secret=" ++ ?APP_SECRET_CODE
+    DomainL =
+        case ?BITRIX_LOCAL == true andalso cnd_utils:get_value(<<"proxy">>,Param) =/= undefined of
+            true -> <<"http://127.0.0.1:7082">>;
+            false -> <<"https://oauth.bitrix.info">>
+        end,
+    Link1 = z_convert:to_list(DomainL) ++ "/oauth/token/?client_id="
+        ++ ?APP_ID ++ "&grant_type=refresh_token&client_secret=" ++ ?APP_SECRET_CODE
         ++ "&refresh_token=" ++ z_convert:to_list(Refresh_Token),
     Answer2 = httpc:request(post, {Link1, [], "application/json", []}, [{ssl,[{verify,0}]}], []),
     Answer1 = cnd_utils:check_answer(Answer2),
@@ -127,8 +132,14 @@ zconductor. ",[Domain]);
              ,[]
              ,['$1']
              }],
-    Link1 = "https://" ++ z_convert:to_list(Domain)
+    DomainL =
+        case ?BITRIX_LOCAL == true andalso cnd_utils:get_value(<<"proxy">>,Param) =/= undefined of
+            true -> cnd_utils:get_value(<<"proxy">>,Param);
+            false -> <<"https://", Domain/binary>>
+        end,
+    Link1 = z_convert:to_list(DomainL)
         ++ "/rest/department.get.json?access_token=" ++ z_convert:to_list(Access_Token),
+    lager:info("Check Offices Param: ~p ~p ~p ~p",[?BITRIX_LOCAL, cnd_utils:get_value(<<"proxy">>,Param), ?BITRIX_LOCAL == true andalso cnd_utils:get_value(<<"proxy">>,Param) =/= undefined, Link1]),
     Answer2 = httpc:request(post, {Link1, [], "application/json", []},
                             [{ssl,[{verify,0}]}], []),
     Answer1 = cnd_utils:check_answer(Answer2),
@@ -216,7 +227,13 @@ zconductor. ",[Domain,Full_Link, Old_Phone]);
             case Full_Link of
                 <<>> -> number_no_change;
                 _ -> Access_Token = get_access_token(Domain),
-                     Link = "https://" ++ z_convert:to_list(Domain)
+                     DomainL =
+                         case ?BITRIX_LOCAL == true andalso cnd_utils:get_value(<<"proxy">>,Param) =/= undefined of
+                             true -> cnd_utils:get_value(<<"proxy">>,Param);
+                             false -> <<"https://", Domain/binary>>
+                         end,
+                     Link = z_convert:to_list(DomainL)
+                %     Link = "https://" ++ z_convert:to_list(Domain)
                          ++ "/rest/user.update.json?access_token=" ++ z_convert:to_list(Access_Token)
                          ++ z_convert:to_list(Full_Link)
                          ++ "&ID=" ++ z_convert:to_list(Id),
@@ -259,7 +276,13 @@ zconductor. ",[Domain,Get]);
 get_users(Domain,Start,Ids) ->
     Access_Token = get_access_token(Domain),
     Param = cnd_utils:get_client_parameters(Domain),
-    Link = "https://" ++ z_convert:to_list(Domain)
+    DomainL =
+        case ?BITRIX_LOCAL == true andalso cnd_utils:get_value(<<"proxy">>,Param) =/= undefined of
+            true -> cnd_utils:get_value(<<"proxy">>,Param);
+            false -> <<"https://", Domain/binary>>
+        end,
+    Link = z_convert:to_list(DomainL)
+  %  Link = "https://" ++ z_convert:to_list(Domain)
         ++ "/rest/user.get.json?access_token=" ++ z_convert:to_list(Access_Token)
         ++ "&start=" ++ z_convert:to_list(Start),
                                                 %  ++ "&filter[ACTIVE]=true",
@@ -589,7 +612,14 @@ zconductor_~p: get_crm_mode
 zconductor. ",[Domain]);
         _ -> ok
     end,
-    Link = "https://" ++ z_convert:to_list(Domain) ++ "/rest/crm.settings.mode.get.json?access_token="
+    DomainL =
+        case ?BITRIX_LOCAL == true andalso cnd_utils:get_value(<<"proxy">>,Param) =/= undefined of
+            true -> cnd_utils:get_value(<<"proxy">>,Param);
+            false -> <<"https://", Domain/binary>>
+        end,
+    Link = z_convert:to_list(DomainL)
+  %  Link = "https://" ++ z_convert:to_list(Domain)
+        ++ "/rest/crm.settings.mode.get.json?access_token="
         ++ z_convert:to_list(Access_Token),
     Answer2 = httpc:request(get, {Link, []}, [{ssl,[{verify,0}]}], []),
     Answer1 = cnd_utils:check_answer(Answer2),
@@ -650,6 +680,11 @@ zconductor. ",[Domain,Id,Status_Id,Name,NAME]);
                 true -> binary:part(NAME, 0,byte_size(Name)) == Name;
                 false -> false
             end,
+    DomainL =
+        case ?BITRIX_LOCAL == true andalso cnd_utils:get_value(<<"proxy">>,Param) =/= undefined of
+            true -> cnd_utils:get_value(<<"proxy">>,Param);
+            false -> <<"https://", Domain/binary>>
+        end,
     case (Status_Id == <<"CALL">> orelse NAME == <<"Звонок"/utf8>> orelse Status_Id == <<>>) andalso byte_size(Line) > 5 of
         true -> 
             Name2 = case Name of
@@ -661,7 +696,9 @@ zconductor. ",[Domain,Id,Status_Id,Name,NAME]);
                            {<<"STATUS_ID">>,Line},
                            {<<"NAME">>,Name2}]}
                         }]},
-            Link = "https://" ++ z_convert:to_list(Domain) ++ "/rest/crm.status.add.json?access_token="
+            Link = z_convert:to_list(DomainL)
+      %      Link = "https://" ++ z_convert:to_list(Domain)
+                ++ "/rest/crm.status.add.json?access_token="
                 ++ z_convert:to_list(Access_Token),
             case cnd_utils:get_value(<<"create_did_in_source">>,cnd_utils:get_client_parameters(Domain)) of
                 1 -> Answer2 = httpc:request(post, {Link, [], "application/json", jiffy:encode(DataBag)},
@@ -707,7 +744,9 @@ zconductor. ",[Domain,Status_Id,Link,DataBag,Answer1]);
                                                 %    {<<"ID">>,z_convert:to_integer(Id)},
                            {<<"NAME">>,Name}]}
                         }]},
-            Link = "https://" ++ z_convert:to_list(Domain) ++ "/rest/crm.status.update.json?access_token="
+            Link = z_convert:to_list(DomainL)
+        %    Link = "https://" ++ z_convert:to_list(Domain)
+                ++ "/rest/crm.status.update.json?access_token="
                 ++ z_convert:to_list(Access_Token),
             case cnd_utils:get_value(<<"update_did_in_source">>,cnd_utils:get_client_parameters(Domain)) of
                 1 when Name =/= NAME -> Answer2 = httpc:request(post, {Link, [], "application/json", jiffy:encode(DataBag)},
@@ -762,7 +801,14 @@ zconductor. ",[Domain]);
              ,[]
              ,['$1']
              }],
-    Link = "https://" ++ z_convert:to_list(Domain) ++ "/rest/crm.status.list.json?filter[ENTITY_ID]=SOURCE&access_token="
+    DomainL =
+        case ?BITRIX_LOCAL == true andalso cnd_utils:get_value(<<"proxy">>,Param) =/= undefined of
+            true -> cnd_utils:get_value(<<"proxy">>,Param);
+            false -> <<"https://", Domain/binary>>
+        end,
+    Link = z_convert:to_list(DomainL)
+  %  Link = "https://" ++ z_convert:to_list(Domain)
+        ++ "/rest/crm.status.list.json?filter[ENTITY_ID]=SOURCE&access_token="
         ++ z_convert:to_list(Access_Token),
     Answer2 = httpc:request(post, {Link, [], "application/json", []},
                             [{ssl,[{verify,0}]}], []),
@@ -973,7 +1019,14 @@ zconductor. ",[Domain]);
              ,[{'and',{'=/=', check_tmp('$99'),<<>>},{'=/=',check_tmp('$99'),<<"file">>}}]
              ,['$1']
              }],
-    Link = "https://" ++ z_convert:to_list(Domain) ++ "/rest/telephony.externalLine.get.json?access_token="
+    DomainL =
+        case ?BITRIX_LOCAL == true andalso cnd_utils:get_value(<<"proxy">>,Param) =/= undefined of
+            true -> cnd_utils:get_value(<<"proxy">>,Param);
+            false -> <<"https://", Domain/binary>>
+        end,
+    Link = z_convert:to_list(DomainL)
+  %  Link = "https://" ++ z_convert:to_list(Domain)
+        ++ "/rest/telephony.externalLine.get.json?access_token="
         ++ z_convert:to_list(Access_Token),
     Answer2 = httpc:request(post, {Link, [], "application/json", []}, [{ssl,[{verify,0}]}], []),
     Answer1 = cnd_utils:check_answer(Answer2),
@@ -1185,7 +1238,13 @@ zconductor. ",[Domain,Line,Name]);
     end,
     DataBag = {[{<<"NAME">>,Name},
                 {<<"NUMBER">>,Line}]},
-    Link = "https://" ++ z_convert:to_list(Domain)
+    DomainL =
+        case ?BITRIX_LOCAL == true andalso cnd_utils:get_value(<<"proxy">>,Param) =/= undefined of
+            true -> cnd_utils:get_value(<<"proxy">>,Param);
+            false -> <<"https://", Domain/binary>>
+        end,
+    Link = z_convert:to_list(DomainL)
+  %  Link = "https://" ++ z_convert:to_list(Domain)
         ++ "/rest/telephony.externalLine.add.json?access_token=" ++ z_convert:to_list(Access_Token),
                                                 %     ++ "&NUMBER=" ++ z_convert:to_list(Line)
                                                 %     ++ "&NAME=" ++ z_convert:to_list(Name),
@@ -1240,7 +1299,13 @@ zconductor. ",[Domain,Line,Name,Id_Old,OldName,Source_Id]);
     end,
     case Name =/= OldName andalso Name =/= <<>> andalso Name =/= Line andalso Name =/= null andalso Name =/= <<"null">> andalso Name =/= <<"<unknown>">> of
         true -> Access_Token = get_access_token(Domain),
-                Link = "https://" ++ z_convert:to_list(Domain)
+                DomainL =
+                    case ?BITRIX_LOCAL == true andalso cnd_utils:get_value(<<"proxy">>,Param) =/= undefined of
+                        true -> cnd_utils:get_value(<<"proxy">>,Param);
+                        false -> <<"https://", Domain/binary>>
+                    end,
+                Link = z_convert:to_list(DomainL)
+            %    Link = "https://" ++ z_convert:to_list(Domain)
                     ++ "/rest/telephony.externalLine.update.json?access_token=" ++ z_convert:to_list(Access_Token)
                     ++ "&NUMBER=" ++ z_convert:to_list(Line)
                     ++ "&NAME=" ++ z_convert:to_list(Name),
@@ -1332,8 +1397,15 @@ zconductor. ",[Domain,From,To,Direction,Line_Name,Source]);
                   _ -> 'no_direction'
               end,
     case DataBag =/= 'no_user' andalso DataBag =/= 'no_direction' of
-        true -> 
-            Link = "https://" ++ z_convert:to_list(Domain) ++ "/rest/crm.contact.add.json?" ++
+        true ->
+            DomainL =
+                case ?BITRIX_LOCAL == true andalso cnd_utils:get_value(<<"proxy">>,Param) =/= undefined of
+                    true -> cnd_utils:get_value(<<"proxy">>,Param);
+                    false -> <<"https://", Domain/binary>>
+                end,
+            Link = z_convert:to_list(DomainL)
+        %    Link = "https://" ++ z_convert:to_list(Domain)
+                ++ "/rest/crm.contact.add.json?" ++
                 "access_token=" ++ z_convert:to_list(Access_Token),
             Answer2 = httpc:request(post, {Link, [], "application/json", jiffy:encode(DataBag)},
                                     [{ssl,[{verify,0}]}], []),
@@ -1416,6 +1488,11 @@ zconductor. ",[Domain,From,_To,Direction,Line_Name,_Line,Source,Assign,Client_Id
                       end;
                   _ -> 'no_direction'
               end,
+    DomainL =
+        case ?BITRIX_LOCAL == true andalso cnd_utils:get_value(<<"proxy">>,Param) =/= undefined of
+            true -> cnd_utils:get_value(<<"proxy">>,Param);
+            false -> <<"https://", Domain/binary>>
+        end,
     case DataBag =/= 'no_user' andalso DataBag =/= 'no_direction' of
         true -> 
 
@@ -1424,7 +1501,9 @@ zconductor. ",[Domain,From,_To,Direction,Line_Name,_Line,Source,Assign,Client_Id
                        2 -> "deal";
                        _ -> "lead"
                    end,
-            Link = "https://" ++ z_convert:to_list(Domain) ++ "/rest/crm." ++ Mode ++ ".add.json?" ++
+            Link = z_convert:to_list(DomainL)
+        %    Link = "https://" ++ z_convert:to_list(Domain)
+                ++ "/rest/crm." ++ Mode ++ ".add.json?" ++
                 "access_token=" ++ z_convert:to_list(Access_Token),
             Answer2 = httpc:request(post, {Link, [], "application/json", jiffy:encode(DataBag)},
                                     [{ssl,[{verify,0}]}], []),
@@ -1444,7 +1523,9 @@ zconductor. ",[Domain,Mode,Link,DataBag,Answer]);
                 _ -> 
                     DataBag_Get = {[{<<"ID">>,cnd_utils:get_value([<<"result">>],jiffy:decode(Answer))},
                                     {<<"id">>,cnd_utils:get_value([<<"result">>],jiffy:decode(Answer))}]},
-                    Link1 = "https://" ++ z_convert:to_list(Domain) ++ "/rest/crm." ++ Mode ++ ".get.json?"
+                    Link1 = z_convert:to_list(DomainL)
+                %    Link1 = "https://" ++ z_convert:to_list(Domain)
+                                ++ "/rest/crm." ++ Mode ++ ".get.json?"
                                 ++ "access_token=" ++ z_convert:to_list(Access_Token)
                                 ++ "&ID=" ++ z_convert:to_list(cnd_utils:get_value([<<"result">>],jiffy:decode(Answer)))
                                 ++ "&id=" ++ z_convert:to_list(cnd_utils:get_value([<<"result">>],jiffy:decode(Answer))),
@@ -1478,7 +1559,9 @@ zconductor. ",[Domain,Assign,Assign_New]);
                                                    {<<"fields">>,
                                                     {[{<<"ASSIGNED_BY_ID">>,Assign}]}
                                                    }]},
-                                Link2 = "https://" ++ z_convert:to_list(Domain) ++ "/rest/crm." ++ Mode ++ ".update.json?" ++
+                                Link2 = z_convert:to_list(DomainL)
+                            %    Link2 = "https://" ++ z_convert:to_list(Domain)
+                                    ++ "/rest/crm." ++ Mode ++ ".update.json?" ++
                                     "access_token=" ++ z_convert:to_list(Access_Token),
                                 Answer3 = httpc:request(post, {Link2, [], "application/json", jiffy:encode(DataBag_Update)},
                                                         [{ssl,[{verify,0}]}], []),
@@ -1541,7 +1624,14 @@ zconductor. ",[Domain,Internal]);
                     {<<"SHOW">>, Show},
                     {<<"TYPE">>, z_convert:to_integer(Type)} % Исходящий
                 ]},
-            Link = "https://" ++ z_convert:to_list(Domain) ++ "/rest/telephony.externalcall.register.json?" ++
+            DomainL =
+                case ?BITRIX_LOCAL == true andalso cnd_utils:get_value(<<"proxy">>,Param) =/= undefined of
+                    true -> cnd_utils:get_value(<<"proxy">>,Param);
+                    false -> <<"https://", Domain/binary>>
+                end,
+            Link = z_convert:to_list(DomainL)
+        %    Link = "https://" ++ z_convert:to_list(Domain)
+                ++ "/rest/telephony.externalcall.register.json?" ++
                  "access_token=" ++ z_convert:to_list(Access_Token), % ++ "&" ++
              %    "USER_PHONE_INNER=" ++ z_convert:to_list(Internal) ++ "&" ++ % Внутренний номер пользователя
              %    "USER_ID=" ++ z_convert:to_list(User) ++ "&" ++ % Внутренний номер пользователя
@@ -1595,7 +1685,15 @@ zconductor. ",[Domain,User,CrmCallId]);
         _ -> ok
     end,
     case CrmCallId =/= <<>> andalso User =/= <<"">> of
-        true -> Link = "https://" ++ z_convert:to_list(Domain) ++ "/rest/telephony.externalcall.hide.json?" ++
+        true ->
+                DomainL =
+                    case ?BITRIX_LOCAL == true andalso cnd_utils:get_value(<<"proxy">>,Param) =/= undefined of
+                        true -> cnd_utils:get_value(<<"proxy">>,Param);
+                        false -> <<"https://", Domain/binary>>
+                    end,
+                Link = z_convert:to_list(DomainL)
+              %  Link = "https://" ++ z_convert:to_list(Domain)
+                    ++ "/rest/telephony.externalcall.hide.json?" ++
                     "access_token=" ++ z_convert:to_list(Access_Token) ++ "&" ++
                     "USER_ID=" ++ z_convert:to_list(User) ++ "&" ++
                     "CALL_ID=" ++ z_convert:to_list(CrmCallId),
@@ -1649,7 +1747,14 @@ zconductor. ",[Domain,User_Id,CrmCallId,_CrmClient_Name,Duration,Cause,Cause_Txt
     end,
     case CrmCallId =/= <<>> andalso User_Id =/= <<-1>> of
         true ->
-            Link = "https://" ++ z_convert:to_list(Domain) ++ "/rest/telephony.externalcall.finish.json?" ++
+            DomainL =
+                case ?BITRIX_LOCAL == true andalso cnd_utils:get_value(<<"proxy">>,Param) =/= undefined of
+                    true -> cnd_utils:get_value(<<"proxy">>,Param);
+                    false -> <<"https://", Domain/binary>>
+                end,
+            Link = z_convert:to_list(DomainL)
+        %    Link = "https://" ++ z_convert:to_list(Domain)
+                ++ "/rest/telephony.externalcall.finish.json?" ++
                 "access_token=" ++ z_convert:to_list(Access_Token) ++ "&" ++
                 "USER_ID=" ++ z_convert:to_list(User_Id) ++ "&" ++
                 "CALL_ID=" ++ z_convert:to_list(CrmCallId) ++ "&" ++
@@ -1726,7 +1831,14 @@ zconductor. ",[Domain,Client_Id,Type,Type_Id]);
                          {<<"order">>, {[{ <<"ID">>, <<"DESC">> }]}}
                         ]}
               end,
-    Link = "https://" ++ z_convert:to_list(Domain) ++ "/rest/crm."
+    DomainL =
+        case ?BITRIX_LOCAL == true andalso cnd_utils:get_value(<<"proxy">>,Param) =/= undefined of
+            true -> cnd_utils:get_value(<<"proxy">>,Param);
+            false -> <<"https://", Domain/binary>>
+        end,
+    Link = z_convert:to_list(DomainL)
+  %  Link = "https://" ++ z_convert:to_list(Domain)
+        ++ "/rest/crm."
         ++ string:to_lower(z_convert:to_list(Type)) ++ ".list.json?" ++
         "access_token=" ++ z_convert:to_list(Access_Token),
     Answer2 = httpc:request(post, {Link, [], "application/json", jiffy:encode(DataBag)},
@@ -1778,7 +1890,14 @@ zconductor. ",[Domain,Crmclientid,Crmclienttype,Crmcreate,Crmcreatetype,UserId,L
                          ]}
                        },
                        {<<"params">>, {[{<<"REGISTER_SONET_EVENT">>, <<"N">>}]}}]},
-    Link = "https://" ++ z_convert:to_list(Domain) ++ "/rest/crm." ++ string:to_lower(z_convert:to_list(Crmcreatetype)) ++ ".update.json?" ++
+    DomainL =
+        case ?BITRIX_LOCAL == true andalso cnd_utils:get_value(<<"proxy">>,Param) =/= undefined of
+            true -> cnd_utils:get_value(<<"proxy">>,Param);
+            false -> <<"https://", Domain/binary>>
+        end,
+    Link = z_convert:to_list(DomainL)
+  %  Link = "https://" ++ z_convert:to_list(Domain)
+        ++ "/rest/crm." ++ string:to_lower(z_convert:to_list(Crmcreatetype)) ++ ".update.json?" ++
         "access_token=" ++ z_convert:to_list(Access_Token),
     Answer02 = httpc:request(post, {Link, [], "application/json", jiffy:encode(DataBag_Create)},
                              [{ssl,[{verify,0}]}], []),
@@ -1803,8 +1922,10 @@ zconductor. ",[Domain,Crmcreatetype,Link,DataBag_Create,Answer0]);
                                     ]}
                                 },
                                 {<<"params">>, {[{<<"REGISTER_SONET_EVENT">>, <<"N">>}]}}]},
-            Link1 = "https://" ++ z_convert:to_list(Domain) ++ "/rest/crm." ++ string:to_lower(z_convert:to_list(Crmclienttype))
-                               ++ ".update.json?" ++ "access_token=" ++ z_convert:to_list(Access_Token),
+            Link1 = z_convert:to_list(DomainL)
+        %    Link1 = "https://" ++ z_convert:to_list(Domain)
+                        ++ "/rest/crm." ++ string:to_lower(z_convert:to_list(Crmclienttype))
+                        ++ ".update.json?" ++ "access_token=" ++ z_convert:to_list(Access_Token),
             Answer12 = httpc:request(post, {Link1, [], "application/json", jiffy:encode(DataBag_Client)},
                                     [{ssl,[{verify,0}]}], []),
             Answer1 = cnd_utils:check_answer(Answer12),
@@ -1823,7 +1944,9 @@ zconductor. ",[Domain,Crmclienttype,Link1,DataBag_Client,Answer1]);
                 },
                 {<<"select">>, [<<"ID">>]}
                ]},
-    Link2 = "https://" ++ z_convert:to_list(Domain) ++ "/rest/crm.deal.list.json?" ++
+    Link2 = z_convert:to_list(DomainL)
+  %  Link2 = "https://" ++ z_convert:to_list(Domain)
+        ++ "/rest/crm.deal.list.json?" ++
         "access_token=" ++ z_convert:to_list(Access_Token),
     Answer22 = httpc:request(post, {Link2, [], "application/json", jiffy:encode(DataBag)},
                              [{ssl,[{verify,0}]}], []),
@@ -1850,7 +1973,9 @@ zconductor. ",[Domain,Link2,DataBag,Answer2]);
                                ]}
                              },
                              {<<"params">>, {[{<<"REGISTER_SONET_EVENT">>, <<"N">>}]}}]},
-            Link3 = "https://" ++ z_convert:to_list(Domain) ++ "/rest/crm.deal.update.json?" ++
+            Link3 = z_convert:to_list(DomainL)
+        %    Link3 = "https://" ++ z_convert:to_list(Domain)
+                ++ "/rest/crm.deal.update.json?" ++
                 "access_token=" ++ z_convert:to_list(Access_Token),
             Answer32 = httpc:request(post, {Link3, [], "application/json", jiffy:encode(DataBag_Deal)},
                                       [{ssl,[{verify,0}]}], []),
@@ -1889,24 +2014,6 @@ zconductor. ", [Domain,CrmUser_Id,Own_Type,Own_Id,Who_Call,CrmClient,Client_Type
                              Subject,Text,Date_Start,Date_End,Direct]);
         _ -> ok
     end,
-                                                %    {
-                                                %        fields:
-                                                %        {
-                                                %            "OWNER_TYPE_ID": 2, //из метода crm.enum.ownertype: 2 - тип "сделка"
-                                                %            "OWNER_ID": 102, //id сделки
-                                                %            "TYPE_ID": 2, //из метода crm.enum.activitytype
-                                                %            "COMMUNICATIONS": [  { VALUE:"+79832322323", ENTITY_ID:134,ENTITY_TYPE_ID:3 } ], //где 134 - id контакта, 3 - тип "контакт"
-                                                %            "SUBJECT": "Новый звонок",
-                                                %            "START_TIME": dateStr,
-                                                %            "END_TIME": dateStr,
-                                                %            "COMPLETED": "N",
-                                                %            "PRIORITY": 3, //из метода crm.enum.activitypriority
-                                                %            "RESPONSIBLE_ID": 1,
-                                                %            "DESCRIPTION": "Важный звонок",
-                                                %            "DESCRIPTION_TYPE": 3, //из метода crm.enum.contenttype
-                                                %            "DIRECTION": 2, // из метода crm.enum.activitydirection
-                                                %        }
-                                                %    },
     DataBag = {[{<<"fields">>,
                  {[{<<"OWNER_TYPE_ID">>,Own_Type},
                    {<<"OWNER_ID">>,Own_Id},
@@ -1930,7 +2037,14 @@ zconductor. ", [Domain,CrmUser_Id,Own_Type,Own_Id,Who_Call,CrmClient,Client_Type
                   ]}
                 }
                ]},
-    Link = "https://" ++ z_convert:to_list(Domain) ++ "/rest/crm.activity.add.json?" ++
+    DomainL =
+        case ?BITRIX_LOCAL == true andalso cnd_utils:get_value(<<"proxy">>,Param) =/= undefined of
+            true -> cnd_utils:get_value(<<"proxy">>,Param);
+            false -> <<"https://", Domain/binary>>
+        end,
+    Link = z_convert:to_list(DomainL)
+  %  Link = "https://" ++ z_convert:to_list(Domain)
+        ++ "/rest/crm.activity.add.json?" ++
         "access_token=" ++ z_convert:to_list(Access_Token),
     Answer2 = httpc:request(post, {Link, [], "application/json", jiffy:encode(DataBag)},
                             [{ssl,[{verify,0}]}], []),
@@ -1978,7 +2092,14 @@ zconductor. ",[Domain,CrmCallId,Record,Url]);
 %        "CALL_ID=" ++ z_convert:to_list(CrmCallId) ++ "&" ++
 %        "RECORD_URL=" ++ z_convert:to_list(Url) ++ "&" ++
 %        "FILENAME=" ++ z_convert:to_list(Filename),
-    Link_Rec_Log = "https://" ++ z_convert:to_list(Domain) ++ "/rest/telephony.externalcall.attachRecord.json?" ++
+    DomainL =
+        case ?BITRIX_LOCAL == true andalso cnd_utils:get_value(<<"proxy">>,Param) =/= undefined of
+            true -> cnd_utils:get_value(<<"proxy">>,Param);
+            false -> <<"https://", Domain/binary>>
+        end,
+    Link_Rec_Log = z_convert:to_list(DomainL)
+  %  Link_Rec_Log = "https://" ++ z_convert:to_list(Domain)
+        ++ "/rest/telephony.externalcall.attachRecord.json?" ++
         "access_token=" ++ z_convert:to_list(Access_Token) ++ "&" ++
         "CALL_ID=" ++ z_convert:to_list(CrmCallId) ++ "&" ++
         "RECORD_URL=" ++ z_convert:to_list(Url) ++ "&" ++
@@ -2015,7 +2136,14 @@ zconductor_~p: get_searchCrmEntities_phone: Phone: ~p
 zconductor. ",[Domain,Phone]);
         _ -> ok
     end,
-    Link = "https://" ++ z_convert:to_list(Domain) ++ "/rest/telephony.externalcall.searchCrmEntities.json?" ++
+    DomainL =
+        case ?BITRIX_LOCAL == true andalso cnd_utils:get_value(<<"proxy">>,Param) =/= undefined of
+            true -> cnd_utils:get_value(<<"proxy">>,Param);
+            false -> <<"https://", Domain/binary>>
+        end,
+    Link = z_convert:to_list(DomainL)
+  %  Link = "https://" ++ z_convert:to_list(Domain)
+        ++ "/rest/telephony.externalcall.searchCrmEntities.json?" ++
         "access_token=" ++ z_convert:to_list(Access_Token) ++ "&" ++
         "PHONE_NUMBER=" ++ z_convert:to_list(Phone),
     Answer2 = httpc:request(post, {Link, [], "application/json", []}, [{ssl,[{verify,0}]}], []),
@@ -2048,7 +2176,14 @@ get_searchCrmEntities_id(Domain,Phone1) ->
         1 -> lager:info("~p  ~p ",[<<"get_searchCrmEntities_id">>,[Phone]]);
         _ -> ok
     end,
-    Link = "https://" ++ z_convert:to_list(Domain) ++ "/rest/telephony.externalcall.searchCrmEntities.json?" ++
+    DomainL =
+        case ?BITRIX_LOCAL == true andalso cnd_utils:get_value(<<"proxy">>,Param) =/= undefined of
+            true -> cnd_utils:get_value(<<"proxy">>,Param);
+            false -> <<"https://", Domain/binary>>
+        end,
+    Link = z_convert:to_list(DomainL)
+  %  Link = "https://" ++ z_convert:to_list(Domain)
+        ++ "/rest/telephony.externalcall.searchCrmEntities.json?" ++
         "access_token=" ++ z_convert:to_list(Access_Token) ++ "&" ++
         "PHONE_NUMBER=" ++ z_convert:to_list(Phone),
     Answer2 = httpc:request(post, {Link, [], "application/json", []}, [{ssl,[{verify,0}]}], []),
@@ -2079,7 +2214,14 @@ get_searchCrmClientId(Domain,Phone1) ->
         1 -> lager:info("~p  ~p ",[<<"get_searchCrmClientId">>,[Phone]]);
         _ -> ok
     end,
-    Link = "https://" ++ z_convert:to_list(Domain) ++ "/rest/telephony.externalcall.searchCrmEntities.json?" ++
+    DomainL =
+        case ?BITRIX_LOCAL == true andalso cnd_utils:get_value(<<"proxy">>,Param) =/= undefined of
+            true -> cnd_utils:get_value(<<"proxy">>,Param);
+            false -> <<"https://", Domain/binary>>
+        end,
+    Link = z_convert:to_list(DomainL)
+  %  Link = "https://" ++ z_convert:to_list(Domain)
+        ++ "/rest/telephony.externalcall.searchCrmEntities.json?" ++
         "access_token=" ++ z_convert:to_list(Access_Token) ++ "&" ++
         "PHONE_NUMBER=" ++ z_convert:to_list(Phone),
     Answer2 = httpc:request(post, {Link, [], "application/json", []}, [{ssl,[{verify,0}]}], []),
@@ -2162,7 +2304,14 @@ zconductor:\tId: ~p
 zconductor. ",[Domain,Type,Id]);
         _ -> ok
     end,
-    Link = "https://" ++ z_convert:to_list(Domain) ++ "/rest/crm." ++ string:to_lower(z_convert:to_list(Type)) ++ ".get.json?" ++
+    DomainL =
+        case ?BITRIX_LOCAL == true andalso cnd_utils:get_value(<<"proxy">>,Param) =/= undefined of
+            true -> cnd_utils:get_value(<<"proxy">>,Param);
+            false -> <<"https://", Domain/binary>>
+        end,
+    Link = z_convert:to_list(DomainL)
+  %  Link = "https://" ++ z_convert:to_list(Domain)
+        ++ "/rest/crm." ++ string:to_lower(z_convert:to_list(Type)) ++ ".get.json?" ++
         "access_token=" ++ z_convert:to_list(Access_Token) ++ "&" ++
         "id=" ++ z_convert:to_list(Id),
     Answer2 = httpc:request(post, {Link, [], "application/json", []}, [{ssl,[{verify,0}]}], []),
@@ -2217,7 +2366,13 @@ zconductor. ",[Domain,Phone,Data]);
     case Id of
         <<>> -> no_user;
         _ when Field =/= New_Field ->
-            Link = "https://" ++ z_convert:to_list(Domain)
+            DomainL =
+                case ?BITRIX_LOCAL == true andalso cnd_utils:get_value(<<"proxy">>,Param) =/= undefined of
+                    true -> cnd_utils:get_value(<<"proxy">>,Param);
+                    false -> <<"https://", Domain/binary>>
+                end,
+            Link = z_convert:to_list(DomainL)
+        %    Link = "https://" ++ z_convert:to_list(Domain)
                 ++ "/rest/crm." ++ z_convert:to_list(Type) ++ ".update.json?access_token=" ++ z_convert:to_list(Access_Token)
                 ++ "&fields[UF_CRM_ONNET_CUSTOM]=" ++ z_convert:to_list(New_Field)
                 ++ "&ID=" ++ z_convert:to_list(Id),
@@ -2245,7 +2400,14 @@ zconductor_~p: check_required_field
 zconductor. ",[Domain]);
         _ -> ok
     end,
-    Link_Contact = "https://" ++ z_convert:to_list(Domain) ++ "/rest/crm.contact.fields.json?access_token="
+    DomainL =
+        case ?BITRIX_LOCAL == true andalso cnd_utils:get_value(<<"proxy">>,Param) =/= undefined of
+            true -> cnd_utils:get_value(<<"proxy">>,Param);
+            false -> <<"https://", Domain/binary>>
+        end,
+    Link_Contact = z_convert:to_list(DomainL)
+  %  Link_Contact = "https://" ++ z_convert:to_list(Domain)
+        ++ "/rest/crm.contact.fields.json?access_token="
         ++ z_convert:to_list(Access_Token),
     Answer_Contact2 = httpc:request(get, {Link_Contact, []},
                              [{ssl,[{verify,0}]}], []),
@@ -2279,7 +2441,14 @@ zconductor:\tLink_Contact: ~p,
 zconductor. ",[Domain,Link_Contact]);
         _ -> ok
     end,
-    Link_Company = "https://" ++ z_convert:to_list(Domain) ++ "/rest/crm.company.fields.json?access_token="
+    DomainL =
+        case ?BITRIX_LOCAL == true andalso cnd_utils:get_value(<<"proxy">>,Param) =/= undefined of
+            true -> cnd_utils:get_value(<<"proxy">>,Param);
+            false -> <<"https://", Domain/binary>>
+        end,
+    Link_Company = z_convert:to_list(DomainL)
+  %  Link_Company = "https://" ++ z_convert:to_list(Domain)
+        ++ "/rest/crm.company.fields.json?access_token="
         ++ z_convert:to_list(Access_Token),
     Answer_Company2 = httpc:request(get, {Link_Company, []},
                              [{ssl,[{verify,0}]}], []),
@@ -2312,7 +2481,9 @@ zconductor:\tLink_Company: ~p,
 zconductor. ",[Domain,Link_Company]);
         _ -> ok
     end,
-    Link_Lead = "https://" ++ z_convert:to_list(Domain) ++ "/rest/crm.lead.fields.json?access_token="
+    Link_Lead = z_convert:to_list(DomainL)
+  %  Link_Lead = "https://" ++ z_convert:to_list(Domain)
+        ++ "/rest/crm.lead.fields.json?access_token="
         ++ z_convert:to_list(Access_Token),
     Answer_Lead2 = httpc:request(get, {Link_Lead, []},
                              [{ssl,[{verify,0}]}], []),
@@ -2345,7 +2516,9 @@ zconductor:\tLink_Lead: ~p,
 zconductor. ",[Domain,Link_Lead]);
         _ -> ok
     end,
-    Link_Deal = "https://" ++ z_convert:to_list(Domain) ++ "/rest/crm.deal.fields.json?access_token="
+    Link_Deal = z_convert:to_list(DomainL)
+  %  Link_Deal = "https://" ++ z_convert:to_list(Domain)
+        ++ "/rest/crm.deal.fields.json?access_token="
         ++ z_convert:to_list(Access_Token),
     Answer_Deal2 = httpc:request(get, {Link_Deal, []},
                              [{ssl,[{verify,0}]}], []),
@@ -2422,7 +2595,14 @@ zconductor. ",[Domain]);
                      {<<"filter">>,
                       {[{<<"FIELD_NAME">>,<<"UF_CRM_OnNet_Custom">>}]}}
                     ]},
-    Link = "https://" ++ z_convert:to_list(Domain) ++ "/rest/crm.contact.userfield.list.json?access_token="
+    DomainL =
+        case ?BITRIX_LOCAL == true andalso cnd_utils:get_value(<<"proxy">>,Param) =/= undefined of
+            true -> cnd_utils:get_value(<<"proxy">>,Param);
+            false -> <<"https://", Domain/binary>>
+        end,
+    Link = z_convert:to_list(DomainL)
+  %  Link = "https://" ++ z_convert:to_list(Domain)
+        ++ "/rest/crm.contact.userfield.list.json?access_token="
         ++ z_convert:to_list(Access_Token),
     Answer12 = httpc:request(post, {Link, [], "application/json", jiffy:encode(DataBag_List)},
                              [{ssl,[{verify,0}]}], []),
@@ -2454,8 +2634,11 @@ zconductor. ",[Domain,Link,DataBag_List,Answer1]);
                   ]}
                 }]},
     case cnd_utils:get_value([<<"result">>],jiffy:decode(Answer1)) of
-        [] -> Link2 = "https://" ++ z_convert:to_list(Domain) ++ "/rest/crm.contact.userfield.add.json?access_token="
-                  ++ z_convert:to_list(Access_Token),
+        [] ->
+            Link2 = z_convert:to_list(DomainL)
+        %    Link2 = "https://" ++ z_convert:to_list(Domain)
+                ++ "/rest/crm.contact.userfield.add.json?access_token="
+                ++ z_convert:to_list(Access_Token),
               Answer22 = httpc:request(post, {Link2, [], "application/json", jiffy:encode(DataBag)},
                                        [{ssl,[{verify,0}]}], []),
               Answer2 = cnd_utils:check_answer(Answer22),
@@ -2470,7 +2653,9 @@ zconductor. ",[Domain,Link2,DataBag,Answer2]);
               end;
         _ -> ok
     end,
-    Link3 = "https://" ++ z_convert:to_list(Domain) ++ "/rest/crm.lead.userfield.list.json?access_token="
+    Link3 = z_convert:to_list(DomainL)
+  %  Link3 = "https://" ++ z_convert:to_list(Domain)
+        ++ "/rest/crm.lead.userfield.list.json?access_token="
         ++ z_convert:to_list(Access_Token),
     Answer32 = httpc:request(post, {Link3, [], "application/json", jiffy:encode(DataBag_List)},
                              [{ssl,[{verify,0}]}], []),
@@ -2485,8 +2670,11 @@ zconductor. ",[Domain,Link3,DataBag_List,Answer3]);
         _ -> ok
     end,
     case cnd_utils:get_value([<<"result">>],jiffy:decode(Answer3)) of
-        [] -> Link4 = "https://" ++ z_convert:to_list(Domain) ++ "/rest/crm.lead.userfield.add.json?access_token="
-                  ++ z_convert:to_list(Access_Token),
+        [] ->
+            Link4 = z_convert:to_list(DomainL)
+        %    Link4 = "https://" ++ z_convert:to_list(Domain)
+                ++ "/rest/crm.lead.userfield.add.json?access_token="
+                ++ z_convert:to_list(Access_Token),
               Answer42 = httpc:request(post, {Link4, [], "application/json", jiffy:encode(DataBag)},
                                        [{ssl,[{verify,0}]}], []),
               Answer4 = cnd_utils:check_answer(Answer42),
@@ -2501,7 +2689,9 @@ zconductor. ",[Domain,Link4,DataBag,Answer4]);
               end;
         _ -> ok
     end,
-    Link5 = "https://" ++ z_convert:to_list(Domain) ++ "/rest/crm.deal.userfield.list.json?access_token="
+    Link5 = z_convert:to_list(DomainL)
+  %  Link5 = "https://" ++ z_convert:to_list(Domain)
+        ++ "/rest/crm.deal.userfield.list.json?access_token="
         ++ z_convert:to_list(Access_Token),
     Answer52 = httpc:request(post, {Link5, [], "application/json", jiffy:encode(DataBag_List)},
                              [{ssl,[{verify,0}]}], []),
@@ -2516,8 +2706,11 @@ zconductor. ",[Domain,Link5,DataBag_List,Answer5]);
         _ -> ok
     end,
     case cnd_utils:get_value([<<"result">>],jiffy:decode(Answer5)) of
-        [] -> Link6 = "https://" ++ z_convert:to_list(Domain) ++ "/rest/crm.deal.userfield.add.json?access_token="
-                  ++ z_convert:to_list(Access_Token),
+        [] -> 
+            Link6 = z_convert:to_list(DomainL)
+        %    Link6 = "https://" ++ z_convert:to_list(Domain)
+                ++ "/rest/crm.deal.userfield.add.json?access_token="
+                ++ z_convert:to_list(Access_Token),
               Answer62 = httpc:request(post, {Link6, [], "application/json", jiffy:encode(DataBag)},
                                        [{ssl,[{verify,0}]}], []),
               Answer6 = cnd_utils:check_answer(Answer62),
@@ -2547,7 +2740,13 @@ zconductor. ",[Domain]);
                   [] -> <<>>;
                   File -> cnd_utils:get_value([Domain,<<"ws_authtoken">>],File)
               end,
-    Link = "https://" ++ z_convert:to_list(Domain)
+    DomainL =
+        case ?BITRIX_LOCAL == true andalso cnd_utils:get_value(<<"proxy">>,Param) =/= undefined of
+            true -> cnd_utils:get_value(<<"proxy">>,Param);
+            false -> <<"https://", Domain/binary>>
+        end,
+    Link = z_convert:to_list(DomainL)
+  %  Link = "https://" ++ z_convert:to_list(Domain)
         ++ "/rest/event.get.json?access_token=" ++ z_convert:to_list(Access_Token),
     Answer2 = httpc:request(post, {Link, [], "application/json", []}, [{ssl,[{verify,0}]}], []),
     Answer1 = cnd_utils:check_answer(Answer2),
@@ -2586,14 +2785,16 @@ zconductor. ",[Domain,Link,Answer1]);
                                              end
                                      end, Answer),
              case Event of
-                 [] -> 
-                     Link2 = "https://" ++ z_convert:to_list(Domain)
+                 [] ->
+                     Link2 = z_convert:to_list(DomainL)
+                  %   Link2 = "https://" ++ z_convert:to_list(Domain)
                          ++ "/rest/event.bind.json?access_token="
                          ++ z_convert:to_list(Access_Token)
                          ++ "&event=OnExternalCallStart&handler="
                          ++ z_convert:to_list(Real_UrlCall),
                      httpc:request(post, {Link2, [], "application/json", []}, [{ssl,[{verify,0}]}], []),
-                     Link4 = "https://" ++ z_convert:to_list(Domain)
+                     Link4 = z_convert:to_list(DomainL)
+                %     Link4 = "https://" ++ z_convert:to_list(Domain)
                          ++ "/rest/event.bind.json?access_token="
                          ++ z_convert:to_list(Access_Token)
                          ++ "&event=OnExternalCallBackStart&handler="
@@ -2603,13 +2804,15 @@ zconductor. ",[Domain,Link,Answer1]);
                                         case Z of
                                             [Ev,1] -> Type = cnd_utils:get_value([<<"event">>],Ev),
                                                       Handler = cnd_utils:get_value([<<"handler">>],Ev),
-                                                      Link2 = "https://" ++ z_convert:to_list(Domain)
+                                                      Link2 = z_convert:to_list(DomainL)
+                                                  %    Link2 = "https://" ++ z_convert:to_list(Domain)
                                                           ++ "/rest/event.unbind.json?access_token="
                                                           ++ z_convert:to_list(Access_Token)
                                                           ++ "&event=" ++ z_convert:to_list(Type)
                                                           ++ "&handler=" ++ z_convert:to_list(Handler),
                                                       httpc:request(post, {Link2, [], "application/json", []}, [{ssl,[{verify,0}]}], []),
-                                                      Link4 = "https://" ++ z_convert:to_list(Domain)
+                                                      Link4 = z_convert:to_list(DomainL)
+                                                  %    Link4 = "https://" ++ z_convert:to_list(Domain)
                                                           ++ "/rest/event.bind.json?access_token="
                                                           ++ z_convert:to_list(Access_Token)
                                                           ++ "&event=" ++ z_convert:to_list(Type)
