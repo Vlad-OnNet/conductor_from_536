@@ -151,7 +151,11 @@ zconductor:\tAnswer1: ~p
 zconductor. ",[Domain,Link1,Answer1]);
         _ -> ok
     end,
-    Answer = kz_json:get_value([<<"result">>],jiffy:decode(Answer1)),
+    Answer = try kz_json:get_value([<<"result">>],jiffy:decode(Answer1))
+             catch _:Error_Peer -> lager:info("Error Answer: ~p ~p",[Error_Peer, Answer1]),
+                 []
+             end,
+%    Answer = kz_json:get_value([<<"result">>],jiffy:decode(Answer1)),
     case Answer of
         undefined -> case kz_json:get_value(<<"debug">>,Param) of
                          1 -> lager:info("
@@ -297,7 +301,11 @@ zconductor:\tAnswer1: ~p
 zconductor. ",[Domain,Start,Link,Answer1]);
         _ -> ok
     end,
-    Answer = kz_json:get_value([<<"result">>],jiffy:decode(Answer1)),
+    Answer = try kz_json:get_value([<<"result">>],jiffy:decode(Answer1))
+             catch _:Error_Peer -> lager:info("Error Answer: ~p ~p",[Error_Peer, Answer1]),
+                 []
+             end,
+%    Answer = kz_json:get_value([<<"result">>],jiffy:decode(Answer1)),
     case Answer of
         [] -> Ids; %ets:select(z_convert:to_atom(Domain),Match);
         undefined -> Err = kz_json:get_value([<<"error">>],jiffy:decode(Answer1)),
@@ -821,7 +829,11 @@ zconductor:\tAnswer1: ~p
 zconductor. ",[Domain,Link,Answer1]);
         _ -> ok
     end,
-    Answer = kz_json:get_value([<<"result">>],jiffy:decode(Answer1)),
+    Answer = try kz_json:get_value([<<"result">>],jiffy:decode(Answer1))
+             catch _:Error_Peer -> lager:info("Error Answer: ~p ~p",[Error_Peer, Answer1]),
+                 []
+             end,
+%    Answer = kz_json:get_value([<<"result">>],jiffy:decode(Answer1)),
     case Answer of
         undefined -> case kz_json:get_value(<<"debug">>,Param) of
                          1 -> lager:info("
@@ -1039,9 +1051,13 @@ zconductor. ",[Domain,Link,Answer1]);
         _ -> ok
     end,
                                                 % lager:info("IAMMM get_lines Answer1: ~p", [Answer1]),
-    Answer = kz_json:get_value([<<"result">>],jiffy:decode(Answer1)),
+    Answer = try kz_json:get_value([<<"result">>],jiffy:decode(Answer1))
+             catch _:Error_Peer -> lager:info("Error Answer: ~p ~p",[Error_Peer, Answer1]),
+                 []
+             end,
+%    Answer = kz_json:get_value([<<"result">>],jiffy:decode(Answer1)),
     case ets:select(z_convert:to_atom(Domain),Match) of
-        [] when Answer =/= undefined ->
+        [] when Answer =/= undefined andalso Answer =/= [] ->
             lists:map(fun(X) ->
                                                 %            Check = case byte_size(NAME) >= byte_size(Name) of
                                                 %                        true -> binary:part(NAME, 0,byte_size(Name)) == Name;
