@@ -31,7 +31,7 @@ queuestatus(Server,Data) ->
                                                                        end;
                                      _ -> Acc
                                  end
-                         end, {[]}, Data),
+                         end, ?EMPTY_JSON_OBJECT, Data),
     case Status of
         {[Stat|_]} ->
             {Queue1,_} = Stat,
@@ -69,7 +69,7 @@ queuesummary(Server,Data) ->
                                              end;
                                      _ -> Acc
                                  end
-                         end, {[]}, Data),
+                         end, ?EMPTY_JSON_OBJECT, Data),
     spawn('ws_server_handler','send_to_ws_stat',[Server,queuesummary,Status]),
     Status.
 

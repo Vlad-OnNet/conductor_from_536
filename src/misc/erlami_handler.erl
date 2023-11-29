@@ -1211,7 +1211,7 @@ zconductor. ", [<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,Lin
         [] -> ok;
         [[Cdrs_Link,Answer]] ->
             Cdrs = case Cdrs_Link of
-                       <<>> -> {[]};
+                       <<>> -> ?EMPTY_JSON_OBJECT;
                        _ -> jiffy:decode(Cdrs_Link)
                    end,
             Cdr_JS = {[

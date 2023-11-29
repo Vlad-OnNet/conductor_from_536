@@ -924,7 +924,7 @@ change_data_json(Acc_Id,Data_QS,Access_Token) ->
                                                      {C,Val} = X,
                                                      [_,M,Id] = binary:split(C,<<"_">>,[global]),
                                                      kz_json:set_value([Id,M],Val,Acc)
-                                             end, {[]}, Managers_QS),
+                                             end, ?EMPTY_JSON_OBJECT, Managers_QS),
                     Groups_QS = lists:filtermap(fun(X) ->
                                                     {C,V} = X,
                                                     case binary:split(C,<<"_">>) of
@@ -954,7 +954,7 @@ change_data_json(Acc_Id,Data_QS,Access_Token) ->
                                         end,
                                     [kz_json:set_value([Group_NumberX,Param_NameX],ValueX1,Groups_New),Numbers_New]
                             end
-                        end, [{[]},{[]}], Groups_QS),
+                        end, [?EMPTY_JSON_OBJECT,?EMPTY_JSON_OBJECT], Groups_QS),
                     case Access_Token == Access_token of
                         true ->
                             UpdProps = [{<<"pbx_server">>, Pbx_server}

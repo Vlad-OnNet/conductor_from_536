@@ -2431,7 +2431,7 @@ zconductor. ",[Domain]);
     end, Answer_Contact),
     Contact_Fields =
         case Contact_Fields1 of
-            [] -> {<<"contact">>,{[]}};
+            [] -> {<<"contact">>,?EMPTY_JSON_OBJECT};
             _ -> {<<"contact">>,{Contact_Fields1}}
         end,
     case kz_json:get_value(<<"request_answer_debug">>,Param) of
@@ -2471,7 +2471,7 @@ zconductor. ",[Domain,Link_Contact]);
     end, Answer_Company),
     Company_Fields =
         case Company_Fields1 of
-            [] -> {<<"company">>,{[]}};
+            [] -> {<<"company">>,?EMPTY_JSON_OBJECT};
             _ -> {<<"company">>,{Company_Fields1}}
         end,
     case kz_json:get_value(<<"request_answer_debug">>,Param) of
@@ -2506,7 +2506,7 @@ zconductor. ",[Domain,Link_Company]);
     end, Answer_Lead),
     Lead_Fields =
         case Lead_Fields1 of
-            [] -> {<<"lead">>,{[]}};
+            [] -> {<<"lead">>,?EMPTY_JSON_OBJECT};
             _ -> {<<"lead">>,{Lead_Fields1}}
         end,
     case kz_json:get_value(<<"request_answer_debug">>,Param) of
@@ -2541,7 +2541,7 @@ zconductor. ",[Domain,Link_Lead]);
     end, Answer_Deal),
     Deal_Fields =
         case Deal_Fields1 of
-            [] -> {<<"deal">>,{[]}};
+            [] -> {<<"deal">>,?EMPTY_JSON_OBJECT};
             _ -> {<<"deal">>,{Deal_Fields1}}
         end,
     case kz_json:get_value(<<"request_answer_debug">>,Param) of
