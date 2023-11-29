@@ -1,5 +1,7 @@
 -module(erlami_handler).
 
+-include("zconductor.hrl").
+
 -include_lib("crm_conductor.hrl").
 -include_lib("crm_conductor_nogit.hrl").
 
