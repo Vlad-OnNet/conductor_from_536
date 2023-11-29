@@ -183,7 +183,7 @@ get_users(Domain,Check) ->
                   {_,{_,_,Answer1}} = httpc:request(get, {Link1, []}, [{ssl,[{verify,0}]}], []),
                   Answer = kz_json:get_value([<<"users">>],jiffy:decode(Answer1)),
                   case Answer of
-                      undefined -> Err = kz_json:get_value([<<"error">>],jiffy:decode(Answer1)),
+                      undefined -> Err = kz_json:get_value(<<"error">>,jiffy:decode(Answer1)),
                                    Err_Desc = kz_json:get_value([<<"error_description">>],jiffy:decode(Answer1)),
                                    lager:info("uon:get_users/2 Get_Users Anwer: ~p",
                                               [<<Err/binary, ";", Err_Desc/binary>>]),
@@ -211,7 +211,7 @@ get_users(Domain,Check) ->
                                                 %lager:info("Users: ~p",[Answer1]),
                       Answer = kz_json:get_value([<<"users">>],jiffy:decode(Answer1)),
                       case Answer of
-                          undefined -> Err = kz_json:get_value([<<"error">>],jiffy:decode(Answer1)),
+                          undefined -> Err = kz_json:get_value(<<"error">>,jiffy:decode(Answer1)),
                                        Err_Desc = kz_json:get_value([<<"error_description">>],jiffy:decode(Answer1)),
                                        lager:info("uon:get_users/2 Get_Users Anwer: ~p",
                                                   [<<Err/binary, ";", Err_Desc/binary>>]),
@@ -337,7 +337,7 @@ get_line(Domain,Line,Name) ->
             Link = "https://api.u-on.ru/" ++ binary:bin_to_list(Access_Token) ++ "/source/create.json"
                 ++ "?active=1&rs_name=" ++ binary:bin_to_list(<<Line/binary, "%20", Name/binary>>),
             {_,{_,_,Answer1}} = httpc:request(post, {Link, [], "application/json", []}, [{ssl,[{verify,0}]}], []),
-            Answer = kz_json:get_value([<<"result">>],jiffy:decode(Answer1)),
+            Answer = kz_json:get_value(<<"result">>,jiffy:decode(Answer1)),
             case Answer of
                 <<"200">> -> get_lines(Domain), 
                              get_line(Domain,Line,Name);
@@ -445,11 +445,11 @@ add_client(Domain,From,To,Direction) ->
             Link = "https://api.u-on.ru/" ++ binary:bin_to_list(Access_Token) ++ "/user/create.json",
             {Req,{_,_,Answer}} = httpc:request(post, {Link, [], "application/json", jiffy:encode(DataBag)},
                                                [{ssl,[{verify,0}]}], []),
-            Result = kz_json:get_value([<<"result">>],jiffy:decode(Answer)),
+            Result = kz_json:get_value(<<"result">>,jiffy:decode(Answer)),
             lager:info("Add Client Answer ~p",[Result]),
             case Req of
-                ok when Result =/= undefined -> [ok,kz_json:get_value([<<"result">>],jiffy:decode(Answer))];
-                ok when Result == undefined -> [error,kz_json:get_value([<<"error">>],jiffy:decode(Answer))];
+                ok when Result =/= undefined -> [ok,kz_json:get_value(<<"result">>,jiffy:decode(Answer))];
+                ok when Result == undefined -> [error,kz_json:get_value(<<"error">>,jiffy:decode(Answer))];
                 Status -> [Status,Answer]
             end;
         false -> [error,DataBag]
@@ -472,7 +472,7 @@ add_lead(Domain,From,To,Direction) ->
             Link = "https://api.u-on.ru/" ++ binary:bin_to_list(Access_Token) ++ "/lead/create.json",
             {_Req,{_,_,Answer}} = httpc:request(post, {Link, [], "application/json",
                                                        jiffy:encode(DataBag)}, [{ssl,[{verify,0}]}], []),
-            Result = kz_json:get_value([<<"result">>],jiffy:decode(Answer)),
+            Result = kz_json:get_value(<<"result">>,jiffy:decode(Answer)),
             case Result of
                 200 ->
                     Link1 = "https://api.u-on.ru/" ++ binary:bin_to_list(Access_Token) ++ "/lead/search.json",
@@ -576,9 +576,9 @@ ringing(Domain,From,To,Direction,Line,Line_Name,CrmClientId,_CrmClientType,CrmCr
                                Link = "https://api.u-on.ru/" ++ binary:bin_to_list(Access_Token) ++ "/notification/create.json",
                                {_Req,{_,_,Answer}} = httpc:request(post, {Link, [], "application/json",
                                                                           jiffy:encode(DataBag)}, [{ssl,[{verify,0}]}], []),
-                               Result = kz_json:get_value([<<"result">>],jiffy:decode(Answer)),
+                               Result = kz_json:get_value(<<"result">>,jiffy:decode(Answer)),
                                case Result of
-                                   200 -> [ok,kz_json:get_value([<<"result">>],jiffy:decode(Answer)),User];
+                                   200 -> [ok,kz_json:get_value(<<"result">>,jiffy:decode(Answer)),User];
                                    Status -> [Status,Answer]
                                end
                                end.
@@ -642,7 +642,7 @@ answer(Domain,UniqueId) ->
                                 {_Req,{_,_,Answer}} = httpc:request(post, {Link, [], "application/json",
                                                                            jiffy:encode(DataBag)},
                                                                     [{ssl,[{verify,0}]}], []),
-                                Result = kz_json:get_value([<<"result">>],jiffy:decode(Answer)),
+                                Result = kz_json:get_value(<<"result">>,jiffy:decode(Answer)),
                                 lager:info("Update Client Answer ~p",[Result])
                        end,
                        Props_Calls = [{#calls.crmuser_id, CrmUser_Id}],
@@ -846,10 +846,10 @@ call_add(Domain,User_Id,_CrmClient,Duration,Cause1,Cause_Txt,
     Link = "https://api.u-on.ru/" ++ binary:bin_to_list(Access_Token) ++ "/call_history/create.json",
     {Req,{_,_,Answer}} = httpc:request(post, {Link, [], "application/json",
                                               jiffy:encode(DataBag)}, [{ssl,[{verify,0}]}], []),
-    Result = kz_json:get_value([<<"result">>],jiffy:decode(Answer)),
+    Result = kz_json:get_value(<<"result">>,jiffy:decode(Answer)),
     case Req of
-        ok when Result =/= undefined -> [ok,kz_json:get_value([<<"result">>],jiffy:decode(Answer))];
-        ok when Result == undefined -> [error,kz_json:get_value([<<"error">>],jiffy:decode(Answer))]; 
+        ok when Result =/= undefined -> [ok,kz_json:get_value(<<"result">>,jiffy:decode(Answer))];
+        ok when Result == undefined -> [error,kz_json:get_value(<<"error">>,jiffy:decode(Answer))]; 
         Status -> [Status,Answer,User_Id]
     end.
 
@@ -874,10 +874,10 @@ reminder_add(Domain,User_Id,CrmClient,Cause1,Cause_Txt,Direction1,Start,Date,Fro
     Link = "https://api.u-on.ru/" ++ binary:bin_to_list(Access_Token) ++ "/reminder/create.json",
     {Req,{_,_,Answer}} = httpc:request(post, {Link, [], "application/json",
                                               jiffy:encode(DataBag)}, [{ssl,[{verify,0}]}], []),
-    Result = kz_json:get_value([<<"result">>],jiffy:decode(Answer)),
+    Result = kz_json:get_value(<<"result">>,jiffy:decode(Answer)),
     case Req of
-        ok when Result =/= undefined -> [ok,kz_json:get_value([<<"result">>],jiffy:decode(Answer))];
-        ok when Result == undefined -> [error,kz_json:get_value([<<"error">>],jiffy:decode(Answer))]; 
+        ok when Result =/= undefined -> [ok,kz_json:get_value(<<"result">>,jiffy:decode(Answer))];
+        ok when Result == undefined -> [error,kz_json:get_value(<<"error">>,jiffy:decode(Answer))]; 
         Status -> [Status,Answer,User_Id]
     end.
 

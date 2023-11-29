@@ -207,7 +207,7 @@ zconductor. ",[Domain,Link,Answer1]);
     end,
     Answer = kz_json:get_value([<<"users">>],jiffy:decode(Answer1)),
     case Answer of
-        undefined -> Err = kz_json:get_value([<<"error">>],jiffy:decode(Answer1)),
+        undefined -> Err = kz_json:get_value(<<"error">>,jiffy:decode(Answer1)),
                      Err_Desc = kz_json:get_value([<<"error_description">>],jiffy:decode(Answer1)),
                      case kz_json:get_value(<<"debug">>,Param) of
                          1 -> lager:info("
@@ -578,7 +578,7 @@ zconductor:\tAnswer1: ~p
 zconductor. ",[Domain,Link,DataBag,Answer1]);
                                 _ -> ok
                               end,
-                              kz_json:get_value([<<"result">>],jiffy:decode(Answer1));
+                              kz_json:get_value(<<"result">>,jiffy:decode(Answer1));
                          _ -> <<"No Add Source">>
                      end,
             case Answer of
@@ -678,7 +678,7 @@ zconductor:\tAnswer: ~p
 zconductor. ",[Domain,Link,DataBag,Answer]);
                 _ -> ok
             end,
-            Result = kz_json:get_value([<<"result">>],jiffy:decode(Answer)),
+            Result = kz_json:get_value(<<"result">>,jiffy:decode(Answer)),
             case Req of
                 ok when Result =/= undefined -> [ok,Result];
                 ok when Result == undefined -> [error,jiffy:decode(Answer)];
@@ -737,7 +737,7 @@ zconductor:\tAnswer: ~p
 zconductor. ",[Domain,Link,DataBag,Answer]);
                 _ -> ok
             end,
-            Result = kz_json:get_value([<<"result">>],jiffy:decode(Answer)),
+            Result = kz_json:get_value(<<"result">>,jiffy:decode(Answer)),
             case Result of
                 200 ->
                     Lead_Id = kz_json:get_value([<<"id">>],jiffy:decode(Answer)),
@@ -814,9 +814,9 @@ zconductor:\tAnswer: ~p
 zconductor. ",[Domain,Link,DataBag,Answer]);
                 _ -> ok
             end,
-            Result = kz_json:get_value([<<"result">>],jiffy:decode(Answer)),
+            Result = kz_json:get_value(<<"result">>,jiffy:decode(Answer)),
             case Result of
-                200 -> [ok,kz_json:get_value([<<"result">>],jiffy:decode(Answer))];
+                200 -> [ok,kz_json:get_value(<<"result">>,jiffy:decode(Answer))];
                 Status -> [Status,Answer]
             end;
         _ -> case kz_json:get_value(<<"debug">>,Param) of
@@ -899,10 +899,10 @@ zconductor:\tAnswer: ~p
 zconductor. ",[Domain,Link,DataBag,Answer]);
         _ -> ok
     end,
-    Result = kz_json:get_value([<<"result">>],jiffy:decode(Answer)),
+    Result = kz_json:get_value(<<"result">>,jiffy:decode(Answer)),
     case Req of
-        ok when Result =/= undefined -> [ok,kz_json:get_value([<<"result">>],jiffy:decode(Answer))];
-        ok when Result == undefined -> [error,kz_json:get_value([<<"error">>],jiffy:decode(Answer))]; 
+        ok when Result =/= undefined -> [ok,kz_json:get_value(<<"result">>,jiffy:decode(Answer))];
+        ok when Result == undefined -> [error,kz_json:get_value(<<"error">>,jiffy:decode(Answer))]; 
         Status -> [Status,Answer,User_Id]
     end.
 
@@ -1101,10 +1101,10 @@ zconductor:\tAnswer: ~p
 zconductor. ",[Domain,Link,DataBag,Answer]);
         _ -> ok
     end,
-    Result = kz_json:get_value([<<"result">>],jiffy:decode(Answer)),
+    Result = kz_json:get_value(<<"result">>,jiffy:decode(Answer)),
     case Req of
-        ok when Result =/= undefined -> [ok,kz_json:get_value([<<"result">>],jiffy:decode(Answer))];
-        ok when Result == undefined -> [error,kz_json:get_value([<<"error">>],jiffy:decode(Answer))]; 
+        ok when Result =/= undefined -> [ok,kz_json:get_value(<<"result">>,jiffy:decode(Answer))];
+        ok when Result == undefined -> [error,kz_json:get_value(<<"error">>,jiffy:decode(Answer))]; 
         Status -> [Status,Answer,CrmUser_Id]
     end.
 
