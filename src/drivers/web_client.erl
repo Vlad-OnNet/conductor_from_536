@@ -69,7 +69,7 @@ init(Req, _Opts) ->
                _ -> <<"null">>
            end,
     Data_Body2 = case Body of
-                     <<>> -> <<>>;
+                     <<>> -> {[]};
                      _ -> try jiffy:decode(Body)
                           catch _:_Error ->
                                   {lists:map(fun(X) ->
@@ -82,7 +82,7 @@ init(Req, _Opts) ->
                           end
                  end,
     Data_QS = case QS of
-                  <<>> -> <<>>;
+                  <<>> -> {[]};
                   _ -> {lists:map(fun(X) ->
                                           [A|[B|_]] = binary:split(X,<<"=">>,[global]), {A,B} end,
                                   binary:split(binary:replace(binary:replace(QS,<<"%5B">>,
@@ -91,6 +91,8 @@ init(Req, _Opts) ->
                                                               <<"]">>,[global]),
                                                <<"&">>,[global]))}
               end,
+    lager:info("Data_Body2: ~p",[Data_Body2]),
+    lager:info("Data_QS: ~p",[Data_QS]),
     Access_Token = case A = kz_json:get_value([<<"AUTH_ID">>],Data_Body2) of
                        undefined -> kz_json:get_value([<<"AUTH_ID">>],Data_QS, <<"">>);
                        _ -> A
@@ -128,11 +130,13 @@ init(Req, _Opts) ->
         _ -> ok
     end,
     Data_Body3 = case kz_json:get_value([<<"DOMAIN">>],Data_Body2) of
-                     undefined when Data_Body2 =/= <<>> -> kz_json:set_value(<<"DOMAIN">>,Domain,Data_Body2);
+                     undefined when Data_Body2 =/= <<>>
+                                    andalso Data_Body2 =/= {[]} ->
+                        kz_json:set_value(<<"DOMAIN">>,Domain,Data_Body2);
                      _ -> Data_Body2
                  end,
     Data_Body = case kz_json:get_value([<<"AUTH_ID">>],Data_Body3) of
-                    undefined when Data_Body3 =/= <<>>
+                    undefined when Data_Body3 =/= <<>> andalso Data_Body3 =/= {[]}
                                    andalso Access_Token =/= undefined ->
                         kz_json:set_value(<<"AUTH_ID">>,Access_Token,Data_Body3);
                     _ -> Data_Body3
@@ -149,8 +153,8 @@ init(Req, _Opts) ->
                              end;
                 _ -> E
             end,
-    [Rec_Domain,Rec_File,Rec_Date] = case kz_json:get_value([<<"RECORD">>],Data_QS) of
-                                         undefined -> [<<>>,<<>>,<<>>];
+    [Rec_Domain,Rec_File,Rec_Date] = case kz_json:get_value([<<"RECORD">>],Data_QS,<<>>) of
+                                         <<>> -> [<<>>,<<>>,<<>>];
                                          File1 -> case binary:split(binary:replace(binary:replace(binary:part(File1, 0, byte_size(File1) - 4),
                                                                                                   <<"*">>,<<"+">>,[global]),<<"%5E">>,<<"^">>,[global]),<<"^">>,[global]) of
                                                       [Dom,Name] -> [Dom,Name,Name];

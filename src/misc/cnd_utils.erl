@@ -278,7 +278,8 @@ check_answer(Answer) ->
                                          _ -> false
                                      end
                              end, binary:split(Answer1,<<"\r\n">>,[global])),
-            Answer_Result
+            Answer_Result;
+        _ -> lager:info("Answer: ~p",[Answer])
     end.
 
 -spec get_client_db(kz_term:ne_binary()) -> any().

@@ -12,7 +12,7 @@ init(Req, _Opts) ->
     lager:info("Post QS: ~p ~p",[<<"init">>,QS]),
     lager:info("Post Body: ~p ~p",[<<"init">>,Body]),
     Data_Body = case Body of
-                    <<>> -> <<>>;
+                    <<>> -> {[]};
                     _ ->  case length(binary:split(Body,<<"&">>,[global])) > 1 of
                               true -> {lists:map(fun(X) -> [A|[B|_]] = binary:split(X,<<"=">>,[global]), {A,B} end,
                                                  binary:split(binary:replace(binary:replace(Body,<<"%5B">>,<<"[">>,[global]),
@@ -26,7 +26,7 @@ init(Req, _Opts) ->
                           end
                 end,
     Data_QS = case QS of
-                  <<>> -> <<>>;
+                  <<>> -> {[]};
                   _ -> case length(binary:split(QS,<<"&">>,[global])) > 1 of
                            true -> {lists:map(fun(X) -> [A|[B|_]] = binary:split(X,<<"=">>,[global]), {A,B} end,
                                               binary:split(binary:replace(binary:replace(QS,<<"%5B">>,<<"[">>,[global]),
