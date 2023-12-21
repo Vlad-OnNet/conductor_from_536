@@ -93,8 +93,6 @@ init(Req, _Opts) ->
                                                               <<"]">>,[global]),
                                                <<"&">>,[global]))}
               end,
-    lager:info("Data_Body2: ~p",[Data_Body2]),
-    lager:info("Data_QS: ~p",[Data_QS]),
     Access_Token = case A = kz_json:get_value([<<"AUTH_ID">>],Data_Body2) of
                        undefined -> kz_json:get_value([<<"AUTH_ID">>],Data_QS, <<"">>);
                        _ -> A
@@ -574,6 +572,7 @@ get(Domain,Access_Token,Refresh_Token,Token_Expires) ->
 
 -spec get_json(any()) -> any().
 get_json(Acc_Id) -> 
+    lager:info("Acc_Id: ~p",[Acc_Id]),
     case Acc_Id of
         undefined -> <<>>;
         _ -> 
@@ -607,7 +606,7 @@ get_json(Acc_Id) ->
                             %              Manager_passwd = kz_json:get_value(<<"passwd">>,Manager_Data),
                                           Manager_token = kz_json:get_value(<<"token">>,Manager_Data),
                                           Manager_expire = kz_json:get_value(<<"expire">>,Manager_Data),
-                                          Manager_parameters = kz_json:get_value(<<"parameters">>,Manager_Data),
+                                          Manager_parameters = jiffy:decode(kz_json:get_value(<<"parameters">>,Manager_Data)),
                                           Driver = crmflow:get_driver(Domain),
                                           [Name,SurName] =
                                               case Driver of
