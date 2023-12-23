@@ -297,13 +297,13 @@ zconductor. ",
                                                                 ,token = <<>>
                                                                 ,username = <<>>
                                                                 ,passwd = <<>>
-                                                                ,parameters = jiffy:encode({[
+                                                                ,parameters = {[
                                                                                              {<<"show_notice">>, 1},
                                                                                              {<<"c2call_reverse">>, 0},
                                                                                              {<<"transport">>,<<"sip">>},
                                                                                              {<<"numbers">>,<<"">>},
                                                                                              {<<"queues">>,<<"">>}
-                                                                                            ]})
+                                                                                            ]}
                                                                 },
                                                ets:insert_new(z_convert:to_atom(Domain), Record);
                                            _ -> Props = [{#drivers.active, Active}
@@ -318,13 +318,13 @@ zconductor. ",
                                                         ,{#drivers.phone_mobile, Req_Phone_Mobile}
                                                         ,{#drivers.phone, IP_Phone}
                                                         ,{#drivers.ip_internal_number, Req_Phone}
-                                                        ,{#drivers.parameters, jiffy:encode({[
+                                                        ,{#drivers.parameters, {[
                                                                                               {<<"show_notice">>, 1},
                                                                                               {<<"c2call_reverse">>, 0},
                                                                                               {<<"transport">>,<<"sip">>},
                                                                                               {<<"numbers">>,<<"">>},
                                                                                               {<<"queues">>,<<"">>}
-                                                                                             ]})}
+                                                                                             ]}}
                                                         ,{#drivers.token, <<>>}
                                                         ,{#drivers.expire, <<>>}
                                                         ],
