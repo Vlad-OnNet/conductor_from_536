@@ -606,7 +606,13 @@ get_json(Acc_Id) ->
                             %              Manager_passwd = kz_json:get_value(<<"passwd">>,Manager_Data),
                                           Manager_token = kz_json:get_value(<<"token">>,Manager_Data),
                                           Manager_expire = kz_json:get_value(<<"expire">>,Manager_Data),
-                                          Manager_parameters = jiffy:decode(kz_json:get_value(<<"parameters">>,Manager_Data)),
+                                          lager:info("Manager_Data: ~p",[Manager_Data]),
+                                   %       Manager_parameters = jiffy:decode(kz_json:get_value(<<"parameters">>,Manager_Data)),
+                                          Manager_parameters =
+                                              case kz_json:get_value(<<"parameters">>,Manager_Data) of
+                                                  Mp when is_binary(Mp) -> jiffy:decode(Mp);
+                                                  Mp -> Mp
+                                              end,
                                           Driver = crmflow:get_driver(Domain),
                                           [Name,SurName] =
                                               case Driver of
