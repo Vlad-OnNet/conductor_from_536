@@ -1799,6 +1799,25 @@ zconductor. ",[<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,Link
                                                    case AAAA of
                                                         [{_,AAA}|_] -> kz_json:set_value(<<"recordingfile">>,
                                                                         kz_json:get_value(<<"recordingfile">>,Rec),AAA);
+                                                        [] -> Linked_Id_Orig = binary:replace(LinkedId,<<Server/binary, "_">>,<<>>), 
+                                                            AAA_TMP = lists:filter(fun(X) ->
+                                                                                      {_,Y} = X,
+                                                                                      Rec_Search = kz_json:get_value(<<"recordingfile">>,Y),
+                                                                                      Search_Check = binary:match(Rec_Search, Linked_Id_Orig),
+                                                                                      Search_Check =/= nomatch
+                                                                              end, CDRS),
+                                                            case AAA_TMP of
+                                                                [{_,AAA}|_] -> AAA;
+                                                                _ -> AAA_TMP2 = lists:filter(fun(X) ->
+                                                                                      {_,Y} = X,
+                                                                                      kz_json:get_value(<<"recordingfile">>,Y) =/= <<>>
+                                                                              end, CDRS),
+                                                                     case AAA_TMP2 of
+                                                                         [{_,AAA2}|_] -> AAA2;
+                                                                         _ -> [{_,AAA3}|_] = CDRS,
+                                                                              AAA3
+                                                                     end
+                                                            end;
                                                         _ -> [{_,AAA}|_] = lists:filter(fun(X) ->
                                                                                       {_,Y} = X,
                                                                                       kz_json:get_value(<<"uniqueid">>,Y) == LinkedId
