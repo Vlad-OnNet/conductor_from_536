@@ -412,7 +412,8 @@ zconductor. ", [Domain,<<Err/binary, ";", Err_Desc/binary>>]);
                                             _ -> []
                                         end,
                               case Manager of
-                                  [] -> 
+                                  [] ->
+                                      lager:info("No found Managers 416: ~p, ~p",[Domain,ID]),
                                       case cnd_utils:get_user_by_id(Domain,ID) of
                                           {<<"-1">>,<<"no_user">>} ->
                                               Jobj = #drivers{id = ID
@@ -436,7 +437,7 @@ zconductor. ", [Domain,<<Err/binary, ";", Err_Desc/binary>>]);
                                                              ,parameters = {[
                                                                                           {<<"show_notice">>, 1},
                                                                                           {<<"c2call_reverse">>, 0},
-                                                                                          {<<"transport">>,<<"sip">>},
+                                                                                          {<<"transport">>,<<"pjsip">>},
                                                                                           {<<"numbers">>,<<"">>},
                                                                                           {<<"queues">>,<<"">>}
                                                                                          ]}
@@ -594,7 +595,8 @@ zconductor. ", [Domain,<<Err/binary, ";", Err_Desc/binary>>]);
                                                   false -> ok
                                               end;
                                           _ -> ok
-                                      end
+                                      end;
+                                  Other_Managers -> lager:info("Other_Managers Managers: ~p",[Other_Managers])
                               end,
                               lists:delete(ID,Acc);
                           _ -> case cnd_utils:get_user_by_id(Domain,ID) of

@@ -1799,7 +1799,7 @@ zconductor. ",[<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,Link
                                                    case AAAA of
                                                         [{_,AAA}|_] -> kz_json:set_value(<<"recordingfile">>,
                                                                         kz_json:get_value(<<"recordingfile">>,Rec),AAA);
-                                                        [] -> Linked_Id_Orig = binary:replace(LinkedId,<<Server/binary, "_">>,<<>>), 
+                                                        [] -> Linked_Id_Orig = binary:replace(LinkedId,<<(z_convert:to_binary(Server))/binary, "_">>,<<>>), 
                                                             AAA_TMP = lists:filter(fun(X) ->
                                                                                       {_,Y} = X,
                                                                                       Rec_Search = kz_json:get_value(<<"recordingfile">>,Y),

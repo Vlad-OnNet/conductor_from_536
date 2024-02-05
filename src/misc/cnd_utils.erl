@@ -284,7 +284,8 @@ get_client_js(Domain) ->
     end.
 
 -spec get_manager_js(any(),any()) -> any().
-get_manager_js(Domain,Id) ->
+get_manager_js(Domain,Id1) ->
+    Id = z_convert:to_binary(Id1),
     case ets:info(z_convert:to_atom(Domain)) of
         undefined -> get_manager_db(Domain,Id);
         _ -> 
@@ -479,7 +480,8 @@ get_user_by_phone(Domain,Phone1) ->
     end.
 
 -spec get_user_by_id(any(), any()) -> any().
-get_user_by_id(Domain,Id) ->
+get_user_by_id(Domain,Id1) ->
+    Id = z_convert:to_binary(Id1),
     Param = get_client_parameters(Domain),
     case kz_json:get_value(<<"debug">>,Param) of
         1 -> lager:info("~p  ~p ",[<<"get_user_by_id">>,Id]);
@@ -512,7 +514,8 @@ get_user_by_id(Domain,Id) ->
     end.
 
 -spec get_user_by_username(any(), any()) -> any().
-get_user_by_username(Domain,Username) ->
+get_user_by_username(Domain,Username1) ->
+    Username = z_convert:to_binary(Username1),
     Param = get_client_parameters(Domain),
     Match_User = [{#drivers{username = Username
                             ,type = <<"user">>
