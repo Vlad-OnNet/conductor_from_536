@@ -1073,12 +1073,23 @@ change_data_json(Acc_Id,Data_QS,Access_Token) ->
                                                                             spawn(crmflow,user_update_phone,[Domain,X_Id,X_Phone,X_Mobile]);
                                                                     _ -> do_nothing
                                                                 end,
-                                                                spawn(zconductor_util,update_manager_doc_by_domain,[Domain, X_Id, [{<<"manager_phone">>, X_Phone}]]),
-                                                                spawn(zconductor_util,update_manager_doc_by_domain,[Domain, X_Id, [{<<"parameters">>, X_Param}]]),
-                                                                %      zconductor_util:update_manager_doc_by_domain(Domain, X_Id, [{<<"username">>, X_Username}]),
-                                                                %      zconductor_util:update_manager_doc_by_domain(Domain, X_Id, [{<<"passwd">>, X_Passwd}]),
-                                                                spawn(zconductor_util,update_manager_doc_by_domain,[Domain, X_Id, [{<<"mobile">>, X_Mobile}]]),
-                                                                spawn(zconductor_util,update_manager_doc_by_domain,[Domain, X_Id, [{<<"pvt_account_id">>, Acc_Id}]]),
+                                                                spawn(zconductor_util,update_manager_doc_by_domain,[Domain, X_Id, [{<<"manager_phone">>, X_Phone}
+                                                                                                                                  ,{<<"parameters">>, X_Param}
+                                                                                                                                  ,{<<"mobile">>, X_Mobile}
+                                                                                                                                  ,{<<"pvt_account_id">>, Acc_Id}
+                                                                                                                                  ]]),
+                                                        %        Answ_Db = zconductor_util:update_manager_doc_by_domain(Domain, X_Id, [{<<"manager_phone">>, X_Phone}
+                                                        %                                                                          ,{<<"parameters">>, X_Param}
+                                                        %                                                                          ,{<<"mobile">>, X_Mobile}
+                                                        %                                                                          ,{<<"pvt_account_id">>, Acc_Id}
+                                                        %                                                                          ]),
+                                                        %        lager:info("Answ_Db: ~p",[Answ_Db]),
+                                                            %    spawn(zconductor_util,update_manager_doc_by_domain,[Domain, X_Id, [{<<"manager_phone">>, X_Phone}]]),
+                                                            %    spawn(zconductor_util,update_manager_doc_by_domain,[Domain, X_Id, [{<<"parameters">>, X_Param}]]),
+                                                            %    %      zconductor_util:update_manager_doc_by_domain(Domain, X_Id, [{<<"username">>, X_Username}]),
+                                                            %    %      zconductor_util:update_manager_doc_by_domain(Domain, X_Id, [{<<"passwd">>, X_Passwd}]),
+                                                            %    spawn(zconductor_util,update_manager_doc_by_domain,[Domain, X_Id, [{<<"mobile">>, X_Mobile}]]),
+                                                            %    spawn(zconductor_util,update_manager_doc_by_domain,[Domain, X_Id, [{<<"pvt_account_id">>, Acc_Id}]]),
                                                                 Props_Manager = [{#drivers.ip_internal_number, X_Phone}
                                                                                 ,{#drivers.phone_mobile, X_Mobile}
                                                                                 ,{#drivers.parameters, X_Param}

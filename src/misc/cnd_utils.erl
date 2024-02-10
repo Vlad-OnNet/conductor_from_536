@@ -303,6 +303,7 @@ get_manager_js(Domain,Id1) ->
                               ,last_name = '$10'
                               ,email = '$11'
                               ,office_name = '$12'
+                              ,doc_id = '$13'
                               ,_='_'
                               },[],['$$']}],
             case ets:select(z_convert:to_atom(Domain),Match) of
@@ -320,7 +321,8 @@ get_manager_js(Domain,Id1) ->
                          Name,
                          Last_Name,
                          Email,
-                        Office] = X,
+                         Office,
+                         Doc_Id] = X,
                         case Parameters of
                             undefined -> get_manager_db(Domain,Id);
                             _-> {Id,
@@ -335,7 +337,8 @@ get_manager_js(Domain,Id1) ->
                                       {<<"last_name">>,Last_Name},
                                       {<<"email">>,Email},
                                       {<<"office">>,Office},
-                                      {<<"parameters">>,Parameters}
+                                      {<<"parameters">>,Parameters},
+                                      {<<"doc_id">>,Doc_Id}
                                     ]}
                                 }
                         end
@@ -380,6 +383,7 @@ get_managers_js(Domain) ->
                               ,last_name = '$11'
                               ,email = '$12'
                               ,office_name = '$13'
+                              ,doc_id = '$14'
                               ,_='_'
                               },[],['$$']}],
             case ets:select(z_convert:to_atom(Domain),Match) of
@@ -398,7 +402,8 @@ get_managers_js(Domain) ->
                          Name,
                          Last_Name,
                          Email,
-                         Office] = X,
+                         Office,
+                         Doc_Id] = X,
                         case Parameters of
                             undefined -> get_manager_db(Domain,Manager_Id);
                             _-> {Manager_Id,
@@ -413,7 +418,8 @@ get_managers_js(Domain) ->
                                       {<<"last_name">>,Last_Name},
                                       {<<"email">>,Email},
                                       {<<"office">>,Office},
-                                      {<<"parameters">>,Parameters}
+                                      {<<"parameters">>,Parameters},
+                                      {<<"doc_id">>,Doc_Id}
                                     ]}
                                 }
                         end

@@ -2052,7 +2052,11 @@ zconductor. ",[Domain,Direction, With]);
                         _ -> ok
                     end,
                     case Direction == <<"Inbound">> andalso With =/= <<>> of
-                        true -> send_to_driver(Domain,'set_client_custom_field_by_phone',[From,<<With/binary,":",To/binary>>]);
+                        true -> 
+                            case is_binary(To) of
+                                true when To =/= <<>> -> send_to_driver(Domain,'set_client_custom_field_by_phone',[From,<<With/binary,":",To/binary>>]);
+                                _ -> send_to_driver(Domain,'set_client_custom_field_by_phone',[From,<<With/binary,":",(z_convert:to_binary(To))/binary>>])
+                            end;
                         false -> do_nothing
                     end,
                     [Status,Answer] = send_to_driver(Domain,'call_destroy',[CrmUser_Id,

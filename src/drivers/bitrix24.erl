@@ -395,6 +395,8 @@ zconductor. ", [Domain,<<Err/binary, ";", Err_Desc/binary>>]);
                                                    ,kz_json:get_value([<<"email">>],Js)
                                                    ,kz_json:get_value([<<"office_name">>],Js)
                                                    ,kz_json:get_value([<<"parameters">>],Js)
+                                                   ,kz_json:get_value([<<"id">>],Js)
+                                                   ,kz_json:get_value([<<"doc_id">>],Js)
                                                    ];
                                             {[_|_]} -> 
                                                 [kz_json:get_value([<<"token">>],JS)
@@ -408,6 +410,7 @@ zconductor. ", [Domain,<<Err/binary, ";", Err_Desc/binary>>]);
                                                    ,kz_json:get_value([<<"email">>],JS)
                                                    ,kz_json:get_value([<<"office_name">>],JS)
                                                    ,kz_json:get_value([<<"parameters">>],JS)
+                                                   ,kz_json:get_value([<<"doc_id">>],JS)
                                                    ];
                                             _ -> []
                                         end,
@@ -473,16 +476,19 @@ zconductor. ", [Domain,<<Err/binary, ";", Err_Desc/binary>>]);
                                       case Req_Phone of
                                           <<>> -> ok;
                                           Phone ->
-                                              zconductor_util:add_manager_doc(Domain
+                                              Answ_Add_Manager = zconductor_util:add_manager_doc(Domain
                                                                              ,ID
                                                                              ,Phone
                                                                              ,Req_Phone_Mobile
                                                                              ,Name
                                                                              ,Last_Name
                                                                              ,Email
-                                                                             ,Office_Name)
+                                                                             ,Office_Name),
+                                              lager:info("Answ_Add_Manager: ~p",[Answ_Add_Manager])
                                       end;
-                                  [Token,Expire,M_Phone,Mobile,Username,Passwd,NameM,Last_NameM,EmailM,Office_NameM,Parameters] ->
+                                  [Token,Expire,M_Phone,Mobile,Username,Passwd,NameM,Last_NameM,EmailM,Office_NameM,Parameters,Doc_Id] ->
+                                      lager:info("Managers 486: ~p, ~p",[Domain,cnd_utils:get_manager_js(Domain,ID)]),
+                                      lager:info("Users 487: ~p, ~p",[Domain,cnd_utils:get_user_by_id(Domain,ID)]),
                                       Name1 = case Name of
                                                   <<>> -> NameM;
                                                   _ -> Name
@@ -525,6 +531,7 @@ zconductor. ", [Domain,<<Err/binary, ";", Err_Desc/binary>>]);
                                                                ,username = Username
                                                                ,passwd = Passwd
                                                                ,parameters = Parameters
+                                                               ,doc_id = Doc_Id
                                                                },
                                               ets:insert_new(z_convert:to_atom(Domain), Record);
                                           _ -> Props = [{#drivers.active, Active}

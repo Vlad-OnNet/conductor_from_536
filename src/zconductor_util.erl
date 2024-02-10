@@ -21,6 +21,7 @@
         ,get_manager_docs/1
         ,update_manager_kv/4
         ,delete_manager/2
+        ,delete_manager_by_id/2
         ,account_id_by_domain/1
         ,locate_client_by_domain/1
         ,client_doc_by_domain/1
@@ -295,6 +296,7 @@ get_manager_docs(Domain) ->
     case account_id_by_domain(Domain) of
         ?MATCH_ACCOUNT_RAW(AccountId) ->
             AccountDb = kz_util:format_account_id(AccountId, 'encoded'),
+          %  maybe_add_design_doc(AccountDb, <<"account_zconductor">>),
             case kz_datamgr:get_results(AccountDb, ?ACCOUNT_MANAGERS, ['include_docs']) of
                 {'ok', JObjs} ->
                     [kz_json:get_value(<<"doc">>, JObj) || JObj <- JObjs
@@ -309,10 +311,12 @@ get_manager_docs(Domain) ->
     end.
 
 -spec get_manager_doc(kz_term:ne_binary(), kz_term:ne_binary()) -> any().
-get_manager_doc(Domain, ManagerId) ->
+get_manager_doc(Domain, ManagerId1) ->
+    ManagerId = z_convert:to_binary(ManagerId1),
     case account_id_by_domain(Domain) of
         ?MATCH_ACCOUNT_RAW(AccountId) ->
             AccountDb = kz_util:format_account_id(AccountId, 'encoded'),
+          %  maybe_add_design_doc(AccountDb, <<"account_zconductor">>),
             case kz_datamgr:get_results(AccountDb, ?ACCOUNT_MANAGERS, ['include_docs']) of
                 {'ok', []} ->
                     'undefined';
@@ -366,6 +370,17 @@ delete_manager(Domain, ManagerId) ->
                 Doc ->
                     kz_datamgr:del_doc(AccountDb, kz_doc:id(Doc))
             end;
+        E -> 
+            lager:info("no account_id found tor domain ~p: ~p", [Domain, E]),
+            'not_found'
+    end.
+
+-spec delete_manager_by_id(kz_term:ne_binary(), kz_term:ne_binary()) -> any().
+delete_manager_by_id(Domain, Doc_Id) ->
+    case account_id_by_domain(Domain) of
+        ?MATCH_ACCOUNT_RAW(AccountId) ->
+            AccountDb = kz_util:format_account_id(AccountId, 'encoded'),
+            kz_datamgr:del_doc(AccountDb, Doc_Id);
         E -> 
             lager:info("no account_id found tor domain ~p: ~p", [Domain, E]),
             'not_found'

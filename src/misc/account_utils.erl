@@ -34,32 +34,8 @@ account_create(Acc_Name, ?MATCH_MDM_KEY(_,_,_,_,_) = Key) ->
             _ = kz_datamgr:refresh_views(DbName),
             _ = kazoo_modb:refresh_views(CurrModb),
             timer:sleep(7000),
-            maybe_add_design_doc(DbName, <<"account_zconductor">>),
-    %        _ = update_field(DbName
-    %                                  ,AccountId
-    %                                  ,<<"zbrt">>
-    %                                  ,<<"zbrt">>
-    %                                  ,<<"mdm_stakeholder">>
-    %                                  ,Acc_Name
-    %                                  ),
+            zconductor_util:maybe_add_design_doc(DbName, <<"account_zconductor">>),
             replicate_zbrt_doc(AccountId)
-    end.
-
--spec maybe_add_design_doc(kz_term:ne_binary(), kz_term:ne_binary()) -> 'ok' | {'error', 'not_found'}.
-maybe_add_design_doc(DbName, ViewName) ->
-    case kz_datamgr:lookup_doc_rev(DbName, <<"_design/", ViewName/binary>>) of
-        {'error', 'not_found'} ->
-            lager:warning("adding zbrt view to db: ~s", [DbName]),
-            kz_datamgr:revise_doc_from_file(DbName
-                                           ,'zbrt'
-                                           ,<<"views/", ViewName/binary, ".json">>
-                                           );
-        {'ok', _ } ->  %% 'ok'
-            lager:warning("maybe_add_design_doc: !!!!!! STOP ADDING VIEW EVERYTIME IN PROD !!!"),
-            kz_datamgr:revise_doc_from_file(DbName
-                                           ,'zbrt'
-                                           ,<<"views/", ViewName/binary, ".json">>
-                                           )
     end.
 
 -spec from_key(kz_term:ne_binary()) ->  kz_term:ne_binary().

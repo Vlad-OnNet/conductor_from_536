@@ -263,6 +263,7 @@ zconductor. ",
                                                    ,kz_json:get_value([<<"email">>],Js)
                                                    ,kz_json:get_value([<<"office_name">>],Js)
                                                    ,kz_json:get_value([<<"parameters">>],Js)
+                                                   ,kz_json:get_value([<<"doc_id">>],Js)
                                                    ];
                                             {[_|_]} -> 
                                                 [kz_json:get_value([<<"token">>],JS)
@@ -276,6 +277,7 @@ zconductor. ",
                                                    ,kz_json:get_value([<<"email">>],JS)
                                                    ,kz_json:get_value([<<"office_name">>],JS)
                                                    ,kz_json:get_value([<<"parameters">>],JS)
+                                                   ,kz_json:get_value([<<"doc_id">>],JS)
                                                    ];
                                             _ -> []
                                         end,
@@ -343,7 +345,7 @@ zconductor. ",
                                                                               ,Email
                                                                               ,Office_Name)
                                        end;
-                                   [Token,Expire,M_Phone,Mobile,Username,Passwd,NameM,Last_NameM,EmailM,Office_NameM,Parameters] ->
+                                   [Token,Expire,M_Phone,Mobile,Username,Passwd,NameM,Last_NameM,EmailM,Office_NameM,Parameters,Doc_Id] ->
                                         Name1 = case Name of
                                                     <<>> -> NameM;
                                                     _ -> Name
@@ -378,6 +380,7 @@ zconductor. ",
                                                                  ,username = Username
                                                                  ,passwd = Passwd
                                                                  ,parameters = Parameters
+                                                                 ,doc_id = Doc_Id
                                                                  },
                                                 ets:insert_new(z_convert:to_atom(Domain), Record);
                                             _ -> Props = [{#drivers.active, Active}

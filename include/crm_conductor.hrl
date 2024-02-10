@@ -108,6 +108,7 @@
                 ,phone_redirect = <<"">> :: binary()
                 ,phone_mobile = <<"">> :: binary()
                 ,phone = <<"">> :: binary()
+                ,doc_id = <<"">> :: binary()
                 }).
 
 -record(erlami,{id = <<"">> :: binary()
