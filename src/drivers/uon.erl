@@ -819,7 +819,7 @@ zconductor. ",[Domain,Link,DataBag,Answer]);
             end,
             Result = kz_json:get_value(<<"result">>,jiffy:decode(Answer)),
             case Result of
-                200 -> [ok,kz_json:get_value(<<"result">>,jiffy:decode(Answer))];
+                200 -> [ok,jiffy:decode(Answer)];
                 Status -> [Status,Answer]
             end;
         _ -> case kz_json:get_value(<<"debug">>,Param) of
