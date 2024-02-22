@@ -378,7 +378,7 @@ zconductor. ", [Domain,<<Err/binary, ";", Err_Desc/binary>>]);
                                       false -> <<>>
                                   end,
                               Req_Phone_Local = case kz_json:get_value([<<"PERSONAL_PHONE">>],X) of
-                                                    null -> <<>>;
+                                                    null -> Req_Phone;
                                                     PPh -> PPh
                                                 end,
                               Manager = case JS = cnd_utils:get_manager_js(Domain,ID) of

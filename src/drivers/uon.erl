@@ -294,7 +294,8 @@ zconductor. ",
                                                                 ,office_id = kz_json:get_value([<<"office_id">>],X)
                                                                 ,office_name = Office_Name
                                                                 ,phone_mobile = Req_Phone_Mobile
-                                                                ,phone = IP_Phone
+                                                            %    ,phone = IP_Phone
+                                                                ,phone = Req_Phone
                                                                 ,ip_internal_number = Req_Phone
                                                                 ,token = <<>>
                                                                 ,username = <<>>
@@ -318,7 +319,8 @@ zconductor. ",
                                                         ,{#drivers.office_id, kz_json:get_value([<<"office_id">>],X)}
                                                         ,{#drivers.office_name, Office_Name}
                                                         ,{#drivers.phone_mobile, Req_Phone_Mobile}
-                                                        ,{#drivers.phone, IP_Phone}
+                                                    %    ,{#drivers.phone, IP_Phone}
+                                                        ,{#drivers.phone, Req_Phone}
                                                         ,{#drivers.ip_internal_number, Req_Phone}
                                                         ,{#drivers.parameters, {[
                                                                                               {<<"show_notice">>, 1},
@@ -373,7 +375,8 @@ zconductor. ",
                                                                  ,office_id = kz_json:get_value([<<"office_id">>],X)
                                                                  ,office_name = Office_Name1
                                                                  ,phone_mobile = Req_Phone_Mobile
-                                                                 ,phone = IP_Phone
+                                                            %     ,phone = IP_Phone
+                                                                 ,phone = Req_Phone
                                                                  ,ip_internal_number = Req_Phone 
                                                                  ,token = Token
                                                                  ,expire = Expire
@@ -391,7 +394,8 @@ zconductor. ",
                                                          ,{#drivers.office_id, kz_json:get_value([<<"office_id">>],X)}
                                                          ,{#drivers.office_name, Office_Name1}
                                                          ,{#drivers.phone_mobile, Req_Phone_Mobile}
-                                                         ,{#drivers.phone, IP_Phone}
+                                                    %     ,{#drivers.phone, IP_Phone}
+                                                         ,{#drivers.phone, Req_Phone}
                                                          ,{#drivers.ip_internal_number, Req_Phone}
                                                          ,{#drivers.token, Token}
                                                          ,{#drivers.expire, Expire}

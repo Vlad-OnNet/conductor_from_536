@@ -481,6 +481,7 @@ get_user_by_phone(Domain,Phone1) ->
                     %    [[Id|Tail]] -> {Id,Tail}
                     %end;
                 [[Id|Tail]] -> {Id,Tail};
+                [[Id|Tail]|_] -> {Id,Tail};
                 _ -> {<<"-1">>,<<"no_user">>}
             end
     end.
