@@ -57,6 +57,7 @@ check_origin_referer(Header) ->
 
 -spec init(any(), any()) -> any().
 init(Req, _Opts) ->
+    lager:info("Req: ~p",[Req]),
     Cow_Req = cowboy_req:read_body(Req),
     QS = maps:get(qs, Req),
     {ok,Body,_} = Cow_Req,

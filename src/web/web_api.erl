@@ -106,7 +106,7 @@ init(Req, _Opts) ->
             end;
         _ when Type == undefined -> % lager:info("Req ~p",[Req]),
             {ok,
-             cowboy_req:reply(404, #{
+             cowboy_req:reply(200, #{
                                      <<"content-type">> => <<"text/html">>
                                     },
                               <<"no_type">>, Req),
@@ -116,7 +116,7 @@ init(Req, _Opts) ->
                  _ -> ok
              end,
              {ok,
-              cowboy_req:reply(404, #{
+              cowboy_req:reply(200, #{
                                       <<"content-type">> => <<"text/html">>
                                      },
                                <<"no_manager">>, Req),

@@ -405,13 +405,14 @@ zconductor. ", [<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,Lin
                                           ,contact_id = '$4'
                                           ,contact_type = '$5'
                                           ,from_id = '$6'
+                                          ,callid = '$7'
                                           ,_='_'
                                           }
                                  ,[]
                                  ,['$$']
                                  }],
             case ets:select(c2calls,MatchSpec_C2calls) of
-                [[To,Owner_Id,Owner_Type,Client_Id,Client_Type,From_Id]|_] ->
+                [[To,Owner_Id,Owner_Type,Client_Id,Client_Type,From_Id,Call_Id]|_] ->
                     ets:insert_new(uniquetab, JObj),
                     ets:insert_new(linkedtab, JObj_L),
                     ets:insert_new(calls
@@ -422,6 +423,7 @@ zconductor. ", [<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,Lin
                                          ,driver = Driver
                                          ,from = Calleridnum
                                          ,to = To
+                                         ,crmcallid = Call_Id
                                          ,direction = <<"C2Call">>
                                          ,crmcreate = Owner_Id
                                          ,crmcreatetype = Owner_Type
@@ -463,13 +465,14 @@ zconductor. ", [<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,Lin
                                           ,contact_id = '$4'
                                           ,contact_type = '$5'
                                           ,from_id = '$6'
+                                          ,callid = '$7'
                                           ,_='_'
                                           }
                                  ,[{'or',{'==','$99',Exten},{'==','$99',Exten_NoChange}}]
                                  ,['$$']
                                  }],
             case ets:select(c2calls,MatchSpec_C2calls) of
-                [[To,Owner_Id,Owner_Type,Client_Id,Client_Type,From_Id,From]|_] ->
+                [[To,Owner_Id,Owner_Type,Client_Id,Client_Type,From_Id,From,Call_Id]|_] ->
                     ets:insert_new(uniquetab, JObj),
                     ets:insert_new(linkedtab, JObj_L),
                     ets:insert_new(calls
@@ -480,6 +483,7 @@ zconductor. ", [<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,Lin
                                          ,driver = Driver
                                          ,from = From
                                          ,to = To
+                                         ,crmcallid = Call_Id
                                          ,direction = <<"C2Call">>
                                          ,crmcreate = Owner_Id
                                          ,crmcreatetype = Owner_Type
@@ -531,19 +535,20 @@ zconductor. ", [<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,Lin
                                           ,contact_id = '$4'
                                           ,contact_type = '$5'
                                           ,from_id = '$6'
+                                          ,callid = '$7'
                                           ,_='_'
                                           }
                                  ,[{'or',{'==','$99',Exten},{'==','$99',Exten_NoChange}}]
                                  ,['$$']
                                  }],
-            [From,Owner_Id,Owner_Type,Client_Id,Client_Type,From_Id] = case ets:select(c2calls,MatchSpec_C2calls) of
-                                                                           [[From1,Owner_Id1,Owner_Type1,Client_Id1,Client_Type1,From_Id1,_To]|_] -> 
-                                                                               [From1,Owner_Id1,Owner_Type1,Client_Id1,Client_Type1,From_Id1];
+            [From,Owner_Id,Owner_Type,Client_Id,Client_Type,From_Id,Call_Id] = case ets:select(c2calls,MatchSpec_C2calls) of
+                                                                           [[From1,Owner_Id1,Owner_Type1,Client_Id1,Client_Type1,From_Id1,_To,Call_Id1]|_] -> 
+                                                                               [From1,Owner_Id1,Owner_Type1,Client_Id1,Client_Type1,From_Id1,Call_Id1];
                                                                            _ -> %case kz_json:get_value(<<"debug">>,Param) of
                                                 %   1 -> spawn('erlami_handler','forward_event',[Event, Server]);
                                                 %   _ -> ok
                                                 %end,
-                                                                               [<<>>,<<>>,<<>>,<<>>,<<>>,<<>>]
+                                                                               [<<>>,<<>>,<<>>,<<>>,<<>>,<<>>,<<>>]
                                                                        end,
             ets:insert_new(uniquetab, JObj),
             ets:insert_new(linkedtab, JObj_L),
@@ -557,6 +562,7 @@ zconductor. ", [<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,Lin
                                                 % ,to = Exten
                                  ,to = Exten_NoChange
                                  ,direction = <<"C2Call">>
+                                 ,crmcallid = Call_Id
                                  ,crmcreate = Owner_Id
                                  ,crmcreatetype = Owner_Type
                                  ,crmclientid = Client_Id
@@ -1231,6 +1237,8 @@ zconductor. ", [<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,Lin
                        {<<"uniqueid">>,UniqueId}
                       ]},
                                                 % lager:info("Cdr CallerId: ~p ~p",[Callerid0,Callerid]),
+            New_Cdrs = kz_json:set_value(UniqueId,Cdr_JS,Cdrs),
+            lager:info("zconductor New_Cdrs: ~p~n",[New_Cdrs]),
             Props = [{#linked.cdrs, jiffy:encode(kz_json:set_value(UniqueId,Cdr_JS,Cdrs))},
                      {#linked.lastevent, <<"Cdr">>}],
             ets:update_element(linkedtab, LinkedId, Props),
@@ -1304,6 +1312,8 @@ event_filter({ok,"HangupRequest"}, Event, Server) ->
                           ,hangupsource = '$1'
                           ,_='_'
                           }
+                   ,[]
+                   ,['$$']
                    ,[]
                    ,['$$']
                    }],

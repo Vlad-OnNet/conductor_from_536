@@ -290,6 +290,7 @@ get_users(Domain,Start,Ids) ->
     Link = z_convert:to_list(DomainL)
   %  Link = "https://" ++ z_convert:to_list(Domain)
         ++ "/rest/user.get.json?access_token=" ++ z_convert:to_list(Access_Token)
+        ++ "&FILTER[!UF_PHONE_INNER]=null&FILTER[ACTIVE]=Y"
         ++ "&start=" ++ z_convert:to_list(Start),
                                                 %  ++ "&filter[ACTIVE]=true",
     Answer2 = httpc:request(get, {Link, []}, [{ssl,[{verify,0}]}], []),
@@ -323,6 +324,7 @@ zconductor. ", [Domain,<<Err/binary, ";", Err_Desc/binary>>]);
         _ ->
             Get = lists:foldl(fun(X,Acc) ->
                       Active = kz_json:get_value([<<"ACTIVE">>],X),
+        %              lager:info("Get_Users: ~p ~p", [Active,X]),
                       ID = kz_json:get_value([<<"ID">>],X),
                       Req_Phone = case kz_json:get_value([<<"UF_PHONE_INNER">>],X) of
                                       null -> <<>>;
@@ -2888,6 +2890,13 @@ zconductor. ",[Domain,self(),Data]);
                        _ -> [binary:replace(kz_json:get_value([<<"data[PHONE_NUMBER]">>],Data),<<"%2B">>,<<>>),
                              kz_json:get_value([<<"data[CALL_ID]">>],Data)]
                    end,
+    Ext_To =
+        case kz_json:get_value([<<"data[EXTENSION]">>],Data) of
+            ET when is_binary(ET)
+                andalso ET =/= <<>> ->
+                    <<";", ET/binary>>;
+            _ -> <<>>
+        end,
     Callfromsite_number = zconductor_util:get_clientfield_by_field(<<"domain">>, Domain, <<"callfromsite_number">>),
     Sip_Type = zconductor_util:get_clientfield_by_field(<<"domain">>, Domain, <<"sip_driver">>),
     [From_Id,User_Phone,User_Params] = case Event of
@@ -3056,7 +3065,7 @@ zconductor. ", [Domain,C2call_reverse == 1 orelse C2Call_Reverse_User == 1,
                                                     (z_convert:to_binary(Prefix))/binary,
                                                     %%     To/binary, "@", 
                                                     %%     Originate_Context/binary>>)},
-                                                    To/binary>>)},
+                                                    To/binary, Ext_To/binary>>)},
                                                 {"exten", z_convert:to_list(From)},
                                                 {"priority","2"},
                                                 {"context",z_convert:to_list(Originate_Context)},
@@ -3074,7 +3083,7 @@ zconductor. ", [Domain,C2call_reverse == 1 orelse C2Call_Reverse_User == 1,
                                                     %%     From/binary, "@", 
                                                     %%     Originate_Context/binary>>)},
                                                     From/binary>>)},
-                                                 {"exten", z_convert:to_list(<<(z_convert:to_binary(Prefix))/binary, To/binary>>)},
+                                                 {"exten", z_convert:to_list(<<(z_convert:to_binary(Prefix))/binary, To/binary, Ext_To/binary>>)},
                                                  {"priority","2"},
                                                  {"context",z_convert:to_list(Originate_Context)},
                                                  {"actionid", z_convert:to_list(Passthrough)},
