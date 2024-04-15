@@ -1774,7 +1774,11 @@ zconductor. ", [<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,Lin
                                      ets:update_element(linkedtab, LinkedId, Props),
                                      {CDRS} = Cdrs,
                                      case kz_json:get_value(<<"debug">>,Param) of
-                                         1 -> lager:info("
+                                         1 -> 
+                                             lists:map(fun(X) ->
+                                                 lager:info("CDR: ~p",[X])
+                                             end, CDRS),
+                                             lager:info("
 zconductor_~p: Cdrs All:
 zconductor:\tLinkedId: ~p,
 zconductor:\tUniqueId: ~p,
@@ -1802,10 +1806,16 @@ zconductor. ",[<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,Link
                                                                    Rec2;
                                                              _ -> <<"no_record">>
                                                          end,
-                                                   AAAA = lists:filter(fun(X) ->
+                                                   AAAA1 = lists:filter(fun(X) ->
                                                                                       {_,Y} = X,
                                                                                       kz_json:get_value(<<"destination">>,Y) == Answer
                                                                               end, CDRS),
+                                                   AAAA = lists:sort(fun(X, Y) -> 
+                                                              D1 = kz_json:get_value(<<"duration">>,X),
+                                                              D2 = kz_json:get_value(<<"duration">>,Y),
+                                                              z_convert:to_integer(D1) < z_convert:to_integer(D2) 
+                                                          end, AAAA1),
+                                                   lager:info("CDRs AAAA: ~p",[AAAA]),
                                                    case AAAA of
                                                         [{_,AAA}|_] -> kz_json:set_value(<<"recordingfile">>,
                                                                         kz_json:get_value(<<"recordingfile">>,Rec),AAA);
