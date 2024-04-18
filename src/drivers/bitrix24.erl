@@ -1910,35 +1910,39 @@ zconductor. ",[Domain,Crmclientid,Crmclienttype,Crmcreate,Crmcreatetype,UserId,L
         _ -> ok
     end,
     [_,Source,_] = get_source_id_by_domain(Domain,[Line,Line_Name]),
-    DataBag_Create = {[{<<"ID">>,Crmcreate},
-                       {<<"fields">>,
-                        {[{<<"ASSIGNED_BY_ID">>,UserId},
-                          {<<Crmclienttype/binary, "_ID">>,Crmclientid},
-                          {<<"SOURCE_ID">>,Source},
-                          {<<"SOURCE_DESCRIPTION">>,Line_Name}
-                         ]}
-                       },
-                       {<<"params">>, {[{<<"REGISTER_SONET_EVENT">>, <<"N">>}]}}]},
-    DomainL =
-        case ?BITRIX_LOCAL == true andalso kz_json:get_value(<<"proxy">>,Param) =/= undefined of
-            true -> kz_json:get_value(<<"proxy">>,Param);
-            false -> <<"https://", Domain/binary>>
-        end,
-    Link = z_convert:to_list(DomainL)
+            DomainL =
+                case ?BITRIX_LOCAL == true andalso kz_json:get_value(<<"proxy">>,Param) =/= undefined of
+                    true -> kz_json:get_value(<<"proxy">>,Param);
+                    false -> <<"https://", Domain/binary>>
+                end,
+    case Crmcreatetype of
+        <<>> -> not_send;
+        _ -> 
+            DataBag_Create = {[{<<"ID">>,Crmcreate},
+                               {<<"fields">>,
+                                {[{<<"ASSIGNED_BY_ID">>,UserId},
+                                  {<<Crmclienttype/binary, "_ID">>,Crmclientid},
+                                  {<<"SOURCE_ID">>,Source},
+                                  {<<"SOURCE_DESCRIPTION">>,Line_Name}
+                                 ]}
+                               },
+                               {<<"params">>, {[{<<"REGISTER_SONET_EVENT">>, <<"N">>}]}}]},
+            Link = z_convert:to_list(DomainL)
   %  Link = "https://" ++ z_convert:to_list(Domain)
-        ++ "/rest/crm." ++ string:to_lower(z_convert:to_list(Crmcreatetype)) ++ ".update.json?" ++
-        "access_token=" ++ z_convert:to_list(Access_Token),
-    Answer02 = httpc:request(post, {Link, [], "application/json", jiffy:encode(DataBag_Create)},
-                             [{ssl,[{verify,0}]}], []),
-    Answer0 = cnd_utils:check_answer(Answer02),
-    case kz_json:get_value(<<"request_answer_debug">>,Param) of
-        1 -> lager:info("
+                ++ "/rest/crm." ++ string:to_lower(z_convert:to_list(Crmcreatetype)) ++ ".update.json?" ++
+                "access_token=" ++ z_convert:to_list(Access_Token),
+            Answer02 = httpc:request(post, {Link, [], "application/json", jiffy:encode(DataBag_Create)},
+                                     [{ssl,[{verify,0}]}], []),
+            Answer0 = cnd_utils:check_answer(Answer02),
+            case kz_json:get_value(<<"request_answer_debug">>,Param) of
+                1 -> lager:info("
 zconductor_~p: Answer ~p Update:
 zconductor:\tLink: ~p,
 zconductor:\tDataBag_Create: ~p,
 zconductor:\tAnswer0: ~p
 zconductor. ",[Domain,Crmcreatetype,Link,DataBag_Create,Answer0]);
-        _ -> ok
+                _ -> ok
+            end
     end,
     case Crmclientid of
         <<>> -> not_send;
