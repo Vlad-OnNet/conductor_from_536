@@ -33,9 +33,12 @@ setup() ->
     case
         cowboy:start_tls(https
                         ,[{port, 7443}
-                         ,{cacertfile, "/etc/ssl/crm_conductor/fullchain.pem"}
-                         ,{certfile, "/etc/ssl/crm_conductor/cert.pem"}
-                         ,{keyfile, "/etc/ssl/crm_conductor/privkey.pem"}
+                    %     ,{cacertfile, "/etc/ssl/crm_conductor/fullchain.pem"}
+                    %     ,{certfile, "/etc/ssl/crm_conductor/cert.pem"}
+                    %     ,{keyfile, "/etc/ssl/crm_conductor/privkey.pem"}
+                         ,{cacertfile, "/etc/ssl/certs/kazoo/chain.pem"}
+                         ,{certfile, "/etc/ssl/certs/kazoo/cert.pem"}
+                         ,{keyfile, "/etc/ssl/certs/kazoo/privkey.pem"}
                          ]
                         ,#{env => #{dispatch => Dispatch}
                           ,middlewares => [cowboy_router, options_header_middleware, cowboy_handler]
