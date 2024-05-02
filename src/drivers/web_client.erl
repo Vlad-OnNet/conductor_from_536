@@ -712,6 +712,11 @@ get_json(Acc_Id) ->
                                       true -> <<"checked">>;
                                       false -> <<"">>
                                   end,
+                    Proxy = case kz_json:get_value(<<"proxy">>,Parameters) of
+                                      null -> <<>>;
+                                      undefined -> <<>>;
+                                      Prox -> Prox
+                                  end,
                     Create_repeat_lead = case kz_json:get_value(<<"create_repeat_lead">>,Parameters) == 1 of
                                              true -> <<"checked">>;
                                              false -> <<"">>
@@ -783,6 +788,7 @@ get_json(Acc_Id) ->
                            {originate_context,kz_json:get_value([Domain,<<"originate_context">>],Client_Js)},
                            {request_url,kz_json:get_value([Domain,<<"request_url">>],Client_Js)},
                            {prefix,Prefix},
+                           {proxy,Proxy},
                            {creds,kz_json:get_value([Domain,<<"ws_authtoken">>],Client_Js)},
                            {create_lead,Create_lead},
                            {create_repeat_lead,Create_repeat_lead},
@@ -855,6 +861,10 @@ change_data_json(Acc_Id,Data_QS,Access_Token) ->
                                       undefined -> <<>>;
                                       Req_url -> Req_url
                                   end,
+                    Proxy = case kz_json:get_value([<<"proxy">>],Data_QS) of
+                                undefined -> <<>>;
+                                Prox -> Prox
+                            end,
                     Create_lead = case kz_json:get_value([<<"create_lead">>],Data_QS) of
                                       CL when CL == undefined orelse CL == <<>> -> 0;
                                       <<"on">> -> 1
@@ -923,6 +933,7 @@ change_data_json(Acc_Id,Data_QS,Access_Token) ->
                                    {<<"assign_change">>,Assign_change},
                                    {<<"reminder">>,Reminder},
                                    {<<"prefix">>,Prefix},
+                                   {<<"proxy">>,Proxy},
                                    {<<"def_number">>,Def_number},
                                    {<<"callfromsite_number">>,Callfromsite_number}
                                   ]},
@@ -1079,18 +1090,6 @@ change_data_json(Acc_Id,Data_QS,Access_Token) ->
                                                                                                                                   ,{<<"mobile">>, X_Mobile}
                                                                                                                                   ,{<<"pvt_account_id">>, Acc_Id}
                                                                                                                                   ]]),
-                                                        %        Answ_Db = zconductor_util:update_manager_doc_by_domain(Domain, X_Id, [{<<"manager_phone">>, X_Phone}
-                                                        %                                                                          ,{<<"parameters">>, X_Param}
-                                                        %                                                                          ,{<<"mobile">>, X_Mobile}
-                                                        %                                                                          ,{<<"pvt_account_id">>, Acc_Id}
-                                                        %                                                                          ]),
-                                                        %        lager:info("Answ_Db: ~p",[Answ_Db]),
-                                                            %    spawn(zconductor_util,update_manager_doc_by_domain,[Domain, X_Id, [{<<"manager_phone">>, X_Phone}]]),
-                                                            %    spawn(zconductor_util,update_manager_doc_by_domain,[Domain, X_Id, [{<<"parameters">>, X_Param}]]),
-                                                            %    %      zconductor_util:update_manager_doc_by_domain(Domain, X_Id, [{<<"username">>, X_Username}]),
-                                                            %    %      zconductor_util:update_manager_doc_by_domain(Domain, X_Id, [{<<"passwd">>, X_Passwd}]),
-                                                            %    spawn(zconductor_util,update_manager_doc_by_domain,[Domain, X_Id, [{<<"mobile">>, X_Mobile}]]),
-                                                            %    spawn(zconductor_util,update_manager_doc_by_domain,[Domain, X_Id, [{<<"pvt_account_id">>, Acc_Id}]]),
                                                                 Props_Manager = [{#drivers.ip_internal_number, X_Phone}
                                                                                 ,{#drivers.phone_mobile, X_Mobile}
                                                                                 ,{#drivers.parameters, X_Param}

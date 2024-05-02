@@ -70,7 +70,7 @@ zconductor_~p: refresh_token: ~p ",[Domain, Domain]);
     Data = cnd_utils:get_client_js(Domain),
     Refresh_Token = kz_json:get_value([Domain,<<"refresh_token">>],Data),
     DomainL =
-        case ?BITRIX_LOCAL == true andalso kz_json:get_value(<<"proxy">>,Param) =/= undefined of
+        case ?BITRIX_LOCAL == true andalso kz_json:get_value(<<"proxy">>,Param) =/= undefined andalso kz_json:get_value(<<"proxy">>,Param) =/= <<>> of
             true -> <<"http://127.0.0.1:7082">>;
             false -> <<"https://oauth.bitrix.info">>
         end,
@@ -135,7 +135,7 @@ zconductor. ",[Domain]);
              ,['$1']
              }],
     DomainL =
-        case ?BITRIX_LOCAL == true andalso kz_json:get_value(<<"proxy">>,Param) =/= undefined of
+        case ?BITRIX_LOCAL == true andalso kz_json:get_value(<<"proxy">>,Param) =/= undefined andalso kz_json:get_value(<<"proxy">>,Param) =/= <<>> of
             true -> kz_json:get_value(<<"proxy">>,Param);
             false -> <<"https://", Domain/binary>>
         end,
@@ -234,7 +234,7 @@ zconductor. ",[Domain,Full_Link, Old_Phone]);
                 <<>> -> number_no_change;
                 _ -> Access_Token = get_access_token(Domain),
                      DomainL =
-                         case ?BITRIX_LOCAL == true andalso kz_json:get_value(<<"proxy">>,Param) =/= undefined of
+                         case ?BITRIX_LOCAL == true andalso kz_json:get_value(<<"proxy">>,Param) =/= undefined andalso kz_json:get_value(<<"proxy">>,Param) =/= <<>> of
                              true -> kz_json:get_value(<<"proxy">>,Param);
                              false -> <<"https://", Domain/binary>>
                          end,
@@ -283,7 +283,7 @@ get_users(Domain,Start,Ids) ->
     Access_Token = get_access_token(Domain),
     Param = cnd_utils:get_client_parameters(Domain),
     DomainL =
-        case ?BITRIX_LOCAL == true andalso kz_json:get_value(<<"proxy">>,Param) =/= undefined of
+        case ?BITRIX_LOCAL == true andalso kz_json:get_value(<<"proxy">>,Param) =/= undefined andalso kz_json:get_value(<<"proxy">>,Param) =/= <<>> of
             true -> kz_json:get_value(<<"proxy">>,Param);
             false -> <<"https://", Domain/binary>>
         end,
@@ -634,7 +634,7 @@ zconductor. ",[Domain]);
         _ -> ok
     end,
     DomainL =
-        case ?BITRIX_LOCAL == true andalso kz_json:get_value(<<"proxy">>,Param) =/= undefined of
+        case ?BITRIX_LOCAL == true andalso kz_json:get_value(<<"proxy">>,Param) =/= undefined andalso kz_json:get_value(<<"proxy">>,Param) =/= <<>> of
             true -> kz_json:get_value(<<"proxy">>,Param);
             false -> <<"https://", Domain/binary>>
         end,
@@ -652,7 +652,11 @@ zconductor:\tAnswer1: ~p
 zconductor. ",[Domain,Link,Answer1]);
         _ -> ok
     end,
-    Answer = kz_json:get_value(<<"result">>,jiffy:decode(Answer1)),
+    Answer =
+        case Answer1 of
+            ok -> 0;
+            _ -> kz_json:get_value(<<"result">>,jiffy:decode(Answer1))
+        end,
     case Answer of
         undefined -> 0;
         _ -> Answer
@@ -702,7 +706,7 @@ zconductor. ",[Domain,Id,Status_Id,Name,NAME]);
                 false -> false
             end,
     DomainL =
-        case ?BITRIX_LOCAL == true andalso kz_json:get_value(<<"proxy">>,Param) =/= undefined of
+        case ?BITRIX_LOCAL == true andalso kz_json:get_value(<<"proxy">>,Param) =/= undefined andalso kz_json:get_value(<<"proxy">>,Param) =/= <<>> of
             true -> kz_json:get_value(<<"proxy">>,Param);
             false -> <<"https://", Domain/binary>>
         end,
@@ -823,7 +827,7 @@ zconductor. ",[Domain]);
              ,['$1']
              }],
     DomainL =
-        case ?BITRIX_LOCAL == true andalso kz_json:get_value(<<"proxy">>,Param) =/= undefined of
+        case ?BITRIX_LOCAL == true andalso kz_json:get_value(<<"proxy">>,Param) =/= undefined andalso kz_json:get_value(<<"proxy">>,Param) =/= <<>> of
             true -> kz_json:get_value(<<"proxy">>,Param);
             false -> <<"https://", Domain/binary>>
         end,
@@ -1045,10 +1049,11 @@ zconductor. ",[Domain]);
              ,['$1']
              }],
     DomainL =
-        case ?BITRIX_LOCAL == true andalso kz_json:get_value(<<"proxy">>,Param) =/= undefined of
+        case ?BITRIX_LOCAL == true andalso kz_json:get_value(<<"proxy">>,Param) =/= undefined andalso kz_json:get_value(<<"proxy">>,Param) =/= <<>> of
             true -> kz_json:get_value(<<"proxy">>,Param);
             false -> <<"https://", Domain/binary>>
         end,
+    lager:info("PROXY Error Check: ~p DomainL: ~p", [kz_json:get_value(<<"proxy">>,Param), DomainL]),
     Link = z_convert:to_list(DomainL)
   %  Link = "https://" ++ z_convert:to_list(Domain)
         ++ "/rest/telephony.externalLine.get.json?access_token="
@@ -1268,7 +1273,7 @@ zconductor. ",[Domain,Line,Name]);
     DataBag = {[{<<"NAME">>,Name},
                 {<<"NUMBER">>,Line}]},
     DomainL =
-        case ?BITRIX_LOCAL == true andalso kz_json:get_value(<<"proxy">>,Param) =/= undefined of
+        case ?BITRIX_LOCAL == true andalso kz_json:get_value(<<"proxy">>,Param) =/= undefined andalso kz_json:get_value(<<"proxy">>,Param) =/= <<>> of
             true -> kz_json:get_value(<<"proxy">>,Param);
             false -> <<"https://", Domain/binary>>
         end,
@@ -1329,7 +1334,7 @@ zconductor. ",[Domain,Line,Name,Id_Old,OldName,Source_Id]);
     case Name =/= OldName andalso Name =/= <<>> andalso Name =/= Line andalso Name =/= null andalso Name =/= <<"null">> andalso Name =/= <<"<unknown>">> of
         true -> Access_Token = get_access_token(Domain),
                 DomainL =
-                    case ?BITRIX_LOCAL == true andalso kz_json:get_value(<<"proxy">>,Param) =/= undefined of
+                    case ?BITRIX_LOCAL == true andalso kz_json:get_value(<<"proxy">>,Param) =/= undefined andalso kz_json:get_value(<<"proxy">>,Param) =/= <<>> of
                         true -> kz_json:get_value(<<"proxy">>,Param);
                         false -> <<"https://", Domain/binary>>
                     end,
@@ -1428,7 +1433,7 @@ zconductor. ",[Domain,From,To,Direction,Line_Name,Source]);
     case DataBag =/= 'no_user' andalso DataBag =/= 'no_direction' of
         true ->
             DomainL =
-                case ?BITRIX_LOCAL == true andalso kz_json:get_value(<<"proxy">>,Param) =/= undefined of
+                case ?BITRIX_LOCAL == true andalso kz_json:get_value(<<"proxy">>,Param) =/= undefined andalso kz_json:get_value(<<"proxy">>,Param) =/= <<>> of
                     true -> kz_json:get_value(<<"proxy">>,Param);
                     false -> <<"https://", Domain/binary>>
                 end,
@@ -1518,7 +1523,7 @@ zconductor. ",[Domain,From,_To,Direction,Line_Name,_Line,Source,Assign,Client_Id
                   _ -> 'no_direction'
               end,
     DomainL =
-        case ?BITRIX_LOCAL == true andalso kz_json:get_value(<<"proxy">>,Param) =/= undefined of
+        case ?BITRIX_LOCAL == true andalso kz_json:get_value(<<"proxy">>,Param) =/= undefined andalso kz_json:get_value(<<"proxy">>,Param) =/= <<>> of
             true -> kz_json:get_value(<<"proxy">>,Param);
             false -> <<"https://", Domain/binary>>
         end,
@@ -1654,7 +1659,7 @@ zconductor. ",[Domain,Internal]);
                     {<<"TYPE">>, z_convert:to_integer(Type)} % Исходящий
                 ]},
             DomainL =
-                case ?BITRIX_LOCAL == true andalso kz_json:get_value(<<"proxy">>,Param) =/= undefined of
+                case ?BITRIX_LOCAL == true andalso kz_json:get_value(<<"proxy">>,Param) =/= undefined andalso kz_json:get_value(<<"proxy">>,Param) =/= <<>> of
                     true -> kz_json:get_value(<<"proxy">>,Param);
                     false -> <<"https://", Domain/binary>>
                 end,
@@ -1716,7 +1721,7 @@ zconductor. ",[Domain,User,CrmCallId]);
     case CrmCallId =/= <<>> andalso User =/= <<"">> of
         true ->
                 DomainL =
-                    case ?BITRIX_LOCAL == true andalso kz_json:get_value(<<"proxy">>,Param) =/= undefined of
+                    case ?BITRIX_LOCAL == true andalso kz_json:get_value(<<"proxy">>,Param) =/= undefined andalso kz_json:get_value(<<"proxy">>,Param) =/= <<>> of
                         true -> kz_json:get_value(<<"proxy">>,Param);
                         false -> <<"https://", Domain/binary>>
                     end,
@@ -1777,7 +1782,7 @@ zconductor. ",[Domain,User_Id,CrmCallId,_CrmClient_Name,Duration,Cause,Cause_Txt
     case CrmCallId =/= <<>> andalso User_Id =/= <<-1>> of
         true ->
             DomainL =
-                case ?BITRIX_LOCAL == true andalso kz_json:get_value(<<"proxy">>,Param) =/= undefined of
+                case ?BITRIX_LOCAL == true andalso kz_json:get_value(<<"proxy">>,Param) =/= undefined andalso kz_json:get_value(<<"proxy">>,Param) =/= <<>> of
                     true -> kz_json:get_value(<<"proxy">>,Param);
                     false -> <<"https://", Domain/binary>>
                 end,
@@ -1861,7 +1866,7 @@ zconductor. ",[Domain,Client_Id,Type,Type_Id]);
                         ]}
               end,
     DomainL =
-        case ?BITRIX_LOCAL == true andalso kz_json:get_value(<<"proxy">>,Param) =/= undefined of
+        case ?BITRIX_LOCAL == true andalso kz_json:get_value(<<"proxy">>,Param) =/= undefined andalso kz_json:get_value(<<"proxy">>,Param) =/= <<>> of
             true -> kz_json:get_value(<<"proxy">>,Param);
             false -> <<"https://", Domain/binary>>
         end,
@@ -1911,7 +1916,7 @@ zconductor. ",[Domain,Crmclientid,Crmclienttype,Crmcreate,Crmcreatetype,UserId,L
     end,
     [_,Source,_] = get_source_id_by_domain(Domain,[Line,Line_Name]),
             DomainL =
-                case ?BITRIX_LOCAL == true andalso kz_json:get_value(<<"proxy">>,Param) =/= undefined of
+                case ?BITRIX_LOCAL == true andalso kz_json:get_value(<<"proxy">>,Param) =/= undefined andalso kz_json:get_value(<<"proxy">>,Param) =/= <<>> of
                     true -> kz_json:get_value(<<"proxy">>,Param);
                     false -> <<"https://", Domain/binary>>
                 end,
@@ -1946,6 +1951,7 @@ zconductor. ",[Domain,Crmcreatetype,Link,DataBag_Create,Answer0]);
     end,
     case Crmclientid of
         <<>> -> not_send;
+        null -> not_send;
         _ -> DataBag_Client = {[{<<"ID">>,Crmclientid},
                                 {<<"fields">>,
                                     {[{<<"ASSIGNED_BY_ID">>,UserId},
@@ -2071,7 +2077,7 @@ zconductor. ", [Domain,CrmUser_Id,Own_Type,Own_Id,Who_Call,CrmClient,Client_Type
                 }
                ]},
     DomainL =
-        case ?BITRIX_LOCAL == true andalso kz_json:get_value(<<"proxy">>,Param) =/= undefined of
+        case ?BITRIX_LOCAL == true andalso kz_json:get_value(<<"proxy">>,Param) =/= undefined andalso kz_json:get_value(<<"proxy">>,Param) =/= <<>> of
             true -> kz_json:get_value(<<"proxy">>,Param);
             false -> <<"https://", Domain/binary>>
         end,
@@ -2126,7 +2132,7 @@ zconductor. ",[Domain,CrmCallId,Record,Url]);
 %        "RECORD_URL=" ++ z_convert:to_list(Url) ++ "&" ++
 %        "FILENAME=" ++ z_convert:to_list(Filename),
     DomainL =
-        case ?BITRIX_LOCAL == true andalso kz_json:get_value(<<"proxy">>,Param) =/= undefined of
+        case ?BITRIX_LOCAL == true andalso kz_json:get_value(<<"proxy">>,Param) =/= undefined andalso kz_json:get_value(<<"proxy">>,Param) =/= <<>> of
             true -> kz_json:get_value(<<"proxy">>,Param);
             false -> <<"https://", Domain/binary>>
         end,
@@ -2170,7 +2176,7 @@ zconductor. ",[Domain,Phone]);
         _ -> ok
     end,
     DomainL =
-        case ?BITRIX_LOCAL == true andalso kz_json:get_value(<<"proxy">>,Param) =/= undefined of
+        case ?BITRIX_LOCAL == true andalso kz_json:get_value(<<"proxy">>,Param) =/= undefined andalso kz_json:get_value(<<"proxy">>,Param) =/= <<>> of
             true -> kz_json:get_value(<<"proxy">>,Param);
             false -> <<"https://", Domain/binary>>
         end,
@@ -2210,7 +2216,7 @@ get_searchCrmEntities_id(Domain,Phone1) ->
         _ -> ok
     end,
     DomainL =
-        case ?BITRIX_LOCAL == true andalso kz_json:get_value(<<"proxy">>,Param) =/= undefined of
+        case ?BITRIX_LOCAL == true andalso kz_json:get_value(<<"proxy">>,Param) =/= undefined andalso kz_json:get_value(<<"proxy">>,Param) =/= <<>> of
             true -> kz_json:get_value(<<"proxy">>,Param);
             false -> <<"https://", Domain/binary>>
         end,
@@ -2248,7 +2254,7 @@ get_searchCrmClientId(Domain,Phone1) ->
         _ -> ok
     end,
     DomainL =
-        case ?BITRIX_LOCAL == true andalso kz_json:get_value(<<"proxy">>,Param) =/= undefined of
+        case ?BITRIX_LOCAL == true andalso kz_json:get_value(<<"proxy">>,Param) =/= undefined andalso kz_json:get_value(<<"proxy">>,Param) =/= <<>> of
             true -> kz_json:get_value(<<"proxy">>,Param);
             false -> <<"https://", Domain/binary>>
         end,
@@ -2338,7 +2344,7 @@ zconductor. ",[Domain,Type,Id]);
         _ -> ok
     end,
     DomainL =
-        case ?BITRIX_LOCAL == true andalso kz_json:get_value(<<"proxy">>,Param) =/= undefined of
+        case ?BITRIX_LOCAL == true andalso kz_json:get_value(<<"proxy">>,Param) =/= undefined andalso kz_json:get_value(<<"proxy">>,Param) =/= <<>> of
             true -> kz_json:get_value(<<"proxy">>,Param);
             false -> <<"https://", Domain/binary>>
         end,
@@ -2400,7 +2406,7 @@ zconductor. ",[Domain,Phone,Data]);
         <<>> -> no_user;
         _ when Field =/= New_Field ->
             DomainL =
-                case ?BITRIX_LOCAL == true andalso kz_json:get_value(<<"proxy">>,Param) =/= undefined of
+                case ?BITRIX_LOCAL == true andalso kz_json:get_value(<<"proxy">>,Param) =/= undefined andalso kz_json:get_value(<<"proxy">>,Param) =/= <<>> of
                     true -> kz_json:get_value(<<"proxy">>,Param);
                     false -> <<"https://", Domain/binary>>
                 end,
@@ -2434,7 +2440,7 @@ zconductor. ",[Domain]);
         _ -> ok
     end,
     DomainL =
-        case ?BITRIX_LOCAL == true andalso kz_json:get_value(<<"proxy">>,Param) =/= undefined of
+        case ?BITRIX_LOCAL == true andalso kz_json:get_value(<<"proxy">>,Param) =/= undefined andalso kz_json:get_value(<<"proxy">>,Param) =/= <<>> of
             true -> kz_json:get_value(<<"proxy">>,Param);
             false -> <<"https://", Domain/binary>>
         end,
@@ -2475,7 +2481,7 @@ zconductor. ",[Domain,Link_Contact]);
         _ -> ok
     end,
     DomainL =
-        case ?BITRIX_LOCAL == true andalso kz_json:get_value(<<"proxy">>,Param) =/= undefined of
+        case ?BITRIX_LOCAL == true andalso kz_json:get_value(<<"proxy">>,Param) =/= undefined andalso kz_json:get_value(<<"proxy">>,Param) =/= <<>> of
             true -> kz_json:get_value(<<"proxy">>,Param);
             false -> <<"https://", Domain/binary>>
         end,
@@ -2629,7 +2635,7 @@ zconductor. ",[Domain]);
                       {[{<<"FIELD_NAME">>,<<"UF_CRM_OnNet_Custom">>}]}}
                     ]},
     DomainL =
-        case ?BITRIX_LOCAL == true andalso kz_json:get_value(<<"proxy">>,Param) =/= undefined of
+        case ?BITRIX_LOCAL == true andalso kz_json:get_value(<<"proxy">>,Param) =/= undefined andalso kz_json:get_value(<<"proxy">>,Param) =/= <<>> of
             true -> kz_json:get_value(<<"proxy">>,Param);
             false -> <<"https://", Domain/binary>>
         end,
@@ -2774,7 +2780,7 @@ zconductor. ",[Domain]);
                   File -> kz_json:get_value([Domain,<<"ws_authtoken">>],File)
               end,
     DomainL =
-        case ?BITRIX_LOCAL == true andalso kz_json:get_value(<<"proxy">>,Param) =/= undefined of
+        case ?BITRIX_LOCAL == true andalso kz_json:get_value(<<"proxy">>,Param) =/= undefined andalso kz_json:get_value(<<"proxy">>,Param) =/= <<>> of
             true -> kz_json:get_value(<<"proxy">>,Param);
             false -> <<"https://", Domain/binary>>
         end,

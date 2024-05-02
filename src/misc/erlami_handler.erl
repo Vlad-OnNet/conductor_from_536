@@ -1237,9 +1237,10 @@ zconductor. ", [<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,Lin
                        {<<"uniqueid">>,UniqueId}
                       ]},
                                                 % lager:info("Cdr CallerId: ~p ~p",[Callerid0,Callerid]),
-            New_Cdrs = kz_json:set_value(UniqueId,Cdr_JS,Cdrs),
-            lager:info("zconductor New_Cdrs: ~p~n",[New_Cdrs]),
-            Props = [{#linked.cdrs, jiffy:encode(kz_json:set_value(UniqueId,Cdr_JS,Cdrs))},
+            NewCdrs = kz_json:set_value(UniqueId,Cdr_JS,Cdrs),
+            lager:info("zconductor New_Cdrs: ~p~n",[NewCdrs]),
+            %Props = [{#linked.cdrs, jiffy:encode(kz_json:set_value(UniqueId,Cdr_JS,Cdrs))},
+            Props = [{#linked.cdrs, jiffy:encode(kz_json:set_value(UniqueId,Cdr_JS,NewCdrs))},
                      {#linked.lastevent, <<"Cdr">>}],
             ets:update_element(linkedtab, LinkedId, Props),
             case LinkedId == UniqueId of
@@ -1312,8 +1313,6 @@ event_filter({ok,"HangupRequest"}, Event, Server) ->
                           ,hangupsource = '$1'
                           ,_='_'
                           }
-                   ,[]
-                   ,['$$']
                    ,[]
                    ,['$$']
                    }],
@@ -1795,7 +1794,7 @@ zconductor. ",[<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,Link
                                                                        end, CDRS),
                                                    Rec = case Rec1 of
                                                              [{_,Rec2}|_] -> Rec2;
-                                                             [] -> [{_,Rec2}|_] = lists:filter(fun(X) ->
+                                                             [] -> Rec2Check = lists:filter(fun(X) ->
                                                                                                        {_,Y} = X, 
                                                                                                        kz_json:get_value(<<"recordingfile">>,Y) =/= <<>>
                                                                                                            andalso
@@ -1803,7 +1802,10 @@ zconductor. ",[<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,Link
                                                                                                            andalso
                                                                                                            kz_json:get_value(<<"destination">>,Y) =/= <<"s">>
                                                                                                end, CDRS),
-                                                                   Rec2;
+                                                                   case Rec2Check of
+                                                                       [{_,Rec2}|_] -> Rec2;
+                                                                       _ -> <<"no_record">>
+                                                                   end;
                                                              _ -> <<"no_record">>
                                                          end,
                                                    AAAA1 = lists:filter(fun(X) ->
