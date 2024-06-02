@@ -541,15 +541,16 @@ zconductor. ", [<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,Lin
                                  ,[{'or',{'==','$99',Exten},{'==','$99',Exten_NoChange}}]
                                  ,['$$']
                                  }],
-            [From,Owner_Id,Owner_Type,Client_Id,Client_Type,From_Id,Call_Id] = case ets:select(c2calls,MatchSpec_C2calls) of
-                                                                           [[From1,Owner_Id1,Owner_Type1,Client_Id1,Client_Type1,From_Id1,_To,Call_Id1]|_] -> 
-                                                                               [From1,Owner_Id1,Owner_Type1,Client_Id1,Client_Type1,From_Id1,Call_Id1];
-                                                                           _ -> %case kz_json:get_value(<<"debug">>,Param) of
+            [From,Owner_Id,Owner_Type,Client_Id,Client_Type,From_Id,Call_Id] =
+                case ets:select(c2calls,MatchSpec_C2calls) of
+                    [[From1,Owner_Id1,Owner_Type1,Client_Id1,Client_Type1,From_Id1,_To,Call_Id1]|_] -> 
+                        [From1,Owner_Id1,Owner_Type1,Client_Id1,Client_Type1,From_Id1,Call_Id1];
+                    _ -> %case kz_json:get_value(<<"debug">>,Param) of
                                                 %   1 -> spawn('erlami_handler','forward_event',[Event, Server]);
                                                 %   _ -> ok
                                                 %end,
-                                                                               [<<>>,<<>>,<<>>,<<>>,<<>>,<<>>,<<>>]
-                                                                       end,
+                        [<<>>,<<>>,<<>>,<<>>,<<>>,<<>>,<<>>]
+                end,
             ets:insert_new(uniquetab, JObj),
             ets:insert_new(linkedtab, JObj_L),
             ets:insert_new(calls
@@ -954,6 +955,25 @@ zconductor. ", [<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,Lin
                                                 %                     ,['$$']
                                                 %                     }],
                                                 %[[_Context]] = ets:select(c2calls,MatchSpec_C2calls),
+                    MatchSpec_C2calls = [{#c2calls{domain = Domain
+                                                  ,to = C2Call_Ext
+                                                  ,from = Calleridnum
+                                                  ,callid = '$1'
+                                                  ,_='_'
+                                                  }
+                                                  ,[]
+                                                  ,['$$']
+                                        }],
+                    [Call_Id] =
+                        case ets:select(c2calls,MatchSpec_C2calls) of
+                            [[Call_Id1]|_] -> 
+                                [Call_Id1];
+                                                                           _ -> %case kz_json:get_value(<<"debug">>,Param) of
+                                                %   1 -> spawn('erlami_handler','forward_event',[Event, Server]);
+                                                %   _ -> ok
+                                                %end,
+                            [<<>>]
+                        end,
                     ets:insert_new(calls
                                   ,#calls{id = UniqueId
                                          ,linkedid = LinkedId
@@ -962,6 +982,7 @@ zconductor. ", [<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,Lin
                                          ,driver = Driver
                                          ,from = Calleridnum
                                          ,to = C2Call_Ext
+                                         ,crmcallid = Call_Id
                                          ,direction = <<"C2Call">>
                                          }),
                     Param_Number = cnd_utils:get_client_parameters_for_number(Domain,Calleridnum),
