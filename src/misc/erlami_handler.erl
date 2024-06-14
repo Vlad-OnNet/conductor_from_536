@@ -1593,7 +1593,7 @@ zconductor:\tAcc: ~p", [<<(z_convert:to_binary(Server))/binary, "_", Domain/bina
                                                    {<<"Answer">>,<<>>},
                                                    {<<"endtime">>,Date},
                                                    {<<"recordingfile">>,<<"no_answer.wav">>},
-                                                   {<<"Disposition">>,"NO ANSWER"},
+                                                   {<<"Disposition">>,<<"NO ANSWER">>},
                                                    {<<"duration">>,<<"0">>},
                                                    {<<"uniqueid">>,UniqueId}]}}]},
                                         Props = [{#linked.cdrs, jiffy:encode(Cdr)},{#linked.lastevent, <<"Cdr">>}],
@@ -1651,7 +1651,7 @@ zconductor:\tNew_Cdr: ~p", [<<(z_convert:to_binary(Server))/binary, "_", Domain/
                                       Cdr2 -> Cdr2
                                   end,
                             Cause_Real = case kz_json:get_value(<<"Disposition">>,Cdr_1) of
-                                             "NO ANSWER" -> <<"18_0">>;
+                                             <<"NO ANSWER">> -> <<"18_0">>;
                                              _ -> Cause
                                          end,
                             Props_C = [{#calls.cdr, jiffy:encode(Cdr)},
@@ -1819,7 +1819,7 @@ zconductor. ",[<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,Link
                                                                                                        {_,Y} = X, 
                                                                                                        kz_json:get_value(<<"recordingfile">>,Y) =/= <<>>
                                                                                                            andalso
-                                                                                                           kz_json:get_value(<<"Disposition">>,Y) == "ANSWERED"
+                                                                                                           kz_json:get_value(<<"Disposition">>,Y) == <<"ANSWERED">>
                                                                                                            andalso
                                                                                                            kz_json:get_value(<<"destination">>,Y) =/= <<"s">>
                                                                                                end, CDRS),
@@ -1924,7 +1924,7 @@ zconductor. ",[<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,Link
                                                     end
                                            end,
                                      Cause_Real = case kz_json:get_value(<<"Disposition">>,Cdr) of
-                                                      "NO ANSWER" -> <<"18_0">>;
+                                                      <<"NO ANSWER">> -> <<"18_0">>;
                                                       _ -> Cause
                                                   end,
                                                 %Props_C = [{#calls.answer_internal, Answer_Phone},
