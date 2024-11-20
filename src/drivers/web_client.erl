@@ -474,6 +474,7 @@ get(Domain,Access_Token,Refresh_Token,Token_Expires) ->
                                 %   {show,Show},{c2callreverse,C2Call_Reverse},{numbers,Numbers},{queues,Queues}]
                                    {show,Show},{c2callreverse,C2Call_Reverse}]
                           end, Managers),
+            StatisticScriptUrl = kz_json:get_value([Domain,<<"statistic_script_url">>],Client_Js,<<>>),
             Parameters = kz_json:get_value([Domain,<<"parameters">>],Client_Js),
             Prefix = case kz_json:get_value([Domain,<<"prefix">>],Client_Js) of
                          <<"NULL">> -> <<>>;
@@ -535,6 +536,7 @@ get(Domain,Access_Token,Refresh_Token,Token_Expires) ->
             Ans = [{auth_id,Access_Token},
                    {domain, Domain},
                    {enabled, Enabled},
+                   {statistic_script_url,StatisticScriptUrl},
                    {service_expires,kz_json:get_value([Domain,<<"service_expires">>],Client_Js)},
                    {pbx_server, kz_json:get_value([Domain,<<"pbx_server">>],Client_Js)},
                    {pbx_port,kz_json:get_value([Domain,<<"pbx_port">>],Client_Js)},
@@ -551,6 +553,7 @@ get(Domain,Access_Token,Refresh_Token,Token_Expires) ->
                    {ws_password,kz_json:get_value([Domain,<<"ws_password">>],Client_Js)},
                    {ws_account_name,kz_json:get_value([Domain,<<"ws_account_name">>],Client_Js)},
                    {prefix,Prefix},
+                   {creds,kz_json:get_value([Domain,<<"ws_authtoken">>],Client_Js)},
                    {create_lead,Create_lead},
                    {create_repeat_lead,Create_repeat_lead},
                    {create_client,Create_client},
@@ -675,6 +678,7 @@ get_json(Acc_Id) ->
                                     %       {show,Show},{c2callreverse,C2Call_Reverse},{numbers,Numbers},{queues,Queues}]}
                                            {show,Show},{c2callreverse,C2Call_Reverse}]}
                                   end, Managers),
+                    StatisticScriptUrl = kz_json:get_value([Domain,<<"statistic_script_url">>],Client_Js,<<>>),
                     Parameters = kz_json:get_value([Domain,<<"parameters">>],Client_Js),
                 %    {Numbers} = kz_json:get_value([Domain,<<"numbers">>],Client_Js),
                 %    {Groups} = kz_json:get_value([Domain,<<"groups">>],Client_Js),
@@ -774,6 +778,7 @@ get_json(Acc_Id) ->
                            {enabled, Enabled},
                            {driver, kz_json:get_value([Domain,<<"driver">>],Client_Js)},
                            {auth_token, Auth_Token},
+                           {statistic_script_url,StatisticScriptUrl},
                            {ws_authtoken, kz_json:get_value([Domain,<<"ws_authtoken">>],Client_Js)},
                            {service_expires,kz_json:get_value([Domain,<<"service_expires">>],Client_Js)},
                            {pbx_server, kz_json:get_value([Domain,<<"pbx_server">>],Client_Js)},
@@ -918,6 +923,7 @@ change_data_json(Acc_Id,Data_QS,Access_Token) ->
                                         <<"on">> -> 1
                                     end,
                     Reminder = kz_json:get_value([<<"reminder">>],Data_QS),
+                    StatisticScriptUrl = kz_json:get_value([<<"statistic_script_url">>],Data_QS,<<>>),
                     Parameters = {[{<<"create_lead">>,Create_lead},
                                    {<<"create_repeat_lead">>,Create_repeat_lead},
                                    {<<"create_client">>,Create_client},
@@ -995,6 +1001,7 @@ change_data_json(Acc_Id,Data_QS,Access_Token) ->
                                        ,{<<"def_number">>, Def_number}
                                        ,{<<"request_url">>, Request_url}
                                        ,{<<"prefix">>, Prefix}
+                                       ,{<<"statistic_script_url">>,StatisticScriptUrl}
                                        ,{<<"parameters">>, Parameters}
                                        ,{<<"groups">>, Groups_Js}
                                        ,{<<"numbers">>, Numbers_Js}
@@ -1028,6 +1035,7 @@ change_data_json(Acc_Id,Data_QS,Access_Token) ->
                                              {<<"request_url">>,Request_url},
                                              {<<"groups">>,Groups_Js},
                                              {<<"numbers">>,Numbers_Js},
+                                             {<<"statistic_script_url">>,StatisticScriptUrl},
                                              {<<"parameters">>,Parameters}]}
                                           }]},
                             case ets:info(z_convert:to_atom(Domain)) of

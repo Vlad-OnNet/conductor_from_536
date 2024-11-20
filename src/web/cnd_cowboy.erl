@@ -18,6 +18,7 @@ setup() ->
                                              {"/", cowboy_static, {priv_file, AtomAppName, "index.html"}},
                                              {"/favicon.ico", cowboy_static, {priv_file, AtomAppName, "favicon.ico"}},
                                              {"/bitrix24", web_client, []},
+                                             {"/bitrix24_statistic", web_api_statistic, []},
                                              {"/uon", web_client, []},
                                              {"/client", web_client, []},
                                              {"/api", web_api, []},

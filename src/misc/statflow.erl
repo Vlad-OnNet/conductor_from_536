@@ -58,7 +58,7 @@ check_token(_Domain) ->
 
 -spec extensionstatus(any(), any()) -> any().
 extensionstatus(Server,Data) ->
-    lager:info("~p  ~p",[<<"extensionstatus">>,Data]),
+  %  lager:info("~p  ~p",[<<"extensionstatus">>,Data]),
     MatchSpec_D = [{#servers{ip = Server
                             ,domain = '$1'
                             ,_='_'
@@ -68,7 +68,7 @@ extensionstatus(Server,Data) ->
                    }],
     [[Domain]] = ets:select(servers,MatchSpec_D),
     Param = statflow:get_client_parameters(Domain),
-    case kz_json:get_value(<<"debug">>,Param) of
+    case kz_json:get_value(<<"debug_stat">>,Param) of
         1 -> lager:info("~p  ~p ",[<<"extensionstatus">>,Data]);
         _ -> ok
     end,
@@ -85,7 +85,7 @@ queuememberstatus(Server,Data) ->
                    }],
     [[Domain]] = ets:select(servers,MatchSpec_D),
     Param = statflow:get_client_parameters(Domain),
-    case kz_json:get_value(<<"debug">>,Param) of
+    case kz_json:get_value(<<"debug_stat">>,Param) of
         1 -> lager:info("~p  ~p ",[<<"queuememberstatus">>,Data]);
         _ -> ok
     end.%,
@@ -93,7 +93,7 @@ queuememberstatus(Server,Data) ->
 
 -spec peerstatus(any(), any()) -> any().
 peerstatus(Server,Data) ->
-    lager:info("~p  ~p",[<<"peerstatus">>,Data]),
+  %  lager:info("~p  ~p",[<<"peerstatus">>,Data]),
     MatchSpec_D = [{#servers{ip = Server
                             ,domain = '$1'
                             ,_='_'
@@ -103,7 +103,7 @@ peerstatus(Server,Data) ->
                    }],
     [[Domain]] = ets:select(servers,MatchSpec_D),
     Param = statflow:get_client_parameters(Domain),
-    case kz_json:get_value(<<"debug">>,Param) of
+    case kz_json:get_value(<<"debug_stat">>,Param) of
         1 -> lager:info("~p  ~p ",[<<"peerstatus">>,Data]);
         _ -> ok
     end,
@@ -120,7 +120,7 @@ registry(Server,Data) ->
                    }],
     [[Domain]] = ets:select(servers,MatchSpec_D),
     Param = statflow:get_client_parameters(Domain),
-    case kz_json:get_value(<<"debug">>,Param) of
+    case kz_json:get_value(<<"debug_stat">>,Param) of
         1 -> lager:info("~p  ~p ",[<<"registry">>,Data]);
         _ -> ok
     end,
@@ -137,7 +137,7 @@ create_call(Server,UniqueId) ->
                    }],
     [[Domain]] = ets:select(servers,MatchSpec_D),
     Param = statflow:get_client_parameters(Domain),
-    case kz_json:get_value(<<"debug">>,Param) of
+    case kz_json:get_value(<<"debug_stat">>,Param) of
         1 -> lager:info("~p  ~p ",[<<"create_call">>,UniqueId]);
         _ -> ok
     end,
@@ -218,7 +218,7 @@ ringing_redirect(Server,UniqueId) ->
                    }],
     [[Domain]] = ets:select(servers,MatchSpec_D),
     Param = statflow:get_client_parameters(Domain),
-    case kz_json:get_value(<<"debug">>,Param) of
+    case kz_json:get_value(<<"debug_stat">>,Param) of
         1 -> lager:info("~p  ~p ",[<<"ringing_redirect">>,UniqueId]);
         _ -> ok
     end,
@@ -236,7 +236,7 @@ ringing_redirect(Server,UniqueId) ->
                          ,['$$']
                          }],
     [[From,To,With,With_Name1,Direction,LinkedId,First_Run]] = ets:select(calls,MatchSpec_calls_U),
-    case kz_json:get_value(<<"debug">>,Param) of
+    case kz_json:get_value(<<"debug_stat">>,Param) of
         1 -> lager:info("~p  ~p  ~p  ~p  ~ts  ~p  ~p  ~p ",[<<"ringing_redirect">>,From,To,With,With_Name1,Direction,LinkedId,First_Run]);
         _ -> ok
     end,
@@ -249,7 +249,7 @@ ringing_redirect(Server,UniqueId) ->
                          ,['$$']
                          }],
     [[With_L,With_Name_L]] = ets:select(calls,MatchSpec_calls_L),
-    case kz_json:get_value(<<"debug">>,Param) of
+    case kz_json:get_value(<<"debug_stat">>,Param) of
         1 -> lager:info("~p ~p ~ts",
                         [<<"ringing_redirect">>,With_L,With_Name_L]);
         _ -> ok
@@ -280,7 +280,7 @@ ringing(Server,UniqueId,Acc) ->
                    ,[]
                    ,['$$']
                    }],
-    lager:info("Statflow Ringing: ~p ~p",[Server, MatchSpec_D]),
+  %  lager:info("Statflow Ringing: ~p ~p",[Server, MatchSpec_D]),
     [[Domain]] = ets:select(servers,MatchSpec_D),
     Param = statflow:get_client_parameters(Domain),
     MatchSpec_calls_U = [{#calls{id = UniqueId
@@ -295,7 +295,7 @@ ringing(Server,UniqueId,Acc) ->
                          ,[]
                          ,['$$']
                          }],
-    case kz_json:get_value(<<"debug">>,Param) of
+    case kz_json:get_value(<<"debug_stat">>,Param) of
         1 -> lager:info("~p ~p",[<<"ringing">>,[UniqueId,Acc,ets:select(calls,MatchSpec_calls_U)]]);
         _ -> ok
     end,
@@ -326,7 +326,7 @@ ringing(Server,UniqueId,Acc) ->
                                                 %            <<>> when Direction == <<"Inbound">> -> get_line(Domain,With,With_Name);
                                                 %            _ -> ok
                                                 %        end,
-            case kz_json:get_value(<<"debug">>,Param) of
+            case kz_json:get_value(<<"debug_stat">>,Param) of
                 1 -> lager:info("~p ~p ~p", 
                                 [<<"ringing">>,With,WhoRing]);
                 _ -> ok
@@ -400,7 +400,7 @@ ringing(Server,UniqueId,Acc) ->
                             ]}
                           ])
             end;
-        _ -> case kz_json:get_value(<<"debug">>,Param) of
+        _ -> case kz_json:get_value(<<"debug_stat">>,Param) of
                  1 -> lager:info("Ringing ETS error: ~p ~p",[<<"ringing">>,[UniqueId,Acc,ets:select(calls,MatchSpec_calls_U)]]);
                  _ -> ok
              end
@@ -417,7 +417,7 @@ c2call_answer(Server,UniqueId) ->
                    }],
     [[Domain]] = ets:select(servers,MatchSpec_D),
     Param = statflow:get_client_parameters(Domain),
-    case kz_json:get_value(<<"debug">>,Param) of
+    case kz_json:get_value(<<"debug_stat">>,Param) of
         1 -> lager:info("~p  ~p ",[<<"c2call_answer">>,UniqueId]);
         _ -> ok
     end,
@@ -449,7 +449,7 @@ c2call_answer(Server,UniqueId) ->
                          ,[{'or',{'==','$99',To},{'==','$99',cnd_utils:number_change(To)}}]
                          ,['$$']
                          }],
-    case kz_json:get_value(<<"debug">>,Param) of
+    case kz_json:get_value(<<"debug_stat">>,Param) of
         1 -> lager:info("~p  ~p ~p ~p",[<<"c2call_answer">>,UniqueId,ets:select(calls,MatchSpec_calls_L),ets:select(c2calls,MatchSpec_C2calls)]);
         _ -> ok
     end,
@@ -476,7 +476,7 @@ answer_redirect(Server,UniqueId) ->
                    ,[]
                    ,['$$']
                    }],
-    case kz_json:get_value(<<"debug">>,Param) of
+    case kz_json:get_value(<<"debug_stat">>,Param) of
         1 -> lager:info("~p  ~p ",[<<"answer_redirect">>,[UniqueId,ets:select(calls,MatchSpec_U)]]);
         _ -> ok
     end,
@@ -499,7 +499,7 @@ answer(Server,UniqueId,Count) ->
                    }],
     [[Domain]] = ets:select(servers,MatchSpec_D),
     Param = statflow:get_client_parameters(Domain),
-    case kz_json:get_value(<<"debug">>,Param) of
+    case kz_json:get_value(<<"debug_stat">>,Param) of
         1 -> lager:info("~p  ~p ",[<<"answer">>,[UniqueId,Count]]);
         _ -> ok
     end,
@@ -522,7 +522,7 @@ answer(Server,UniqueId,Count) ->
                          ,[]
                          ,['$$']
                          }],
-    case kz_json:get_value(<<"debug">>,Param) of
+    case kz_json:get_value(<<"debug_stat">>,Param) of
         1 -> lager:info("Answer LinkedId: ~p ~p",[LinkedId,ets:select(calls,MatchSpec_calls_L)]);
         _ -> ok
     end,
@@ -613,7 +613,7 @@ destroy(Server,UniqueId) ->
                    ,[]
                    ,['$$']
                    }],
-    case kz_json:get_value(<<"debug">>,Param) of
+    case kz_json:get_value(<<"debug_stat">>,Param) of
         1 -> lager:info("~p ~p ~p",[<<"destroy">>,UniqueId,ets:select(calls,MatchSpec_U)]);
         _ -> ok
     end,
@@ -690,7 +690,7 @@ call_destroy_no_answer(Server,UniqueId,Count) ->
                                   cnd_utils:check_binary_utf(Name2)
                          end
                 end,
-    case kz_json:get_value(<<"debug">>,Param) of
+    case kz_json:get_value(<<"debug_stat">>,Param) of
         1 -> lager:info("~p  ~p ~p",[<<"call_destroy_no_answer">>,ets:select(calls,CallsSpec_U),Count]);
         _ -> ok
     end,
@@ -706,7 +706,7 @@ call_destroy_no_answer(Server,UniqueId,Count) ->
                                 <<"Inbound">> -> [To,From];
                                 _ -> [From,To]
                             end,
-    case kz_json:get_value(<<"debug">>,Param) of
+    case kz_json:get_value(<<"debug_stat">>,Param) of
         1 -> lager:info("~p: ~p ~p ~p ~p",
                         [<<"call_destroy_no_answer">>,User_Phone,Who_Call,ets:select(calls,CallsSpec_U),Count]);
         _ -> ok
@@ -736,11 +736,11 @@ call_destroy(Server,UniqueId,Count) ->
                    }],
     [[Domain]] = ets:select(servers,MatchSpec_D),
     Param = statflow:get_client_parameters(Domain),
-    case kz_json:get_value(<<"debug">>,Param) of
+    case kz_json:get_value(<<"debug_stat">>,Param) of
         1 -> lager:info("~p  ~p ",[<<"call_destroy">>,[UniqueId,Count]]);
         _ -> ok
     end,
-    lager:info("~p  ~p ",[<<"call_destroy">>,[UniqueId,Domain]]),
+  %  lager:info("~p  ~p ",[<<"call_destroy">>,[UniqueId,Domain]]),
     CallsSpec_U = [{#calls{id = UniqueId
                           ,starttime = '$1'
                           ,endtime = '$2'
@@ -781,7 +781,7 @@ call_destroy(Server,UniqueId,Count) ->
           With_Name1,
           _Direction,
           _WhoRing]] -> 
-            case kz_json:get_value(<<"debug">>,Param) of
+            case kz_json:get_value(<<"debug_stat">>,Param) of
                 1 -> lager:info("Call Destroy ~p ",[ets:select(calls,CallsSpec_U)]);
                 _ -> ok
             end,
@@ -844,7 +844,7 @@ get_client_db(Domain) ->
 
 -spec get_client_kz(any()) -> any().
 get_client_kz(Domain) ->
-    lager:debug("get_client_kz/1 Domain: ~p", [Domain]),
+  %  lager:debug("get_client_kz/1 Domain: ~p", [Domain]),
     case zconductor_util:clients_docs_by_kv(<<"domain">>, Domain) of
         [] ->
             [];
@@ -891,7 +891,7 @@ get_client_js(Domain) ->
 -spec send_to_driver(any(), any(), any(), any()) -> any().
 send_to_driver(Domain,Server,Do,Calls) ->
     Param = statflow:get_client_parameters(Domain),
-    case kz_json:get_value(<<"debug">>,Param) of
+    case kz_json:get_value(<<"debug_stat">>,Param) of
         1 -> ok; %lager:info("Send to Driver StatFlow: ~p  ~p  ~p",[Domain,Do,Calls]);
         _ -> ok
     end,

@@ -9,6 +9,7 @@ init(Req, _Opts) ->
     Cow_Req = cowboy_req:read_body(Req),
     QS = maps:get(qs, Req),
     {ok,Body,_} = Cow_Req,
+    lager:info("Post Req: ~p ~p",[<<"init">>,Req]),
     lager:info("Post QS: ~p ~p",[<<"init">>,QS]),
     lager:info("Post Body: ~p ~p",[<<"init">>,Body]),
     Data_Body = case Body of
@@ -153,6 +154,22 @@ type(<<"num_by_phone">>,Domain,Qs,_Body,Driver) ->
         [] -> <<"no_manager">>;
         null -> <<"no_manager">>;
         User_Phone -> User_Phone
+    end;
+type(<<"driver_by_phone">>,Domain,Qs,_Body,Driver) ->
+    Param = cnd_utils:get_client_parameters(Domain),
+    case kz_json:get_value(<<"debug">>,Param) of
+        1 -> lager:info("Num_By_Phone: ~p ~p ~p",[Domain,Qs,Driver]);
+        P ->  lager:info("Num_By_Phone: ~p ~p ~p ~p",[P,Domain,Qs,Driver]), ok
+    end,
+    Phone = binary:replace(kz_json:get_value(<<"phone">>,Qs),<<"+">>,<<>>),
+    case (z_convert:to_atom(Driver)):get_client_by_phone(Domain,Phone) of
+        [] -> <<"no_driver">>;
+        null -> <<"no_driver">>;
+        Client -> lager:info("Client: ~p",[Client]),
+            case kz_json:get_value([<<"result">>,<<"TYPE_ID">>],Client) of
+                <<"1">> -> <<"1">>;
+                _ -> <<"0">>
+            end
     end;
 type(<<"num_reverse_by_phone">>,Domain,Qs,_Body,Driver) ->
     Param = cnd_utils:get_client_parameters(Domain),

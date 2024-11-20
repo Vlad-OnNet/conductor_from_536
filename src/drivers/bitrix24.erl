@@ -37,6 +37,8 @@
         ,get_object_by_client_id/2
         ,get_client_custom_field_by_phone/2
         ,get_client_custom_field_by_type_id/2
+        ,get_client_by_phone/2
+        ,get_client_by_type_id/2
         ,set_client_custom_field_by_phone/2
         ,check_required_field/1
         ,check_custom_user_field/1
@@ -1936,6 +1938,14 @@ zconductor. ",[Domain,Crmclientid,Crmclienttype,Crmcreate,Crmcreatetype,UserId,L
   %  Link = "https://" ++ z_convert:to_list(Domain)
                 ++ "/rest/crm." ++ string:to_lower(z_convert:to_list(Crmcreatetype)) ++ ".update.json?" ++
                 "access_token=" ++ z_convert:to_list(Access_Token),
+            case kz_json:get_value(<<"debug">>,Param) of
+                1 -> lager:info("
+zconductor_~p: Answer ~p Update:
+zconductor:\tLink: ~p,
+zconductor:\tDataBag_Create: ~p,
+zconductor. ",[Domain,Crmcreatetype,Link,DataBag_Create]);
+                _ -> ok
+            end,
             Answer02 = httpc:request(post, {Link, [], "application/json", jiffy:encode(DataBag_Create)},
                                      [{ssl,[{verify,0}]}], []),
             Answer0 = cnd_utils:check_answer(Answer02),
@@ -2367,6 +2377,59 @@ zconductor. ",[Domain,Type,Link,Answer]);
         [] -> [];
         undefined -> [];
         _ -> kz_json:get_value([<<"result">>,<<"UF_CRM_ONNET_CUSTOM">>],jiffy:decode(Answer))
+    end.
+
+-spec get_client_by_phone(any(), any()) -> any().
+get_client_by_phone(Domain,Phone1) ->
+    Phone = binary:replace(binary:replace(Phone1,<<"%2B">>,<<>>),<<"+">>,<<>>),
+    Param = cnd_utils:get_client_parameters(Domain),
+    case kz_json:get_value(<<"debug">>,Param) of
+        1 -> lager:info("
+zconductor_~p: get_client_by_phone: Phone: ~p
+zconductor. ",[Domain,Phone]);
+        _ -> ok
+    end,
+    Ans = get_searchCrmClientId(Domain,Phone),
+    case Ans of
+        [<<>>,<<>>,<<>>,<<>>] -> [];
+        [Id,_,_,_] -> get_client_by_type_id(Domain,Id)
+    end.
+    
+-spec get_client_by_type_id(any(), any()) -> any().
+get_client_by_type_id(Domain,Id) ->
+    Access_Token = get_access_token(Domain),
+    Param = cnd_utils:get_client_parameters(Domain),
+    case kz_json:get_value(<<"debug">>,Param) of
+        1 -> lager:info("
+zconductor_~p: get_client_by_type_id:
+zconductor:\tId: ~p
+zconductor. ",[Domain,Id]);
+        _ -> ok
+    end,
+    DomainL =
+        case ?BITRIX_LOCAL == true andalso kz_json:get_value(<<"proxy">>,Param) =/= undefined andalso kz_json:get_value(<<"proxy">>,Param) =/= <<>> of
+            true -> kz_json:get_value(<<"proxy">>,Param);
+            false -> <<"https://", Domain/binary>>
+        end,
+    Link = z_convert:to_list(DomainL)
+  %  Link = "https://" ++ z_convert:to_list(Domain)
+        ++ "/rest/crm.contact.get.json?" ++
+        "access_token=" ++ z_convert:to_list(Access_Token) ++ "&" ++
+        "id=" ++ z_convert:to_list(Id),
+    Answer2 = httpc:request(post, {Link, [], "application/json", []}, [{ssl,[{verify,0}]}], []),
+    Answer = cnd_utils:check_answer(Answer2),
+    case kz_json:get_value(<<"request_answer_debug">>,Param) of
+        1 -> lager:info("
+zconductor_~p: Answer ~p Get:
+zconductor:\tLink: ~p,
+zconductor:\tAnswer: ~p
+zconductor. ",[Domain,Link,Answer]);
+        _ -> ok
+    end,
+    case kz_json:get_value(<<"result">>,jiffy:decode(Answer)) of
+        [] -> [];
+        undefined -> [];
+        _ -> jiffy:decode(Answer)
     end.
 
 -spec set_client_custom_field_by_phone(any(), any()) -> any().

@@ -445,7 +445,8 @@ zconductor_~p: NewChannel C2Call Internal Call With Standard Mode.
 zconductor:\tLinkedId: ~p,
 zconductor:\tFrom: ~p,
 zconductor:\tTo: ~p
-zconductor. ", [<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,LinkedId,Calleridnum,To]);
+zconductor:\tCallId: ~p
+zconductor. ", [<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,LinkedId,Calleridnum,To,Call_Id]);
                                 _ -> ok
                             end,
                             spawn('erlami_handler','send_to_driver',[Server,'create_call',UniqueId])
@@ -1197,7 +1198,7 @@ event_filter({ok,"Cdr"}, Event, Server) ->
                    }],
     [[Domain]] = ets:select(servers,MatchSpec_D),
     Param = cnd_utils:get_client_parameters(Domain),
-                                                % forward_event(Event, Server),
+    spawn('erlami_handler','forward_event',[Event, Server]),
     {ok,UniqueId1} = erlami_message:get(Event, "uniqueid"),
     {ok,LinkedId1} = erlami_message:get(Event, "linkedid"),
     {ok,Answertime} = erlami_message:get(Event, "answertime"),
@@ -1825,9 +1826,9 @@ zconductor. ",[<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,Link
                                                                                                end, CDRS),
                                                                    case Rec2Check of
                                                                        [{_,Rec2}|_] -> Rec2;
-                                                                       _ -> <<"no_record">>
+                                                                       _ -> {[{<<"recordingfile">>,<<"no_record">>}]}
                                                                    end;
-                                                             _ -> <<"no_record">>
+                                                             _ -> {[{<<"recordingfile">>,<<"no_record">>}]}
                                                          end,
                                                    AAAA1 = lists:filter(fun(X) ->
                                                                                       {_,Y} = X,
@@ -1844,8 +1845,11 @@ zconductor. ",[<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,Link
                                                           end, AAAA1),
                                                    lager:info("CDRs AAAA: ~p",[AAAA]),
                                                    case AAAA of
-                                                        [{_,AAA}|_] -> kz_json:set_value(<<"recordingfile">>,
-                                                                        kz_json:get_value(<<"recordingfile">>,Rec),AAA);
+                                                        [{_,AAA}|_] -> 
+                                                            lager:info("CDRs AAA: ~p",[AAA]),
+                                                            lager:info("CDRs Rec: ~p",[Rec]),
+                                                            kz_json:set_value(<<"recordingfile">>,
+                                                                kz_json:get_value(<<"recordingfile">>,Rec),AAA);
                                                         [] -> Linked_Id_Orig = binary:replace(LinkedId,<<(z_convert:to_binary(Server))/binary, "_">>,<<>>), 
                                                             AAA_TMP = lists:filter(fun(X) ->
                                                                                       {_,Y} = X,
