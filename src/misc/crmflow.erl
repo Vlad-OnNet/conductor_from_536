@@ -228,7 +228,7 @@ create_call(Domain,UniqueId) ->
                        }],
     [[From,To,Direction,LinkedId]] = ets:select(calls,MatchSpec_calls),
     Param = cnd_utils:get_client_parameters_for_number(Domain,[To,From]),
-    lager:info("Param: ~p ~p ~p",[Param,kz_json:get_value(<<"create_lead">>,Param),kz_json:get_value(<<"create_repeat_lead">>,Param)]),
+%    lager:info("Param: ~p ~p ~p",[Param,kz_json:get_value(<<"create_lead">>,Param),kz_json:get_value(<<"create_repeat_lead">>,Param)]),
     case kz_json:get_value(<<"debug">>,Param) of
         1 -> lager:info("
 zconductor_~p: create_call:

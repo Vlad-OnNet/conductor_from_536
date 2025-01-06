@@ -1260,7 +1260,7 @@ zconductor. ", [<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,Lin
                       ]},
                                                 % lager:info("Cdr CallerId: ~p ~p",[Callerid0,Callerid]),
             NewCdrs = kz_json:set_value(UniqueId,Cdr_JS,Cdrs),
-            lager:info("zconductor New_Cdrs: ~p~n",[NewCdrs]),
+            %lager:info("zconductor New_Cdrs: ~p~n",[NewCdrs]),
             %Props = [{#linked.cdrs, jiffy:encode(kz_json:set_value(UniqueId,Cdr_JS,Cdrs))},
             Props = [{#linked.cdrs, jiffy:encode(kz_json:set_value(UniqueId,Cdr_JS,NewCdrs))},
                      {#linked.lastevent, <<"Cdr">>}],
@@ -1834,8 +1834,6 @@ zconductor. ",[<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,Link
                                                                                       {_,Y} = X,
                                                                                       kz_json:get_value(<<"destination">>,Y) == Answer
                                                                               end, CDRS),
-                            % [{<<"93.174.51.154_1713420381.296201">>,{[{<<"answertime">>,<<>>},{<<"source">>,<<"79279276896">>},{<<"callerid">>,<<"\"Vanta:79279276896\" <79279276896>">>},{<<"billableseconds">>,"0"},{<<"destination">>,<<"1002">>},{<<"Answer">>,<<>>},{<<"recordingfile">>,<<>>},{<<"Disposition">>,"NO ANSWER"},{<<"duration">>,<<"10">>},{<<"endtime">>,<<"2024-04-18 09:06:31">>},{<<"linkedid">>,<<"93.174.51.154_1713420353.296191">>},{<<"uniqueid">>,<<"93.174.51.154_1713420381.296201">>}]}},{<<"93.174.51.154_1713420396.296216">>,{[{<<"answertime">>,<<>>},{<<"source">>,<<"79279276896">>},{<<"callerid">>,<<"\"Vanta:79279276896\" <79279276896>">>},{<<"billableseconds">>,"0"},{<<"destination">>,<<"1011">>},{<<"Answer">>,<<>>},{<<"recordingfile">>,<<>>},{<<"Disposition">>,"NO ANSWER"},{<<"duration">>,<<"10">>},{<<"endtime">>,<<"2024-04-18 09:06:46">>},{<<"linkedid">>,<<"93.174.51.154_1713420353.296191">>},{<<"uniqueid">>,<<"93.174.51.154_1713420396.296216">>}]}},{<<"93.174.51.154_1713420411.296226">>,{[{<<"answertime">>,<<>>},{<<"source">>,<<"79279276896">>},{<<"callerid">>,<<"\"Vanta:79279276896\" <79279276896>">>},{<<"billableseconds">>,"0"},{<<"destination">>,<<"1002">>},{<<"Answer">>,<<>>},{<<"recordingfile">>,<<>>},{<<"Disposition">>,"NO ANSWER"},{<<"duration">>,<<"10">>},{<<"endtime">>,<<"2024-04-18 09:07:01">>},{<<"linkedid">>,<<"93.174.51.154_1713420353.296191">>},{<<"uniqueid">>,<<"93.174.51.154_1713420411.296226">>}]}},{<<"93.174.51.154_1713420426.296238">>,{[{<<"answertime">>,<<"2024-04-18 09:07:10">>},{<<"source">>,<<"79279276896">>},{<<"callerid">>,<<"\"Vanta:79279276896\" <79279276896>">>},{<<"billableseconds">>,"153"},{<<"destination">>,<<"1011">>},{<<"Answer">>,<<"1011">>},{<<"recordingfile">>,<<"in-74953171239-79279276896-20240418-090553-1713420353.296191.wav">>},{<<"Disposition">>,"ANSWERED"},{<<"duration">>,<<"157">>},{<<"endtime">>,<<"2024-04-18 09:09:43">>},{<<"linkedid">>,<<"93.174.51.154_1713420353.296191">>},{<<"uniqueid">>,<<"93.174.51.154_1713420426.296238">>}]}},{<<"93.174.51.154_1713420353.296191">>,{[{<<"answertime">>,<<"2024-04-18 09:07:06">>},{<<"source">>,<<"79279276896">>},{<<"callerid">>,<<"\"Vanta:79279276896\" <79279276896>">>},{<<"billableseconds">>,"157"},{<<"destination">>,<<"905">>},{<<"Answer">>,<<"1011">>},{<<"recordingfile">>,<<"in-74953171239-79279276896-20240418-090553-1713420353.296191.wav">>},{<<"Disposition">>,"ANSWERED"},{<<"duration">>,<<"157">>},{<<"endtime">>,<<"2024-04-18 09:09:43">>},{<<"linkedid">>,<<"93.174.51.154_1713420353.296191">>},{<<"uniqueid">>,<<"93.174.51.154_1713420353.296191">>}]}}]#
-                          lager:info("AAAA1 before SORT: ~p",[AAAA1]),
                                                    AAAA = lists:sort(fun(X, Y) -> 
                                                               {_,X1} = X,
                                                               {_,Y1} = Y,
@@ -1843,11 +1841,8 @@ zconductor. ",[<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,Link
                                                               D2 = kz_json:get_value(<<"duration">>,Y1),
                                                               z_convert:to_integer(D1) < z_convert:to_integer(D2) 
                                                           end, AAAA1),
-                                                   lager:info("CDRs AAAA: ~p",[AAAA]),
                                                    case AAAA of
                                                         [{_,AAA}|_] -> 
-                                                            lager:info("CDRs AAA: ~p",[AAA]),
-                                                            lager:info("CDRs Rec: ~p",[Rec]),
                                                             kz_json:set_value(<<"recordingfile">>,
                                                                 kz_json:get_value(<<"recordingfile">>,Rec),AAA);
                                                         [] -> Linked_Id_Orig = binary:replace(LinkedId,<<(z_convert:to_binary(Server))/binary, "_">>,<<>>), 
