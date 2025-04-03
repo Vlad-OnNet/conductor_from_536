@@ -1055,7 +1055,7 @@ zconductor. ",[Domain]);
             true -> kz_json:get_value(<<"proxy">>,Param);
             false -> <<"https://", Domain/binary>>
         end,
-    lager:info("PROXY Error Check: ~p DomainL: ~p", [kz_json:get_value(<<"proxy">>,Param), DomainL]),
+    lager:info("PROXY Check: ~p DomainL: ~p", [kz_json:get_value(<<"proxy">>,Param), DomainL]),
     Link = z_convert:to_list(DomainL)
   %  Link = "https://" ++ z_convert:to_list(Domain)
         ++ "/rest/telephony.externalLine.get.json?access_token="

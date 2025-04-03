@@ -376,7 +376,8 @@ install_json(Domain,Driver,Acc_Id,Access_Token) ->
             case Sql_Data of
                 [[Domain,Acc_Id]] -> lager:info("Already Created ~p",[Client]);
                 [[Domain,Def_Kazoo_Account]] when Def_Kazoo_Account == <<"some_ws_id">>
-                                                  orelse Def_Kazoo_Account == <<"kazoo_account_id">> ->
+                                                  orelse Def_Kazoo_Account == <<"kazoo_account_id">>
+                                                  orelse is_binary(Def_Kazoo_Account) ->
                     UpdProps = [{<<"ws_account_id">>, Acc_Id}
                                ,{<<"pvt_account_id">>, Acc_Id}
                                ],

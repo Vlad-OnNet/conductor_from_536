@@ -101,8 +101,11 @@ peerstatus(Server,Data) ->
                    ,[]
                    ,['$$']
                    }],
-    [[Domain]] = ets:select(servers,MatchSpec_D),
-    Param = statflow:get_client_parameters(Domain),
+    [Domain, Param] =
+        case ets:select(servers,MatchSpec_D) of
+            [] -> [<<>>, kz_json:new()];
+            [[Domain1]] -> [Domain1, statflow:get_client_parameters(Domain1)]
+        end,
     case kz_json:get_value(<<"debug_stat">>,Param) of
         1 -> lager:info("~p  ~p ",[<<"peerstatus">>,Data]);
         _ -> ok
@@ -118,8 +121,11 @@ registry(Server,Data) ->
                    ,[]
                    ,['$$']
                    }],
-    [[Domain]] = ets:select(servers,MatchSpec_D),
-    Param = statflow:get_client_parameters(Domain),
+    [Domain, Param] =
+        case ets:select(servers,MatchSpec_D) of
+            [] -> [<<>>, kz_json:new()];
+            [[Domain1]] -> [Domain1, statflow:get_client_parameters(Domain1)]
+        end,
     case kz_json:get_value(<<"debug_stat">>,Param) of
         1 -> lager:info("~p  ~p ",[<<"registry">>,Data]);
         _ -> ok

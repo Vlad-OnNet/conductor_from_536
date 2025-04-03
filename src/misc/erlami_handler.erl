@@ -727,6 +727,7 @@ event_filter({ok,"Newstate"}, Event, Server) ->
     Calleridnum = binary:replace(z_convert:to_binary(Calleridnum1), <<"+">>, <<"">>),
     CalleridName = cnd_utils:utb(CalleridName1),
     ConnectedLineNum = binary:replace(z_convert:to_binary(ConnectedLineNum1), <<"+">>, <<"">>),
+    lager:info("ConnectedLineName1: ~p ~p", [ConnectedLineName1, cnd_utils:utb(ConnectedLineName1)]),
     ConnectedLineName = cnd_utils:utb(ConnectedLineName1),
     Channel2 = z_convert:to_binary(Channel1),
 
@@ -738,16 +739,15 @@ event_filter({ok,"Newstate"}, Event, Server) ->
                    ,[]
                    ,['$$']
                    }],
-    [[Domain,Driver]] = ets:select(servers,MatchSpec_D),
-    Param = cnd_utils:get_client_parameters(Domain),
-                                                %    case kz_json:get_value(<<"debug">>,Param) of
-                                                %                1 -> spawn('erlami_handler','forward_event',[Event, Server]);
-                                                %                _ -> ok
-                                                %            end,
-    Client_Js = cnd_utils:get_client_js(Domain),
-    Prefix = kz_json:get_value([Domain,<<"prefix">>],Client_Js),
-    case lists:member(ChannelState,[<<"Ringing">>,<<"Up">>,<<"Ring">>]) of
-        true ->
+    [Domain,Driver,Param,Client_Js] =
+        case ets:select(servers,MatchSpec_D) of
+            [] -> [<<>>,<<>>,<<>>,kz_json:new()];
+            [[Domain1,Driver1]] ->
+                [Domain1,Driver1,cnd_utils:get_client_parameters(Domain1),cnd_utils:get_client_js(Domain1)]
+        end,
+    Prefix = kz_json:get_value([Domain,<<"prefix">>],Client_Js,kz_json:new()),
+    case lists:member(ChannelState,[<<"Ringing">>,<<"Up">>,<<"Ring">>])  of
+        true when Domain =/= <<>> ->
             LinkedId = case erlami_message:get(Event, "linkedid") of
                            notfound -> case kz_json:get_value(<<"debug">>,Param) of
                                            1 -> lager:info("zconductor_~p: LinkedId Not Found in NewChannel: ~p",[<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,Server]),
@@ -1185,7 +1185,7 @@ zconductor. ", [<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,
                      end,
                      ok
             end;
-        false -> ok
+        _ -> ok
     end;
 
 event_filter({ok,"Cdr"}, Event, Server) ->
@@ -1196,8 +1196,12 @@ event_filter({ok,"Cdr"}, Event, Server) ->
                    ,[]
                    ,['$$']
                    }],
-    [[Domain]] = ets:select(servers,MatchSpec_D),
-    Param = cnd_utils:get_client_parameters(Domain),
+    [Domain,Param] =
+        case ets:select(servers,MatchSpec_D) of
+            [] -> [<<>>,<<>>];
+            [[Domain1]] ->
+                [Domain1,cnd_utils:get_client_parameters(Domain1)]
+        end,
     spawn('erlami_handler','forward_event',[Event, Server]),
     {ok,UniqueId1} = erlami_message:get(Event, "uniqueid"),
     {ok,LinkedId1} = erlami_message:get(Event, "linkedid"),
@@ -1220,7 +1224,8 @@ event_filter({ok,"Cdr"}, Event, Server) ->
     LinkedId = <<(z_convert:to_binary(Server))/binary, "_", (z_convert:to_binary(LinkedId1))/binary>>,
     UniqueId = <<(z_convert:to_binary(Server))/binary, "_", (z_convert:to_binary(UniqueId1))/binary>>,
     case kz_json:get_value(<<"debug">>,Param) of
-        1 -> lager:info("
+        1 when Domain =/= <<>> ->
+            lager:info("
 zconductor_~p: CDR:
 zconductor:\tLinkedId: ~p,
 zconductor:\tUniqueId: ~p,
@@ -1372,16 +1377,28 @@ zconductor. ", [<<(z_convert:to_binary(Server))/binary, "_", Domain/binary>>,Lin
 
 event_filter({ok,"QueueMemberStatus"}, Event, Server) ->
                                                 %  spawn('erlami_handler','send_to_driver',[Server,'queuememberstatus',event_to_json(Event)]);
-    spawn(statflow,queuememberstatus,[z_convert:to_binary(Server),event_to_json(Event)]);
+    case ?SERVER_TYPE_FILE of
+        <<"statflow">> -> ok;
+        _ -> spawn(statflow,queuememberstatus,[z_convert:to_binary(Server),event_to_json(Event)])
+    end;
 event_filter({ok,"ExtensionStatus"}, Event, Server) ->
                                                 %  spawn('erlami_handler','send_to_driver',[Server,'extensionstatus',event_to_json(Event)]);
-    spawn(statflow,extensionstatus,[z_convert:to_binary(Server),event_to_json(Event)]);
+    case ?SERVER_TYPE_FILE of
+        <<"statflow">> -> ok;
+        _ -> spawn(statflow,extensionstatus,[z_convert:to_binary(Server),event_to_json(Event)])
+    end;
 event_filter({ok,"PeerStatus"}, Event, Server) ->
                                                 %  spawn('erlami_handler','send_to_driver',[Server,'peerstatus',event_to_json(Event)]);
-    spawn(statflow,peerstatus,[z_convert:to_binary(Server),event_to_json(Event)]);
+    case ?SERVER_TYPE_FILE of
+        <<"statflow">> -> ok;
+        _ -> spawn(statflow,peerstatus,[z_convert:to_binary(Server),event_to_json(Event)])
+    end;
 event_filter({ok,"Registry"}, Event, Server) ->
                                                 %  spawn('erlami_handler','send_to_driver',[Server,'registry',event_to_json(Event)]);
-    spawn(statflow,registry,[z_convert:to_binary(Server),event_to_json(Event)]);
+    case ?SERVER_TYPE_FILE of
+        <<"statflow">> -> ok;
+        _ -> spawn(statflow,registry,[z_convert:to_binary(Server),event_to_json(Event)])
+    end;
 
 event_filter(_, _Event, _Server) ->
     %spawn('erlami_handler','forward_event',[_Event, _Server]),
@@ -1396,8 +1413,12 @@ event_filter({ok,"Hangup"}, Event, Server, Acc) ->
                    ,[]
                    ,['$$']
                    }],
-    [[Domain]] = ets:select(servers,MatchSpec_D),
-    Param = cnd_utils:get_client_parameters(Domain),
+    [Domain,Param] =
+        case ets:select(servers,MatchSpec_D) of
+            [] -> [<<>>,kz_json:new()];
+            [[Domain1]] ->
+                [Domain1,cnd_utils:get_client_parameters(Domain1)]
+        end,
     case kz_json:get_value(<<"debug_erlami">>,Param) of
         1 -> % spawn('erlami_handler','forward_event',[Event, Server]),
             ok;
