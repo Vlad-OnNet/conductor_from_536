@@ -628,9 +628,16 @@ event_filter({ok,"UserEvent"}, Event, Server) ->
                          z_convert:to_binary(LinkedId2)
                 end,
     
+    UniqueId1 = case erlami_message:get(Event, "uniqueid") of
+                    notfound -> <<"notfound">>;
+                    {ok,UniqueId2} -> z_convert:to_binary(UniqueId2)
+                end,
+    FromDid1 = case erlami_message:get(Event, "fromdid") of
+                    notfound -> <<"notfound">>;
+                    {ok,FromDid2} -> z_convert:to_binary(FromDid2)
+                end,
 
     {ok,UserEvent1} = erlami_message:get(Event, "userevent"),
-    {ok,UniqueId1} = erlami_message:get(Event, "uniqueid"),
     {ok,Calleridnum1} = erlami_message:get(Event, "calleridnum"),
     {ok,Calleridname1} = erlami_message:get(Event, "calleridname"),
     {ok,Exten1} = erlami_message:get(Event, "exten"),
@@ -638,7 +645,6 @@ event_filter({ok,"UserEvent"}, Event, Server) ->
     {ok,Context1} = erlami_message:get(Event, "context"),
     {ok,ChannelState1} = erlami_message:get(Event, "channelstate"),
     {ok,Channel1} = erlami_message:get(Event, "channel"),
-    {ok,FromDid1} = erlami_message:get(Event, "fromdid"),
     %{[{fromdid,<<"78124906719">>},{event,<<"UserEvent">>},{privilege,<<"user,all">>},{exten,<<"401">>},{connectedlinename,<<"<unknown>">>},{userevent,<<"voicemail">>},{connectedlinenum,<<"400">>},{accountcode,<<>>},{calleridnum,<<"78123634500">>},{context,<<"from-internal">>},{priority,<<"2">>},{channelstate,<<"4">>},{linkedid,<<"1686387797.252693">>},{uniqueid,<<"1686387798.252695">>},{language,<<"en">>},{calleridname,<<"HotLine:no_manager">>},{channelstatedesc,<<"Ring">>},{channel,<<"Local/401@from-internal-0000c099;2">>}]}
 
     UserEvent = z_convert:to_binary(UserEvent1),
@@ -1204,7 +1210,10 @@ event_filter({ok,"Cdr"}, Event, Server) ->
         end,
     spawn('erlami_handler','forward_event',[Event, Server]),
     {ok,UniqueId1} = erlami_message:get(Event, "uniqueid"),
-    {ok,LinkedId1} = erlami_message:get(Event, "linkedid"),
+    LinkedId1 = case erlami_message:get(Event, "linkedid") of
+                    notfound -> <<"notfound">>;
+                    {ok,LinkedId2} -> z_convert:to_binary(LinkedId2)
+                end,
     {ok,Answertime} = erlami_message:get(Event, "answertime"),
     {ok,Source0} =  erlami_message:get(Event, "source"),
     {ok,Callerid0} = erlami_message:get(Event, "callerid"),

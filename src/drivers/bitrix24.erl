@@ -20,6 +20,7 @@
         ,get_line/2
         ,get_offices/1
         ,add_lead/2
+        ,add_line/3
         ,add_client/2
         ,record_add/2
         ,update_client_lead/2
@@ -1261,6 +1262,7 @@ zconductor. ", [Domain,_E]);
               [<<>>,<<>>,<<>>,<<>>]
     end.
 
+-spec add_line(any(), any(), any()) -> any().
 add_line(Domain,Line,Name) ->
     Access_Token = get_access_token(Domain),
     Param = cnd_utils:get_client_parameters(Domain),
@@ -1290,9 +1292,10 @@ zconductor. ",[Domain,Line,Name]);
         1 -> lager:info("
 zconductor_~p: Answer Line Add:
 zconductor:\tLink: ~p,
+zconductor:\tAccess: ~p,
 zconductor:\tDataBag: ~p,
 zconductor:\tAnswer1: ~p
-zconductor. ",[Domain,Link,DataBag,Answer1]);
+zconductor. ",[Domain,Link,Access_Token,DataBag,Answer1]);
         _ -> ok
     end,
     Answer = kz_json:get_value(<<"result">>,jiffy:decode(Answer1)),
